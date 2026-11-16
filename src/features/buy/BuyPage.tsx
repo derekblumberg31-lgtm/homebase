@@ -7,7 +7,7 @@ import { EmptyState, Page, Section } from '../../ui/layout';
 import { Sheet, useToast } from '../../ui/overlays';
 import { BUY_SUGGESTIONS, BUY_TITLE, filterSizeSuggestion, findBuyRecord, formatBuyList, parseBuyList, type BuyEntry } from './buyList';
 
-/** What to buy: the sizes and colours you look up every time you are in a store, in large type. */
+/** What to buy: the sizes and colors you look up every time you are in a store, in large type. */
 export function BuyPage() {
   const data = useData();
   const store = useStore();
@@ -32,7 +32,7 @@ export function BuyPage() {
   return (
     <Page
       title="What to buy"
-      subtitle="Sizes and colours to have with you in a store."
+      subtitle="Sizes and colors to have with you in a store."
       back={{ to: '/property', label: 'Property' }}
       actions={
         entries.length > 0 ? (
@@ -47,7 +47,7 @@ export function BuyPage() {
           <EmptyState
             primary
             title="Nothing saved yet"
-            body="Save the sizes and colours you always have to look up: furnace filter, light bulbs, paint, batteries."
+            body="Save the sizes and colors you always have to look up: furnace filter, light bulbs, paint, batteries."
             action={{ label: 'Add the first one', onClick: () => setEditing(true) }}
           />
         </Section>

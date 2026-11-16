@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QuickAdd } from '../../app/QuickAdd';
 import { useData, useNow } from '../../data/DataProvider';
-import { useSession } from '../../session/session';
 import { useToast } from '../../ui/overlays';
 import { backupNudge, dataSafetyRow, deviceLabel, installRowCopy, readDeviceEnv } from '../../lib/dataSafety';
 import { Share } from '../../ui/Icons';
@@ -13,7 +12,7 @@ import { TaskRow } from '../tasks/components';
 import { compareUrgency, withInfo } from '../tasks/taskMath';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { HomeAlertRow, HomeAlertRows, HomeStatusLine } from './HomeSections';
-import { arrangeAttention, attentionFor, comingUpSub, homeStatusFor, seasonalTipsFor, timelineFor, type AttentionItem } from './insights';
+import { arrangeAttention, attentionFor, comingUpSub, homeStatusFor, homeTitle, seasonalTipsFor, timelineFor, type AttentionItem } from './insights';
 import { healthRowText, starterCheckFor } from './starter';
 import { StarterJobs } from './StarterJobs';
 import { useAlertDismissals } from './useAlertDismissals';
@@ -22,11 +21,6 @@ import { useInstallRow } from './useInstallRow';
 
 const UP_NEXT = 3;
 
-function greeting(now: number) {
-  const hour = new Date(now).getHours();
-  return hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 /**
  * Home is for a few seconds in front of the thing that needs doing: one line on whether anything
  * is overdue, the next three jobs (swipe to mark done), and Ask Homebase for when something breaks.
@@ -34,7 +28,6 @@ function greeting(now: number) {
  */
 export function HomePage() {
   const data = useData();
-  const session = useSession();
   const now = useNow();
   const { complete } = useTaskActions();
   const toast = useToast();
@@ -109,7 +102,7 @@ export function HomePage() {
 
   return (
     <Page
-      title={`${greeting(now)}, ${session.firstName ?? 'there'}`}
+      title={homeTitle(data.property?.nickname)}
       subtitle={<HomeStatusLine status={status} />}
       profile
       compact

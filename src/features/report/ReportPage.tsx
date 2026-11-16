@@ -23,7 +23,7 @@ export function ReportPage() {
   const prepared = new Date(now).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
-    <Page title="Home report" subtitle="Print it, or save it as a PDF from the print dialog." back={{ to: '/property', label: 'Property' }}>
+    <Page wide title="Home report" subtitle="Print it, or save it as a PDF from the print dialog." back={{ to: '/property', label: 'Property' }}>
       <div className="report-controls">
         <div className="button-stack">
           <button type="button" className="button is-primary is-block" onClick={() => window.print()}>
@@ -75,11 +75,11 @@ export function ReportPage() {
                 {systems.map((s, i) => (
                   <tr key={i}>
                     <th scope="row">{s.name}</th>
-                    <td>{s.brandModel}</td>
-                    <td>{s.installed}</td>
-                    <td>{s.age}</td>
-                    <td>{s.warranty}</td>
-                    {includeSerials && <td>{s.serial}</td>}
+                    <td data-label="Brand and model">{s.brandModel}</td>
+                    <td data-label="Installed">{s.installed}</td>
+                    <td data-label="Age">{s.age}</td>
+                    <td data-label="Warranty">{s.warranty}</td>
+                    {includeSerials && <td data-label="Serial">{s.serial}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -104,8 +104,8 @@ export function ReportPage() {
                 {warranties.map((w, i) => (
                   <tr key={i}>
                     <th scope="row">{w.title}</th>
-                    <td>{w.covers}</td>
-                    <td>{w.endsText}</td>
+                    <td data-label="Covers">{w.covers}</td>
+                    <td data-label="Ends">{w.endsText}</td>
                   </tr>
                 ))}
               </tbody>
@@ -134,11 +134,11 @@ export function ReportPage() {
                   <tbody>
                     {group.rows.map((r, i) => (
                       <tr key={i}>
-                        <td>{r.date}</td>
+                        <td data-label="Date">{r.date}</td>
                         <th scope="row">{r.job}</th>
-                        <td>{r.on}</td>
-                        <td>{r.by}</td>
-                        {includeCosts && <td>{r.cost ?? ''}</td>}
+                        <td data-label="System or item">{r.on}</td>
+                        <td data-label="Done by">{r.by}</td>
+                        {includeCosts && <td data-label="Cost">{r.cost ?? ''}</td>}
                       </tr>
                     ))}
                   </tbody>

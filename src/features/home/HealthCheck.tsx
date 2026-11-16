@@ -29,7 +29,7 @@ export function StarterChecklist() {
     <section className="health" aria-label="Starter checklist">
       <div className="health-meter">
         <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={check.total} aria-valuenow={check.done} aria-label="Home Health Check progress">
-          <span style={{ width: `${check.score}%` }} />
+          <span style={{ transform: `scaleX(${check.score / 100})` }} />
         </div>
       </div>
       {check.complete && <p className="page-note">Every step is done. Your shutoffs, alarms, systems and an emergency contact are on record.</p>}

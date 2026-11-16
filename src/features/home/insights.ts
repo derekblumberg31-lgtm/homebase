@@ -139,7 +139,7 @@ export function attentionFor(data: HomeData, now: number, backupDismissedAt?: st
         id: `system-${system.id}`,
         kind: 'system',
         title: system.name,
-        detail: `${age} years old, past its usual ${life}`,
+        detail: systemAgeDetail(age, life),
         href: `/property/systems/${system.id}`,
         dismissKey: `system-${system.id}:${system.installYear}`,
       },
@@ -151,6 +151,16 @@ export function attentionFor(data: HomeData, now: number, backupDismissedAt?: st
   const backup = backupAttention(data, now, backupDismissedAt);
   if (backup) items.push(backup);
   return items;
+}
+
+/** Home names the place, not the time of day: the property's name, or "Home" when it has none. */
+export function homeTitle(nickname?: string): string {
+  return nickname?.trim() || 'Home';
+}
+
+/** "18 years old, at its usual life of 18" at equality; "past its usual" only when it is older. */
+export function systemAgeDetail(age: number, life: number): string {
+  return age > life ? `${age} years old, past its usual ${life}` : `${age} years old, at its usual life of ${life}`;
 }
 
 /** Hides what was dismissed, then fills the alert slot. A backup or sync-paused row always takes a slot. `counted` is what the status sentence covers (never the backup). */

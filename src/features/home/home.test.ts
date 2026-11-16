@@ -6,7 +6,7 @@ import { firstNameOf } from '../../session/session';
 import { LocalGuideProvider } from '../assistant/provider';
 import { taskCategory, taskMetaParts } from '../tasks/meta';
 import { getTaskInfo } from '../tasks/taskMath';
-import { alertsFor, comingUpSub, arrangeAttention, attentionFor, endingSoon, homeStatusFor, seasonalTipsFor, snapshotFor, timelineFor } from './insights';
+import { alertsFor, comingUpSub, arrangeAttention, attentionFor, endingSoon, homeStatusFor, homeTitle, systemAgeDetail, seasonalTipsFor, snapshotFor, timelineFor } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
 import { buildStarterTask, chooseStarter, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
@@ -91,6 +91,24 @@ describe('backup nudge', () => {
     expect(shown('2026-09-15T00:00:00.000Z')).toBe(false);
     const afterNewBackup = { ...base, settings: settings('2026-09-20T00:00:00.000Z'), activity: [{ id: 'z', at: '2026-10-01T00:00:00.000Z', kind: 'task-done' as const, text: 'Done' }] };
     expect(attentionFor(home(afterNewBackup), NOW, '2026-09-15T00:00:00.000Z').some((alert) => alert.id === 'backup')).toBe(true);
+  });
+});
+
+describe('home title', () => {
+  it('names the place, and says Home when it has no name', () => {
+    expect(homeTitle('Maple House')).toBe('Maple House');
+    expect(homeTitle('  Maple House  ')).toBe('Maple House');
+    expect(homeTitle('')).toBe('Home');
+    expect(homeTitle('   ')).toBe('Home');
+    expect(homeTitle(undefined)).toBe('Home');
+    expect(homeTitle('Maple House')).not.toMatch(/good (morning|afternoon|evening)|there/i);
+  });
+});
+
+describe('system age wording', () => {
+  it('says past its usual life only when it is older than that', () => {
+    expect(systemAgeDetail(12, 10)).toBe('12 years old, past its usual 10');
+    expect(systemAgeDetail(18, 18)).toBe('18 years old, at its usual life of 18');
   });
 });
 

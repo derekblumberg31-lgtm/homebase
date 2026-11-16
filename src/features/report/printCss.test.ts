@@ -8,9 +8,12 @@ describe('report print styles', () => {
   it('force black ink on every report element, so no screen colour (dark theme grey) can win', () => {
     expect(print).toMatch(/\.report \*\s*\{\s*color: #000 !important;/);
   });
-  it('never break ordinary words in the Systems table on a phone', () => {
-    const phone = /@media \(max-width: 600px\)\s*\{\s*\.report table[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
+  it('stacks each report row into labelled lines on a phone, on screen only, and never breaks ordinary words', () => {
+    const phone = /@media screen and \(max-width: 600px\)\s*\{\s*\.report-table-wrap[\s\S]*?\n\}\n/.exec(css)?.[0] ?? '';
+    expect(phone).toMatch(/content: attr\(data-label\)/);
     expect(phone).toMatch(/overflow-wrap: break-word/);
     expect(phone).not.toMatch(/overflow-wrap: anywhere|word-break: (break-all|break-word)/);
+    // Print keeps the real table.
+    expect(print).toMatch(/\.report thead\s*\{\s*display: table-header-group/);
   });
 });

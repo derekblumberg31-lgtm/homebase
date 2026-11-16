@@ -27,9 +27,9 @@ typography:
     fontFeature: "'tnum' 1"
   large:
     fontSize: "2.125rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.12
-    letterSpacing: "-0.022em"
+    letterSpacing: "-0.02em"
   title:
     fontSize: "1.375rem"
     fontWeight: 600
@@ -49,14 +49,14 @@ typography:
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.4
-    letterSpacing: "-0.005em"
+    letterSpacing: "0"
   footnote:
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: "0"
   caption:
-    fontSize: "0.6875rem"
+    fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "0.01em"
@@ -148,7 +148,7 @@ Density is low and the voice is soft. Everything is the system font, sentence ca
 - System font only, with tabular figures for every number.
 - One focal point per screen: the Home hero, the large title, or the single filled spruce button.
 - Flat at rest. Only menus, toasts, sheets, alerts and the launcher carry a shadow.
-- Quiet motion: ease-out entries under 250ms, scale on press, a drawer curve for sheets. Reduced motion swaps movement for short fades.
+- Quiet motion: ease-out entries under 250ms, scale on press, the drawer curve for sheet entrances only, and one critically damped spring (no bounce) for what a finger lets go of: a sheet or a swipe row settles from where it is, at the speed it was released. Reduced motion swaps movement for short fades.
 
 ## Colors
 
@@ -175,20 +175,20 @@ The rules:
 
 ## Typography
 
-One family, the system font: `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`. Sizes are rem, so they follow the reader's own text size. Weights are 400, 500, 600 and 700.
+One family, the system font: `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`. Sizes are rem, so they follow the reader's own text size. Weights are 400, 500 and 600.
 
-Page titles go through one token, `--font-title` (the system font, weight 700).
+Page titles go through one token, `--font-title` (the system font, weight 600).
 
 | Role | Spec | Used for |
 |---|---|---|
 | Display | 600, 3rem, tabular | Home hero countdown and task detail countdown |
-| Large | 700, 2.125rem | Page titles, onboarding titles |
+| Large | 600, 2.125rem | Page titles, onboarding titles |
 | Title | 600, 1.375rem | Empty-state titles, Assistant answer title, starter heading, detail page title |
 | Headline | 600, 1.0625rem | Sheet title, answer section heads, emphasised rows |
 | Body | 400, 1.0625rem | Row titles, inputs, chat |
 | Subhead | 400, 0.9375rem; 600 for section heads and buttons | Row subtitles, page subtitle |
 | Footnote | 400, 0.8125rem | Hints, captions, footers |
-| Caption | 600, 0.6875rem | Tab labels only |
+| Caption | 600, 0.75rem | Tab labels only |
 | Countdown | 600, 1.25rem, tabular | Right side of a task row |
 
 - **The Sentence Case Rule.** Nothing is uppercased or letter-spaced into a label.
@@ -290,7 +290,8 @@ Following Apple's *Designing Fluid Interfaces* (`ui/physics.ts`):
 - **Preferences:**
   - Reduced motion swaps slides and scales for fades.
   - High contrast strengthens lines and secondary text.
-- **Tracking follows size:** large titles at -0.02em, body at -0.01em, small text at 0.
+- **Tracking follows size:** large titles at -0.02em, body (17px) at -0.01em, text under 16px at 0.
+- **Spacing sits on a 4px scale** (4, 8, 12, 16, 20, 24, 32, 40, 48). The only off-scale values are the iOS switch (51 by 31) and 2px nudges inside small controls. Row padding is 16px.
 
 ## States
 

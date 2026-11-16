@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PRODUCT } from '../../app/areas';
 import { useCloud, useCloudState } from '../../cloud/cloudContext';
 import { CLOUD_COPY, pick } from '../../cloud/copy';
 import { SignInSheet } from '../../cloud/SignInSheet';
@@ -88,7 +87,7 @@ export function Onboarding() {
 
   return (
     <div className="onboarding">
-      <div className="onboarding-card">
+      <div className={`onboarding-card${step === 'welcome' ? ' is-welcome' : ''}`}>
         <div className="steps-dots" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
           {STEPS.map((s, i) => (
             <i key={s} className={i === index ? 'is-on' : ''} />
@@ -97,9 +96,9 @@ export function Onboarding() {
 
         {step === 'welcome' && (
           <>
-            <h1>Welcome to {PRODUCT.name}</h1>
+            <h1>One place for your home</h1>
             <p className="lead">
-              One place for your home: what needs doing, what you own, where the paperwork is, and help when something breaks.
+              What needs doing, what you own, where the paperwork is, and help when something breaks.
             </p>
             <p className="lead">{pick(cloudState, 'Everything stays on this device. No account, no sync. Save a backup file from Settings to keep a copy.', CLOUD_COPY.onboarding)}</p>
             {tabMatters && (
