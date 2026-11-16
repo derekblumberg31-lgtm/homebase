@@ -1,0 +1,82 @@
+/**
+ * The privacy page and the terms page are made at build time, from supabase/privacy.template.html and
+ * supabase/terms.template.html. A page is published only when every value it needs is set and usable, so a
+ * build can never ship a page with a blank operator, contact, date or governing law, or one that describes a
+ * sign-in the app doesn't have. Both pages need a Supabase project (the same test that switches sync on),
+ * an operator name, a contact address and an effective date. The terms page also needs a governing law.
+ */
+
+import { parseCloudConfig } from './config';
+
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/** Usable text for a page: something is there, it is short, and it isn't a leftover placeholder. */
+export function validLegalText(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const text = value.trim();
+  return text.length > 0 && text.length <= 200 && !/[[\]{}]|owner:/i.test(text);
+}
+
+/** The contact line. Same rule as every other legal value. */
+export const validContact = validLegalText;
+
+/** A real calendar date written YYYY-MM-DD (so the page can't say "soon" or "01/02/03"). */
+export function validEffectiveDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const text = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}
+
+export interface LegalEnv {
+  supabaseUrl?: unknown;
+  supabaseKey?: unknown;
+  contact?: unknown;
+  operator?: unknown;
+  jurisdiction?: unknown;
+  effectiveDate?: unknown;
+}
+
+export interface LegalTemplates {
+  privacy: string;
+  terms: string;
+}
+
+export interface LegalPages {
+  privacy: string | null;
+  terms: string | null;
+}
+
+/** "2026-03-09" as "9 March 2026", the same everywhere. */
+function longDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** Fills every {{NAME}} in one pass, so a value that looks like a placeholder can't be filled in later. */
+function fill(template: string, values: Record<string, string>): string | null {
+  const page = template.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => (name in values ? values[name] : whole));
+  return page.includes('{{') ? null : page;
+}
+
+/** Both finished pages; each is null when it should not be published. */
+export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): LegalPages {
+  // The same test the app uses to switch sync on, so the pages exist exactly when the sign-in does.
+  if (!parseCloudConfig(env.supabaseUrl, env.supabaseKey)) return { privacy: null, terms: null };
+  if (!validContact(env.contact) || !validLegalText(env.operator) || !validEffectiveDate(env.effectiveDate)) return { privacy: null, terms: null };
+
+  const common = {
+    CONTACT: escapeHtml(env.contact.trim()),
+    OPERATOR: escapeHtml(env.operator.trim()),
+    EFFECTIVE_DATE: escapeHtml(longDate(env.effectiveDate.trim())),
+  };
+  const terms = validLegalText(env.jurisdiction) ? fill(templates.terms, { ...common, JURISDICTION: escapeHtml(env.jurisdiction.trim()), PRIVACY_LINK: '<a href="privacy.html">privacy policy</a>' }) : null;
+  const privacy = fill(templates.privacy, { ...common, TERMS_NOTE: terms ? '<p>The <a href="terms.html">terms of use</a> explain the rules for using Homebase.</p>' : '' });
+  // The terms page points at the privacy page, so it can't stand without it.
+  return privacy ? { privacy, terms } : { privacy: null, terms: null };
+}
+
+/** Which pages the build publishes, for the links in the app. */
+export function legalPageFlags(pages: LegalPages): { privacy: boolean; terms: boolean } {
+  return { privacy: pages.privacy !== null, terms: pages.terms !== null };
+}

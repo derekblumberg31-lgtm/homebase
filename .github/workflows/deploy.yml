@@ -36,8 +36,12 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           # Which sign-in methods to offer (email, google). Leave unset for both.
           VITE_SIGNIN_METHODS: ${{ vars.VITE_SIGNIN_METHODS }}
-          # The privacy page is published only when this is set as well (see docs/CLOUD-SETUP.md).
+          # The privacy page needs these three (and the two values above); the terms page also needs the
+          # governing law. A page whose values are missing is simply not published (see docs/CLOUD-SETUP.md).
           VITE_PRIVACY_CONTACT: ${{ vars.VITE_PRIVACY_CONTACT }}
+          VITE_LEGAL_OPERATOR: ${{ vars.VITE_LEGAL_OPERATOR }}
+          VITE_LEGAL_JURISDICTION: ${{ vars.VITE_LEGAL_JURISDICTION }}
+          VITE_LEGAL_EFFECTIVE_DATE: ${{ vars.VITE_LEGAL_EFFECTIVE_DATE }}
       # Pages has no rewrite rules: serve the app for any deep link like /homebase/tasks/abc.
       - run: cp dist/index.html dist/404.html
       - uses: actions/configure-pages@v5

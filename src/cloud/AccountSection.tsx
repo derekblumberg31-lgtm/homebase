@@ -5,6 +5,7 @@ import { Confirm, useToast } from '../ui/overlays';
 import { cloudConfig } from './config';
 import { useCloud } from './cloudContext';
 import { statusDetail, statusLabel } from './copy';
+import { LegalLinks } from './legalLinks';
 import { SignInSheet } from './SignInSheet';
 
 export const SIGN_OUT_MESSAGE = 'Your home stays on this device. Changes made here won’t reach your account until you sign in again.';
@@ -31,6 +32,7 @@ export function AccountSection() {
           />
         </Group>
         <p className="section-foot">Without signing in, everything stays on this device, as it does now.</p>
+        <LegalLinks />
         {signIn && <SignInSheet cloud={cloud} onClose={() => setSignIn(false)} />}
       </Section>
     );
@@ -48,6 +50,7 @@ export function AccountSection() {
         <Row title="Sign out" onClick={() => setConfirm('out')} />
         <Row title="Delete my account and cloud copy" tone="danger" onClick={() => setConfirm('delete')} />
       </Group>
+      <LegalLinks />
       {confirm === 'out' && (
         <Confirm
           title="Sign out?"

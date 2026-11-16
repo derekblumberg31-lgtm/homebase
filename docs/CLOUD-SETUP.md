@@ -25,13 +25,17 @@ Anything marked **check** was not verified against the service's current pages, 
 7. **Choose who may sign up.** Sign-up is open by default: anyone who finds the app can request a code and store files in their own folder. Read "Abuse and cost" below and decide now; in particular, keep the spend cap from step 1 on.
 8. **Switch it on in the app.** On GitHub: repository Settings, Secrets and variables, Actions, **Variables** (not Secrets). Add:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (step 3). Without them the build has no sync code at all.
-   - `VITE_PRIVACY_CONTACT`: the address for privacy and deletion requests, for example an email address. **The privacy page is only published when this and both values above are set**, so a build can't ship the page with an empty contact line or without a sign-in to describe. The page is made from `supabase/privacy.template.html`.
+   - `VITE_PRIVACY_CONTACT`: the address for privacy and deletion requests, for example an email address.
+   - `VITE_LEGAL_OPERATOR`: who runs Homebase, as the pages should name them (a person or an organization).
+   - `VITE_LEGAL_EFFECTIVE_DATE`: the date the current text took effect, written `YYYY-MM-DD`. It is a variable, not the build date, so it doesn't change on every deploy. Update it when you change a page's text.
+   - `VITE_LEGAL_JURISDICTION`: the governing law for the terms, for example `the State of Oregon, USA`.
+   - **The privacy page (`supabase/privacy.template.html`) is only published when the two Supabase values and the contact, operator and date are all set. The terms page (`supabase/terms.template.html`) also needs the jurisdiction.** A build can't ship a page with a blank name, contact, date or law, or without a sign-in to describe. The app links to a page only when that page is published. The two documents are drafts, not legal advice: have a lawyer read them before real people use the app.
    - `VITE_SIGNIN_METHODS` (optional): `email`, `google`, or both separated by a comma. Leave it unset to offer both. Until an email sender is connected (step 5), set it to `google` so the sign-in sheet offers only Google; remove it once email codes work. Unknown values are ignored. In an installed iPhone app, where Google is still hidden, a Google-only sheet says to open Homebase in Safari.
-   - Run the Pages deploy. The "Account and sync" section appears in Settings, and the privacy page is at `https://<owner>.github.io/homebase/privacy.html`. Open that address to confirm it loads. (For a local build, the same three values can go in a `.env` file; see `.env.example`.)
+   - Run the Pages deploy. The "Account and sync" section appears in Settings, and the privacy page is at `https://<owner>.github.io/homebase/privacy.html` and the terms at `.../terms.html`. Open both to confirm they load. (For a local build, the same values can go in a `.env` file; see `.env.example`.)
    - Email sign-in now works. You can run the tests in the first part of step 12 now.
 9. **Set up Google sign-in.** In Google Cloud Console, under **Google Auth Platform** (older guides call it "OAuth consent screen"; **check** the current names):
    - Create a project.
-   - Branding: app name "Homebase", a support email, the privacy page address from step 8, and **Authorized domains**: `supabase.co` and your own Pages host, written in full as `<owner>.github.io` (not just `github.io`, which is a shared public domain and may be refused; **check**). If you use your own domain, add that instead.
+   - Branding: app name "Homebase", a support email, the privacy page address from step 8 (Google may also ask for a terms address: use the terms page), and **Authorized domains**: `supabase.co` and your own Pages host, written in full as `<owner>.github.io` (not just `github.io`, which is a shared public domain and may be refused; **check**). If you use your own domain, add that instead.
    - Audience: External, and publish it to production so it isn't limited to test users.
    - Data access: only the scopes `openid`, `email` and `profile`.
    - Clients, Create client, Web application. Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
@@ -73,7 +77,7 @@ Sign-up is open by design: anyone can request a code, and a signed-in person can
 - Whether you accept the "not end-to-end encrypted" wording in the app, or want a passphrase first.
 - One account per household. Household members signing in separately to share one home isn’t supported.
 - The sender address for the sign-in emails.
-- The contact address on the privacy page (`VITE_PRIVACY_CONTACT`).
+- The contact address on the privacy page (`VITE_PRIVACY_CONTACT`), the operator name, the governing law and the effective date (`VITE_LEGAL_*`).
 - Whether `PRODUCT.md` may change its "no account, no server" line. It has not been changed.
 - Whether it is fine that job names are visible to anyone who holds the calendar link.
 - A custom domain. Sign-in lives in browser storage on `<owner>.github.io`, which every GitHub Pages site of the same account shares, so any other Pages site you publish can read the Homebase session and data. A custom domain for this site keeps them apart.
