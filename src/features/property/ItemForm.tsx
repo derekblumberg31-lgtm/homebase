@@ -6,7 +6,7 @@ import { isRealDate, toDateInput } from '../../lib/dates';
 import { compressPhoto } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { LabelScanButton } from './LabelScan';
 import { ITEM_KIND_LABEL } from './labels';
 
@@ -71,7 +71,7 @@ export function ItemForm({ item, draft, onClose, onSave }: { item?: Item; draft?
     <Sheet
       title={item ? 'Edit item' : 'Add an item'}
       onClose={onClose}
-      leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save}>Save</button>}
     >
       <FormGroup>

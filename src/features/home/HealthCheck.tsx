@@ -7,7 +7,7 @@ import { addDays, toDateInput } from '../../lib/dates';
 import { TextArea } from '../../ui/controls';
 import { Check } from '../../ui/Icons';
 import { Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { SystemSheet } from '../property/SystemsPage';
 import { RecordForm } from '../records/RecordForm';
 import { starterCheckFor, type StarterStep } from './starter';
@@ -146,7 +146,7 @@ function StepSheet({ step, onClose }: { step: StarterStep; onClose: () => void }
       <Sheet
         title={step.title}
         onClose={onClose}
-        leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+        leading={<SheetCancel />}
         trailing={
           <button
             type="button"

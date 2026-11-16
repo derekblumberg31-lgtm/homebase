@@ -17,14 +17,36 @@ import { pushToast, removeToast } from './toastQueue';
 // Open dialogs, oldest first. Only the newest answers Escape and Tab, so a dialog over a sheet closes alone.
 const openDialogs: symbol[] = [];
 
+// Recent focus targets, newest last. A dialog whose form focuses its own field on mount has already moved focus by the time
+// the hook runs, so "what had focus before" has to be remembered ahead of time.
+const recentFocus: HTMLElement[] = [];
+let trackingFocus = false;
+function trackFocus() {
+  if (trackingFocus || typeof document === 'undefined') return;
+  trackingFocus = true;
+  document.addEventListener(
+    'focusin',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || recentFocus[recentFocus.length - 1] === target) return;
+      recentFocus.push(target);
+      if (recentFocus.length > 8) recentFocus.shift();
+    },
+    true,
+  );
+}
+trackFocus();
+
 /** Close on Escape, trap Tab inside, and give focus back to whatever opened the overlay. */
 export function useDialogFocus(onClose: () => void, lockScroll = true) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const self = Symbol('dialog');
     openDialogs.push(self);
-    const opener = document.activeElement as HTMLElement | null;
     const node = ref.current;
+    const active = document.activeElement as HTMLElement | null;
+    // If focus is already inside this dialog, the opener is the newest earlier target that is not part of it.
+    const opener = node && active && node.contains(active) ? [...recentFocus].reverse().find((el) => el.isConnected && !node.contains(el)) ?? null : active;
     const first = node?.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ?? node?.querySelector<HTMLElement>('input, select, textarea, button, a[href]');
     first?.focus();
     function onKey(event: KeyboardEvent) {
@@ -60,12 +82,30 @@ export function useDialogFocus(onClose: () => void, lockScroll = true) {
       document.removeEventListener('keydown', onKey);
       openDialogs.splice(openDialogs.indexOf(self), 1);
       document.body.style.overflow = overflow;
-      opener?.focus?.();
+      // Back to whatever opened this; when that is gone (a menu item that unmounted), to the page's main area, never to <body>.
+      if (opener?.isConnected) opener.focus();
+      else document.getElementById('main')?.focus();
     };
     // Runs once per open: the handler captured here closes this overlay.
   }, []);
   return ref;
 }
+
+/** The animated close of the sheet around a component, so a Cancel button leaves the way Escape and a drag do. */
+const SheetDismissContext = createContext<(() => void) | null>(null);
+
+/** Hands a title-bar button the sheet's animated dismiss. It calls the sheet's own onClose when the exit ends. */
+export function SheetCancel({ children = 'Cancel' }: { children?: ReactNode }) {
+  const dismiss = useContext(SheetDismissContext);
+  return (
+    <button type="button" className="sheet-action" onClick={() => dismiss?.()}>
+      {children}
+    </button>
+  );
+}
+
+/** If the exit spring never reports done (a hidden tab pauses requestAnimationFrame), the sheet still closes after this long. */
+const EXIT_FALLBACK_MS = 600;
 
 interface SheetProps {
   title: string;
@@ -150,9 +190,18 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
       return;
     }
     const target = offset.current + window.innerHeight - sheet.getBoundingClientRect().top;
-    glideTo(target, velocity, onClose);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(exitTimer.current);
+      onClose();
+    };
+    exitTimer.current = window.setTimeout(finish, EXIT_FALLBACK_MS);
+    glideTo(target, velocity, finish);
   }
   dismissRef.current = () => dismiss();
+  const stableDismiss = useCallback(() => dismissRef.current(), []);
 
   useEffect(
     () => () => {
@@ -167,6 +216,8 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
     if (!sheet || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if ((event.target as HTMLElement).closest(OWN_TAPS)) return;
     if (prefersReducedMotion() && closing.current) return;
+    // A grab cancels the close in flight, including its fallback timer.
+    window.clearTimeout(exitTimer.current);
     // Grabbing a sheet that is arriving or leaving: take its on-screen position, stop whatever was moving it, and carry on from there.
     const live = spring.current ? spring.current.state().x : liveOffsetY(sheet);
     spring.current?.stop();
@@ -206,6 +257,7 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
   const handle = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
 
   return createPortal(
+    <SheetDismissContext.Provider value={stableDismiss}>
     <div ref={overlayRef} className="overlay" onClick={() => dismiss()}>
       <div
         ref={ref}
@@ -221,9 +273,7 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
         <header className="sheet-bar" {...handle}>
           <div className="sheet-side">
             {leading ?? (
-              <button type="button" className="sheet-action" onClick={onClose}>
-                Close
-              </button>
+              <SheetCancel>Close</SheetCancel>
             )}
           </div>
           <h2 id={titleId} className="sheet-title">
@@ -234,7 +284,8 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-foot">{footer}</div>}
       </div>
-    </div>,
+    </div>
+    </SheetDismissContext.Provider>,
     document.body,
   );
 }

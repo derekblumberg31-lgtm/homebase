@@ -12,15 +12,33 @@ const caps = (over: Partial<DeliverCaps> = {}): DeliverCaps => ({ canShareFile: 
 describe('prepareRestore limits', () => {
   it('refuses a file over the size cap without reading it', async () => {
     const store = await freshStore();
-    const big = { size: 101 * 1024 * 1024, text: vi.fn(async () => '') } as unknown as File;
-    await expect(prepareRestore(store, big)).rejects.toThrow(/too big to restore/);
+    const big = { size: 1025 * 1024 * 1024, text: vi.fn(async () => '') } as unknown as File;
+    await expect(prepareRestore(store, big)).rejects.toThrow(/too big to be a Homebase backup \(over 1024 MB\)/);
     expect(big.text).not.toHaveBeenCalled();
+  });
+  it('does not refuse a file the app itself could have saved (150 MB)', async () => {
+    const store = await freshStore();
+    const text = vi.fn(async () => '');
+    await expect(prepareRestore(store, { size: 150 * 1024 * 1024, text } as unknown as File)).rejects.toThrow(/isn’t a Homebase backup/);
+    expect(text).toHaveBeenCalled();
+  });
+  it('says so plainly when the browser cannot load a huge file as text', async () => {
+    const store = await freshStore();
+    const file = { size: 900 * 1024 * 1024, text: vi.fn(async () => Promise.reject(new RangeError('Invalid string length'))) } as unknown as File;
+    await expect(prepareRestore(store, file)).rejects.toThrow(/too big for this device to open/);
   });
   it('refuses a backup with too many attached files', async () => {
     const store = await freshStore();
     const base = JSON.parse(await (await prepareBackupFile(store)).text());
-    base.files = Array.from({ length: 501 }, (_, i) => ({ id: `f${i}`, name: 'a', type: 'image/png', size: 1, createdAt: '2026-01-01', base64: 'AA==' }));
-    await expect(prepareRestore(store, new File([JSON.stringify(base)], 'b.json'))).rejects.toThrow(/more than 500 attached files/);
+    base.files = Array.from({ length: 5001 }, (_, i) => ({ id: `f${i}`, name: 'a', type: 'image/png', size: 1, createdAt: '2026-01-01', base64: 'AA==' }));
+    await expect(prepareRestore(store, new File([JSON.stringify(base)], 'b.json'))).rejects.toThrow(/more than 5000 attached files/);
+  });
+  it('restores a backup with 600 attached files (over the old limit)', async () => {
+    const store = await freshStore();
+    const base = JSON.parse(await (await prepareBackupFile(store)).text());
+    base.files = Array.from({ length: 600 }, (_, i) => ({ id: `f${i}`, name: 'a.png', type: 'image/png', size: 2, createdAt: '2026-01-01', base64: 'AAAA' }));
+    const summary = await prepareRestore(store, new File([JSON.stringify(base)], 'b.json'));
+    expect(summary.text).toMatch(/600 attached files/);
   });
   it('still restores a backup with ordinary attachments', async () => {
     const store = await freshStore();

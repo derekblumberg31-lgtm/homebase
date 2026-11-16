@@ -1,4 +1,4 @@
-import { checkBackupFiles, checkBackupSize, MAX_CLOUD_BACKUP_BYTES } from '../lib/backupLimits';
+import { checkBackupFiles, checkCloudBackupSize, cloudOverLimitMessage, MAX_CLOUD_BACKUP_BYTES } from '../lib/backupLimits';
 import { BACKUP_VERSION, buildBackup, parseHomebaseBackup, readBackup } from '../data/backup';
 import type { HomeData, HomeStore } from '../data/store';
 import type { StoredFile } from '../data/types';
@@ -25,7 +25,9 @@ export type SyncStatus =
   | 'offline'
   | 'too-big'
   | 'newer-version'
-  | 'damaged';
+  | 'damaged'
+  /** The cloud copy is bigger than this device will bring over. It is not damaged. */
+  | 'over-limit';
 
 export interface Counts {
   tasks: number;
@@ -48,7 +50,7 @@ export interface SyncState {
   /** Who saved the account's copy, for the "bring it here" and "reset" sheets. */
   remote?: RemoteHead;
   sizeMB?: number;
-  /** Shown for 'newer-version', 'damaged' and a 'cloud-reset' caused by a missing file. */
+  /** Shown for 'newer-version', 'damaged', 'over-limit' and a 'cloud-reset' caused by a missing file. */
   message?: string;
   canUndo: boolean;
 }
@@ -112,7 +114,7 @@ export type ResolveResult = { ok: true } | { ok: false; message: string };
 
 class CloudDocError extends Error {
   constructor(
-    public kind: 'newer-version' | 'damaged',
+    public kind: 'newer-version' | 'damaged' | 'over-limit',
     message: string,
   ) {
     super(message);
@@ -143,13 +145,13 @@ interface UndoPoint {
 
 /** The account's document, checked the same way a restored file is. Throws CloudDocError. */
 function readCloudDoc(text: string): CloudDoc {
-  const tooBig = checkBackupSize(text.length, MAX_CLOUD_BACKUP_BYTES);
-  if (tooBig) throw new CloudDocError('damaged', tooBig);
+  const tooBig = checkCloudBackupSize(text.length);
+  if (tooBig) throw new CloudDocError('over-limit', tooBig);
   const parsed = readBackup(text);
   if (!parsed) throw new CloudDocError('damaged', 'The cloud copy is damaged (a problem in its data), so nothing was changed.');
   if (typeof parsed.version === 'number' && parsed.version > BACKUP_VERSION) throw new CloudDocError('newer-version', NEWER_VERSION_MESSAGE);
   const tooMuch = checkBackupFiles(parsed);
-  if (tooMuch) throw new CloudDocError('damaged', tooMuch);
+  if (tooMuch) throw new CloudDocError('over-limit', cloudOverLimitMessage);
   try {
     return parseHomebaseBackup(parsed);
   } catch (error) {
@@ -614,7 +616,7 @@ export class SyncEngine {
   private async fetchDoc(head: RemoteHeadRow): Promise<FetchedDoc | 'offline' | 'blocked'> {
     // The account's own size figure is checked before anything is downloaded.
     if (head.sizeBytes > MAX_CLOUD_BACKUP_BYTES) {
-      this.set({ status: 'damaged', message: checkBackupSize(head.sizeBytes, MAX_CLOUD_BACKUP_BYTES) ?? undefined });
+      this.set({ status: 'over-limit', message: cloudOverLimitMessage });
       return 'blocked';
     }
     let text: string;

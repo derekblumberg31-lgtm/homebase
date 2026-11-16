@@ -8,7 +8,7 @@ import { Confirm, useToast } from '../../ui/overlays';
 import { removeTask, rescheduleTask, snoozeTask } from './actions';
 import { downloadCalendar } from '../../lib/calendar';
 import { TextField } from '../../ui/controls';
-import { Sheet } from '../../ui/overlays';
+import { Sheet, SheetCancel } from '../../ui/overlays';
 import { toDateInput, addDays } from '../../lib/dates';
 import { CompleteSheet } from './CompleteSheet';
 import { Countdown, DayStrip } from './components';
@@ -197,7 +197,7 @@ export function TaskDetailPage() {
         <Sheet
           title="Reschedule"
           onClose={() => setRescheduling(false)}
-          leading={<button type="button" className="sheet-action" onClick={() => setRescheduling(false)}>Cancel</button>}
+          leading={<SheetCancel />}
           trailing={
             <button
               type="button"

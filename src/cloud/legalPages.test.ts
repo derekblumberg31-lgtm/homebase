@@ -8,7 +8,7 @@ const templates = { privacy: read('privacy.template.html'), terms: read('terms.t
 const full = {
   supabaseUrl: 'https://abc.supabase.co',
   supabaseKey: 'sb_publishable_test',
-  contact: 'privacy@example.org',
+  contact: 'privacy@homebase-test.invalid',
   operator: 'Example Household LLC',
   jurisdiction: 'the State of Oregon, USA',
   effectiveDate: '2026-03-09',
@@ -20,7 +20,7 @@ describe('the legal pages are only published when every value they need is set',
     const pages = renderLegalPages(templates, full);
     for (const page of [pages.privacy!, pages.terms!]) {
       expect(page).toContain('Example Household LLC');
-      expect(page).toContain('privacy@example.org');
+      expect(page).toContain('privacy@homebase-test.invalid');
       expect(page).toContain('9 March 2026');
       expect(page).not.toContain('{{');
     }
@@ -39,6 +39,17 @@ describe('the legal pages are only published when every value they need is set',
       expect(renderLegalPages(templates, { ...full, contact }), String(contact)).toEqual(none);
     }
     expect(validContact('x'.repeat(201))).toBe(false);
+  });
+
+  it('rejects obvious placeholders in any case, but not ordinary words that contain them', () => {
+    for (const text of ['TBD', 'tbd', 'ToDo', 'TBA', 'N/A', 'n/a', 'Your Name', 'YOUR COMPANY', 'privacy@example.com', 'help@EXAMPLE.org', 'Lorem ipsum', 'xxx', 'XXXX-XXXX', 'ChangeMe']) {
+      expect(validLegalText(text), text).toBe(false);
+      expect(renderLegalPages(templates, { ...full, contact: text }), text).toEqual(none);
+      expect(renderLegalPages(templates, { ...full, operator: text }), text).toEqual(none);
+    }
+    for (const text of ['Maple Street Household LLC', 'privacy@homebase-test.invalid', 'the State of Oregon, USA', 'Tabard & Daughters', 'Todos Home Co']) {
+      expect(validLegalText(text), text).toBe(true);
+    }
   });
 
   it('publishes nothing while the operator is missing or a placeholder', () => {
@@ -71,8 +82,8 @@ describe('the legal pages are only published when every value they need is set',
   });
 
   it('escapes what it is given, and a value cannot smuggle in a placeholder', () => {
-    const pages = renderLegalPages(templates, { ...full, contact: 'help@example.org <b>', operator: 'A & B "Home"' });
-    expect(pages.privacy).toContain('help@example.org &lt;b&gt;');
+    const pages = renderLegalPages(templates, { ...full, contact: 'help@homebase-test.invalid <b>', operator: 'A & B "Home"' });
+    expect(pages.privacy).toContain('help@homebase-test.invalid &lt;b&gt;');
     expect(pages.privacy).toContain('A &amp; B &quot;Home&quot;');
     expect(validLegalText('{{CONTACT}}')).toBe(false);
   });
@@ -82,7 +93,8 @@ describe('what the pages say', () => {
   const { privacy, terms } = renderLegalPages(templates, full);
 
   it('the privacy page names who it shares with and what Google gives', () => {
-    expect(privacy).toMatch(/GitHub Pages/);
+    expect(privacy).toMatch(/our hosting provider/);
+    expect(privacy).not.toMatch(/GitHub/);
     expect(privacy).toMatch(/Supabase/);
     expect(privacy).toMatch(/processor/);
     expect(privacy).toMatch(/openid.*email.*profile/s);
@@ -93,6 +105,11 @@ describe('what the pages say', () => {
     expect(privacy).toMatch(/Delete my account and cloud copy/);
     expect(privacy).toMatch(/Save a backup/);
     expect(privacy).toMatch(/request logs/);
+    // The export is not the whole of what is held, and the page says what else is.
+    expect(privacy).not.toMatch(/everything we hold is the backup/);
+    expect(privacy).toMatch(/Your account record/);
+    expect(privacy).toMatch(/device label and id/);
+    expect(privacy).toMatch(/Calendar link:/);
   });
 
   it('the privacy page does not claim a certification', () => {

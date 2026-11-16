@@ -1829,6 +1829,14 @@ select.input {
   }
 }
 
+/* On phones the floating add button sits at the bottom right (84px up, 56px tall), so the stack lifts clear above it:
+   a tap on the button must never land on Undo, and the toast must never hide the button. */
+@media (max-width: 767px) {
+  :root:has(.add-fab) .toast-stack {
+    bottom: calc(152px + env(safe-area-inset-bottom));
+  }
+}
+
 /* While a sheet is open the stack moves to the top edge, so a message never covers the sheet's fields. */
 :root:has(.overlay .sheet) .toast-stack {
   top: calc(8px + env(safe-area-inset-top));
@@ -3068,6 +3076,10 @@ select.input {
   width: max-content;
   min-width: 236px;
   max-width: min(300px, calc(100vw - 32px));
+  /* Never taller than the room beside the button or the screen, and it scrolls inside when it must. */
+  max-height: min(var(--menu-room, 100dvh), calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
@@ -5027,6 +5039,7 @@ a.feed-row:focus-visible {
   .page-actions,
   .back-link,
   .toast-stack,
+  .add-fab,
   .launcher-dock,
   .overlay,
   .page:has(.report) .page-head {

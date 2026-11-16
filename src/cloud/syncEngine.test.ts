@@ -383,6 +383,19 @@ describe('pulling', () => {
     expect(state.value?.revision).toBe(1);
   });
 
+  it('a cloud copy over the size limit is reported as over the limit, not damaged', async () => {
+    const e = await synced();
+    const before = store.getSnapshot();
+    await remote.setCloud(await backupOf(['A', 'B']));
+    // The account's own size figure is over the limit; nothing is downloaded.
+    remote.row = { ...remote.row!, sizeBytes: 60 * 1024 * 1024 };
+    await e.check();
+    expect(e.getState().status).toBe('over-limit');
+    expect(e.getState().message).toMatch(/larger than this device can bring over/);
+    expect(e.getState().message).not.toMatch(/damaged/);
+    expect(store.getSnapshot()).toBe(before);
+  });
+
   it('rejects a damaged cloud copy and leaves this device alone', async () => {
     const e = await synced();
     const before = store.getSnapshot();

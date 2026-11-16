@@ -4,7 +4,7 @@ import { uid } from '../../data/ids';
 import type { Room } from '../../data/types';
 import { FormGroup, TextField } from '../../ui/controls';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
 import { findBuyRecord, parseBuyList } from '../buy/buyList';
 import { shutoffProgress } from '../safety/safety';
@@ -119,7 +119,7 @@ export function RoomSheet({ room, onClose, onSave }: { room?: Room; onClose: () 
     <Sheet
       title={room ? 'Edit room' : 'Add a room'}
       onClose={onClose}
-      leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save} aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>Save</button>}
     >
       <SaveFailed show={saver.failed} />

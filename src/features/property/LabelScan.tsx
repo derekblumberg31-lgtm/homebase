@@ -4,7 +4,7 @@ import type { LabelFields } from '../../engine/label/parseLabel';
 import { compressPhoto } from '../../lib/images';
 import { FormGroup, Switch, TextField } from '../../ui/controls';
 import { Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 
 export interface LabelValues {
   brand: string;
@@ -162,11 +162,7 @@ export function LabelScanButton({ current, onApply, canKeepPhoto = true }: Props
         <Sheet
           title="From the label"
           onClose={() => setResult(null)}
-          leading={
-            <button type="button" className="sheet-action" onClick={() => setResult(null)}>
-              Cancel
-            </button>
-          }
+          leading={<SheetCancel />}
           trailing={
             <button
               type="button"

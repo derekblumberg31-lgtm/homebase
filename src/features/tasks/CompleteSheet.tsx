@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Task } from '../../data/types';
 import { isRealDate, toDateInput } from '../../lib/dates';
 import { FormGroup, TextArea, TextField } from '../../ui/controls';
-import { Sheet } from '../../ui/overlays';
+import { Sheet, SheetCancel } from '../../ui/overlays';
 import type { CompletionInput } from './actions';
 
 /** Confirm a completion with its date, who did it and a note; it's kept in Service history. */
@@ -26,11 +26,7 @@ export function CompleteSheet({ task, onClose, onConfirm }: { task: Task; onClos
     <Sheet
       title="Mark done"
       onClose={onClose}
-      leading={
-        <button type="button" className="sheet-action" onClick={onClose}>
-          Cancel
-        </button>
-      }
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={confirm}>
           Done

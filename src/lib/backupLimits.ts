@@ -6,24 +6,31 @@
 
 const MB = 1024 * 1024;
 
-/** A backup file chosen on this device. A home with a few hundred photos (each shrunk to under 15 MB before saving) fits well inside. */
-export const MAX_RESTORE_FILE_BYTES = 100 * MB;
+/**
+ * "Save a backup" has no size or file-count limit, so these restore limits must stay well above anything the app can produce:
+ * a backup the app made must never be refused. They only stop a hostile or corrupt file from freezing the tab.
+ * A backup file chosen on this device. Attachments are base64 inside the file (a third bigger), so 1 GB is far past any real home.
+ */
+export const MAX_RESTORE_FILE_BYTES = 1024 * MB;
 /** The cloud keeps a backup to 50 MB (the server rejects more), so a cloud copy is never legitimately larger. */
 export const MAX_CLOUD_BACKUP_BYTES = 50 * MB;
-/** Attached files in one backup. */
-export const MAX_BACKUP_FILES = 500;
-/** One attached file once decoded. Homebase refuses files over 15 MB when they are attached; this leaves a little room. */
-export const MAX_BACKUP_FILE_BYTES = 20 * MB;
+/** Attached files in one backup. Years of receipts stay inside this. */
+export const MAX_BACKUP_FILES = 5000;
+/** One attached file once decoded. Homebase refuses files over 15 MB when they are attached (records and shut-off photos); this leaves wide room for older or imported data. */
+export const MAX_BACKUP_FILE_BYTES = 50 * MB;
 
 const mb = (bytes: number) => `${Math.round(bytes / MB)} MB`;
 
-export const tooBigFileMessage = (limit = MAX_RESTORE_FILE_BYTES) => `That backup is too big to restore (over ${mb(limit)}). Nothing was changed. If it is a real Homebase backup, restore it on a computer, or save a smaller one without the largest photos.`;
-export const tooManyFilesMessage = `That backup has more than ${MAX_BACKUP_FILES} attached files, which is more than Homebase restores at once. Nothing was changed.`;
-export const fileTooBigMessage = `One attached file in that backup is over ${mb(MAX_BACKUP_FILE_BYTES)}, which is more than Homebase keeps. Nothing was changed.`;
+export const tooBigFileMessage = (limit = MAX_RESTORE_FILE_BYTES) => `That file is too big to be a Homebase backup (over ${mb(limit)}), so nothing was changed. Check that you chose the .json file saved from Settings.`;
+export const unreadableFileMessage = 'That file is too big for this device to open, so nothing was changed. Check that you chose the .json file saved from Settings.';
+export const tooManyFilesMessage = `That backup has more than ${MAX_BACKUP_FILES} attached files, which is more than Homebase restores at once. Nothing was changed. Check that you chose the .json file saved from Settings.`;
+export const fileTooBigMessage = `One attached file in that backup is over ${mb(MAX_BACKUP_FILE_BYTES)}, which is more than Homebase keeps. Nothing was changed. Check that you chose the .json file saved from Settings.`;
+/** For a cloud copy over a limit. The copy is not damaged, so it has its own wording. */
+export const cloudOverLimitMessage = `The cloud copy is larger than this device can bring over (limit ${mb(MAX_CLOUD_BACKUP_BYTES)}), so nothing was changed. Your home is still safe on the device that saved it.`;
 
-/** Plain-English reason a text of this length is too large, or null. `length` counts characters, which is never more than its bytes, so this only ever under-counts. */
-export function checkBackupSize(length: number, limit: number): string | null {
-  return length > limit ? tooBigFileMessage(limit) : null;
+/** Plain-English reason a cloud copy of this size is over the limit, or null. `length` counts characters, which is never more than its bytes, so this only ever under-counts. */
+export function checkCloudBackupSize(length: number): string | null {
+  return length > MAX_CLOUD_BACKUP_BYTES ? cloudOverLimitMessage : null;
 }
 
 /** Checks a parsed backup's attachment list before any of it is decoded. Returns a message to show, or null when it is within limits. */

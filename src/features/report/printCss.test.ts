@@ -16,4 +16,7 @@ describe('report print styles', () => {
     // Print keeps the real table.
     expect(print).toMatch(/\.report thead\s*\{\s*display: table-header-group/);
   });
+  it('hides the floating add button, so it is not drawn on every printed page', () => {
+    expect(/\.add-fab,[^{]*\{[^}]*display: none !important/.test(print) || /[^-]\.add-fab[^{]*\{[^}]*display: none !important/.test(print)).toBe(true);
+  });
 });

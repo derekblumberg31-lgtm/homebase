@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { IconProps } from './Icons';
 
 export interface MenuItem {
@@ -29,7 +29,9 @@ interface MenuProps {
  */
 export function Menu({ label, trigger, triggerClassName = 'button is-quiet', items, align = 'end', placement = 'below' }: MenuProps) {
   const [open, setOpen] = useState(false);
-  const [flip, setFlip] = useState(false);
+  const [side, setSide] = useState<'above' | 'below'>(placement);
+  // Room left on the chosen side, so a long menu on a short screen scrolls inside itself instead of running off the edge.
+  const [room, setRoom] = useState<number | undefined>(undefined);
   // The menu fades out over 150ms before it unmounts, so it never just vanishes.
   const [leaving, setLeaving] = useState(false);
   const leaveTimer = useRef<number | undefined>(undefined);
@@ -59,11 +61,22 @@ export function Menu({ label, trigger, triggerClassName = 'button is-quiet', ite
     }, MENU_EXIT_MS);
   }
 
-  /** Opens upwards when there isn't room below the button (rows near the bottom of the screen). */
+  /** Opens on the side with room: upwards for rows near the bottom of the screen, downwards when there is no room above. Either way it is clamped to the space left. */
   function show() {
     const rect = button.current?.getBoundingClientRect();
-    const needed = 64 + items.length * 52;
-    setFlip(placement === 'below' && rect ? window.innerHeight - rect.bottom < needed && rect.top > needed : false);
+    if (rect) {
+      const needed = 64 + items.length * 52;
+      const spaceAbove = rect.top;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const chosen =
+        placement === 'above' ? (spaceAbove < needed && spaceBelow > spaceAbove ? 'below' : 'above') : spaceBelow < needed && spaceAbove > spaceBelow ? 'above' : 'below';
+      setSide(chosen);
+      // 6px gap to the button and 8px to the screen edge.
+      setRoom(Math.max(120, Math.floor((chosen === 'above' ? spaceAbove : spaceBelow) - 14)));
+    } else {
+      setSide(placement);
+      setRoom(undefined);
+    }
     window.clearTimeout(leaveTimer.current);
     setLeaving(false);
     setOpen(true);
@@ -119,7 +132,7 @@ export function Menu({ label, trigger, triggerClassName = 'button is-quiet', ite
         {trigger}
       </button>
       {open && (
-        <div id={id} className={`menu is-${align} is-${flip ? 'above' : placement} ${leaving ? 'is-leaving' : ''}`} role="menu" aria-label={label} onKeyDown={onMenuKey}>
+        <div id={id} className={`menu is-${align} is-${side} ${leaving ? 'is-leaving' : ''}`} style={room === undefined ? undefined : ({ '--menu-room': `${room}px` } as CSSProperties)} role="menu" aria-label={label} onKeyDown={onMenuKey}>
           {items.map(({ id: itemId, label: itemLabel, hint, icon: Icon, tone, onSelect }, i) => (
             <button
               key={itemId}
@@ -130,6 +143,8 @@ export function Menu({ label, trigger, triggerClassName = 'button is-quiet', ite
               role="menuitem"
               className={`menu-item ${tone === 'danger' ? 'is-danger' : ''}`}
               onClick={() => {
+                // Focus goes back to the trigger first: this item unmounts, and a sheet that opens next gives focus back to whatever had it.
+                button.current?.focus();
                 close(false);
                 onSelect();
               }}

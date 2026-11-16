@@ -66,6 +66,8 @@ export function statusLabel(state: Pick<SyncState, 'status' | 'lastSyncedAt'>, n
       return 'Paused: update Homebase';
     case 'damaged':
       return 'Paused: the cloud copy is damaged';
+    case 'over-limit':
+      return 'Paused: the cloud copy is too big to bring here';
   }
 }
 
@@ -78,6 +80,7 @@ export function statusDetail(state: Pick<SyncState, 'status' | 'sizeMB' | 'messa
       return tooBigMessage(state.sizeMB ?? 45);
     case 'newer-version':
     case 'damaged':
+    case 'over-limit':
     case 'cloud-reset':
       return state.message;
     default:
@@ -89,7 +92,7 @@ export function statusDetail(state: Pick<SyncState, 'status' | 'sizeMB' | 'messa
 export function syncCoversBackup(state: Pick<SyncState, 'status' | 'lastSyncedAt'>, now = Date.now()): boolean {
   if (state.status === 'in-sync') return true;
   // When sync is stuck, the account's copy isn't being kept up, so the nudge for a file stays.
-  if (state.status === 'conflict' || state.status === 'needs-confirm' || state.status === 'cloud-reset' || state.status === 'too-big' || state.status === 'newer-version' || state.status === 'damaged') return false;
+  if (state.status === 'conflict' || state.status === 'needs-confirm' || state.status === 'cloud-reset' || state.status === 'too-big' || state.status === 'newer-version' || state.status === 'damaged' || state.status === 'over-limit') return false;
   if (!state.lastSyncedAt) return false;
   // A short outage is ordinary; a long one isn't a backup.
   const window = state.status === 'offline' ? 2 * DAY_MS : 14 * DAY_MS;

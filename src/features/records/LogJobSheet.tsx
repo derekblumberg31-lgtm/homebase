@@ -3,7 +3,7 @@ import { useData, useStore } from '../../data/DataProvider';
 import type { ServiceEvent } from '../../data/types';
 import { toDateInput } from '../../lib/dates';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
-import { Sheet } from '../../ui/overlays';
+import { Sheet, SheetCancel } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
 import { buildLoggedEvent, logJob, type LogJobErrors } from './serviceLog';
 
@@ -37,11 +37,7 @@ export function LogJobSheet({ itemId = '', onClose, onLogged }: { itemId?: strin
     <Sheet
       title="Log something done"
       onClose={onClose}
-      leading={
-        <button type="button" className="sheet-action" onClick={onClose}>
-          Cancel
-        </button>
-      }
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={() => void submit()} aria-disabled={save.saving || undefined} aria-busy={save.saving || undefined}>
           Save

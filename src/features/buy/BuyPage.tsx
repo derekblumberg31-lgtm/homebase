@@ -4,7 +4,7 @@ import { uid } from '../../data/ids';
 import type { HomeRecord } from '../../data/types';
 import { FormGroup, TextField } from '../../ui/controls';
 import { EmptyState, Page, Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { BUY_SUGGESTIONS, BUY_TITLE, filterSizeSuggestion, findBuyRecord, formatBuyList, parseBuyList, type BuyEntry } from './buyList';
 
 /** What to buy: the sizes and colors you look up every time you are in a store, in large type. */
@@ -113,11 +113,7 @@ function BuySheet({ initial, suggestion, onClose, onSave }: { initial: BuyEntry[
     <Sheet
       title="What to buy"
       onClose={onClose}
-      leading={
-        <button type="button" className="sheet-action" onClick={onClose}>
-          Cancel
-        </button>
-      }
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={save} disabled={saving}>
           Save

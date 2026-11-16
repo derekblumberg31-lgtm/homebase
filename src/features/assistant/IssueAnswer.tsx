@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../../data/DataProvider';
 import { TextField } from '../../ui/controls';
 import { AlertTriangle, Camera, Check, ChevronRight, CircleCheck, Clock, FileText, MoreHorizontal, NotePad, Phone, Receipt, Wrench } from '../../ui/Icons';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { damageReportHref } from '../records/damageReport';
 import { TRADE_LABEL } from './guides';
 import { telHref } from '../safety/safety';
@@ -387,7 +387,7 @@ function ResolveSheet({ title, onClose, onSave }: { title: string; onClose: () =
     <Sheet
       title={`${title}: fixed`}
       onClose={onClose}
-      leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={() => onSave({ provider, notes, cost: cost.trim() && Number(cost) >= 0 ? Number(cost) : undefined })}>
           Save

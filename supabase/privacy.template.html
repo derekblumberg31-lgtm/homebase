@@ -38,7 +38,7 @@
 </ul>
 
 <h2>The website itself</h2>
-<p>Homebase is served by GitHub Pages. When you open or update the app, your browser asks GitHub’s servers for the app’s files. GitHub, as the host, receives your IP address and ordinary request details (such as your browser type and the page asked for) and may keep them in its server logs under its own privacy statement. We don’t add cookies or trackers to the app, and we don’t get a copy of those logs from the app.</p>
+<p>Homebase is served by our hosting provider. When you open or update the app, your browser asks the hosting provider’s servers for the app’s files. The hosting provider receives your IP address and ordinary request details (such as your browser type and the page asked for) and may keep them in its server logs under its own privacy statement. We don’t add cookies or trackers to the app, and we don’t get a copy of those logs from the app.</p>
 
 <h2>If you choose to sign in</h2>
 <p>Signing in is optional. When you do, Homebase keeps one copy of your home in your account, so you can use it on another device. That copy is made from the same backup file you can save from Settings.</p>
@@ -47,7 +47,9 @@
   <li><strong>Who holds it:</strong> Supabase, which provides the database and file storage and acts as our processor (a service provider that handles information only for us), and the cloud host it uses, in the region chosen when our project was set up. The copy is stored as one backup file in private storage, with one small row of details beside it (see below).</li>
   <li><strong>Who can read it:</strong> through the app, only your sign-in can read your copy. The copy is not end-to-end encrypted. It is encrypted in transit and the storage is private, but whoever runs the Homebase service, and Supabase as the provider, could technically access it, for example through the project’s dashboard. Don’t store anything in Homebase that you would not be comfortable with that.</li>
   <li><strong>What is saved with each backup:</strong> a short label for the device that saved it (such as “iPhone” or “Mac”), a random device id, the file size, a revision number and the time, so your other devices can say where a change came from.</li>
-  <li><strong>What the sign-in service records:</strong> Supabase keeps sign-in records for your account, such as the times you signed in, your IP address and your browser, in its authentication logs.</li>
+  <li><strong>Your account record:</strong> Supabase keeps a record for your account with your email address and, if you sign in with Google, the name and profile picture Google supplies (see below). It also holds the time the account was made and last signed in.</li>
+  <li><strong>What the providers log:</strong> Supabase keeps sign-in records for your account, such as the times you signed in, your IP address and your browser, in its authentication logs. It also keeps request logs for the project, which record each request to the service, such as your IP address, the time and the address asked for.</li>
+  <li><strong>Calendar link:</strong> if you set one up, the text of your calendar (open job names, dates and repeat rules, as described below), the time it was last updated and a one-way scrambled copy of the link’s secret. The secret itself is not stored in the database.</li>
   <li><strong>Email codes:</strong> if the sign-in screen offers a code by email, you type your email address, Supabase sends the code through an email-sending service the operator has set up, and that service handles the message and your address to deliver it.</li>
 </ul>
 
@@ -67,7 +69,7 @@
 <ul>
   <li><strong>On your device:</strong> until you delete it, erase it from Settings, or your browser clears its storage.</li>
   <li><strong>In your account:</strong> until you delete your account or ask us to. Each new sync replaces the previous copy and Homebase removes the older files.</li>
-  <li><strong>Logs:</strong> Supabase and GitHub keep their own logs for the periods set by their own policies. We don’t control those periods, and we can’t remove entries from GitHub’s logs.</li>
+  <li><strong>Logs:</strong> Supabase and our hosting provider keep their own logs for the periods set by their own policies. We don’t control those periods, and we can’t remove entries from the hosting provider’s logs.</li>
   <li><strong>Backups and file copies you made:</strong> backup files you saved and calendar subscriptions in other apps are outside our reach. Delete them yourself.</li>
 </ul>
 
@@ -85,7 +87,7 @@
 <h2>Your choices and rights</h2>
 <p>Depending on where you live, such as in some US states, the UK or the European Economic Area, you may have the right to know what we hold about you, get a copy, correct it, delete it, object to or limit some uses, and complain to your local data protection authority. We give you the same choices wherever you live, as far as the law lets us:</p>
 <ul>
-  <li><strong>Access and export:</strong> everything we hold is the backup of your home that you can see in the app. “Save a backup” in Settings gives you the whole of it as a file you can keep or move.</li>
+  <li><strong>Access and export:</strong> “Save a backup” in Settings gives you your whole home as a file you can keep or move. That file does not include the other things we hold for your account: your account record (email, and name and picture from Google), the device label and id saved with each copy, your calendar link’s contents, and the provider logs described above. To get those, write to us at the address below and we will send what we can find.</li>
   <li><strong>Correction:</strong> change anything in the app and it syncs.</li>
   <li><strong>Deletion:</strong> use “Delete my account and cloud copy” in Settings, or write to us.</li>
   <li><strong>Other requests:</strong> write to us at the address below. We will answer within the time the law sets for your area, and we won’t treat you worse for asking.</li>

@@ -192,7 +192,11 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
       start.current.horizontal = Math.abs(dx) > Math.abs(dy);
       // Capture only once it is clearly a swipe, so a plain tap keeps its own target.
       if (start.current.horizontal) {
-        event.currentTarget.setPointerCapture(event.pointerId);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // A pointer that has already ended cannot be captured; the swipe still tracks.
+        }
         setMoving(true);
       }
     }

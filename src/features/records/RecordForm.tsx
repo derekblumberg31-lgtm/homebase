@@ -8,7 +8,7 @@ import { isRealDate } from '../../lib/dates';
 import { formatBytes, photoForStorage, shouldShrink } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Group, Row, Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { EXPIRING_KINDS, RECORD_KIND_LABEL } from './labels';
 
 const MAX_FILE = 15 * 1024 * 1024;
@@ -141,7 +141,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
     <Sheet
       title={record ? `Edit ${RECORD_KIND_LABEL[kind].toLowerCase()}` : `Add ${/^[aeiou]/i.test(RECORD_KIND_LABEL[kind]) ? 'an' : 'a'} ${RECORD_KIND_LABEL[kind].toLowerCase()}`}
       onClose={cancel}
-      leading={<button type="button" className="sheet-action" onClick={cancel}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save} disabled={saving}>Save</button>}
     >
       <FormGroup>

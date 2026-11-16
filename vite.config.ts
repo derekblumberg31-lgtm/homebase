@@ -55,7 +55,9 @@ function legalPages(): Plugin {
  * Identify a Key page's OpenCV build (public/engine/vendor/opencv.js) calls `new Function(...)` while it starts (embind's
  * createNamedFunction), which was seen to fail with only 'wasm-unsafe-eval'. It also fetches its own WebAssembly from a data: URL, hence data: in
  * connect-src (a data: fetch cannot send anything anywhere). Network calls go to this site and the Supabase project the build was given,
- * nothing else. Styles allow
+ * nothing else. object-src is 'self' blob: (not 'none') because a PDF record opens in a new tab as a blob: document, which inherits this policy,
+ * and the browser's built-in PDF viewer is a plugin document that object-src governs; 'none' could leave it blank. blob: here only lets the
+ * viewer show a file this app made in memory (stored files are re-typed by safeFile first), and 'self' adds no third-party origin. Styles allow
  * 'unsafe-inline' because React writes style="" attributes. Dev adds 'unsafe-inline' scripts and websockets, because the dev
  * server injects an inline React Refresh script and a hot-reload socket; the built page does not.
  */
@@ -82,11 +84,14 @@ function contentSecurityPolicy(): Plugin {
           `connect-src 'self' data:${supabase ? ` ${supabase}` : ''}${dev ? ' ws: wss:' : ''}`,
           `worker-src 'self' blob:`,
           `manifest-src 'self'`,
-          `object-src 'none'`,
+          `object-src 'self' blob:`,
           `base-uri 'self'`,
           `form-action 'self'`,
         ].join('; ');
-        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+        const meta = /<meta charset="UTF-8" \/>/;
+        // A page without the policy would ship with no protection and no sign of it, so a missed insertion stops the build.
+        if (!meta.test(html)) throw new Error('homebase-csp: could not insert the Content-Security-Policy, because index.html has no <meta charset="UTF-8" /> to put it after. Fix the plugin or index.html; the build will not ship without a policy.');
+        return html.replace(meta, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
       },
     },
   };

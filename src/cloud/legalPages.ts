@@ -10,11 +10,14 @@ import { parseCloudConfig } from './config';
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/** Obvious leftovers that must never be published as an operator, contact or law: tbd, todo, tba, n/a, "your name", "your company", example.com, example.org, lorem, xxx, changeme. */
+const PLACEHOLDER = /\b(tbd|todo|tba)\b|(^|[^a-z])n\/a([^a-z]|$)|your name|your company|example\.(com|org)|lorem|xxx|changeme/i;
+
 /** Usable text for a page: something is there, it is short, and it isn't a leftover placeholder. */
 export function validLegalText(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const text = value.trim();
-  return text.length > 0 && text.length <= 200 && !/[[\]{}]|owner:/i.test(text);
+  return text.length > 0 && text.length <= 200 && !/[[\]{}]|owner:/i.test(text) && !PLACEHOLDER.test(text);
 }
 
 /** The contact line. Same rule as every other legal value. */

@@ -7,7 +7,7 @@ import { formatCurrency, formatDate, isRealDate, toDateInput } from '../../lib/d
 import { compressPhoto } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
-import { Confirm, Sheet, useToast } from '../../ui/overlays';
+import { Confirm, Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { RECORD_KIND_LABEL } from '../records/labels';
 import { TaskRow } from '../tasks/components';
 import { withInfo } from '../tasks/taskMath';
@@ -318,7 +318,7 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
     <Sheet
       title={system ? 'Edit system' : 'Add a system'}
       onClose={onClose}
-      leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save}>Save</button>}
     >
       <FormGroup>

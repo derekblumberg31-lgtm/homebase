@@ -6,7 +6,7 @@ import { createImageUrl } from '../../lib/safeFile';
 import { photoForStorage, shouldShrink } from '../../lib/images';
 import { TextArea } from '../../ui/controls';
 import { Section } from '../../ui/layout';
-import { Sheet, useToast } from '../../ui/overlays';
+import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { STARTER_STEPS, type StarterStepId } from '../home/starter';
 import { saveLocation } from '../home/starterActions';
 import { SHUTOFFS, shutoffLocation, shutoffRecord } from './safety';
@@ -113,11 +113,7 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
     <Sheet
       title={label}
       onClose={cancel}
-      leading={
-        <button type="button" className="sheet-action" onClick={cancel}>
-          Cancel
-        </button>
-      }
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={save} disabled={saving}>
           Save

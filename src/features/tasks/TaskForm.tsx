@@ -6,7 +6,7 @@ import { addDays, daysBetween, formatCurrency, formatDate, formatEvery, isRealDa
 import { Chips, FormGroup, Segmented, SelectField, Switch, TextArea, TextField } from '../../ui/controls';
 import { ChevronDown } from '../../ui/Icons';
 import { Section } from '../../ui/layout';
-import { Sheet } from '../../ui/overlays';
+import { Sheet, SheetCancel } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
 import { COMMON_JOBS, guessFields, guessForJob, inferTask, type TaskGuess } from './infer';
 import { PRIORITY_LABEL, taskCategory } from './meta';
@@ -217,11 +217,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     <Sheet
       title={initial ? 'Edit task' : 'New task'}
       onClose={onClose}
-      leading={
-        <button type="button" className="sheet-action" onClick={onClose}>
-          Cancel
-        </button>
-      }
+      leading={<SheetCancel />}
       trailing={
         <button type="button" className="sheet-action is-strong" onClick={save} aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
           {initial ? 'Save' : 'Add'}

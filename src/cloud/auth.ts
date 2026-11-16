@@ -15,11 +15,11 @@ export async function verifyCode(email: string, code: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Leaves for Google and comes back to Settings with `?code=`. Scopes are the default (openid, email, profile). */
+/** Leaves for Google and comes back to Settings with `?code=`. Scopes are pinned to the three the privacy page states. */
 export async function signInWithGoogle(): Promise<void> {
   const client = await getClient();
   const redirectTo = new URL(`${import.meta.env.BASE_URL}settings`, location.origin).href;
-  const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, scopes: 'openid email profile' } });
   if (error) throw error;
 }
 

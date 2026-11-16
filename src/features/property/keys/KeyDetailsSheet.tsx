@@ -4,7 +4,7 @@ import { KEY_TYPES } from '../../../engine/keys/engine';
 import type { KeywayRow } from '../../../engine/keys/keyInfo';
 import { FormGroup, SelectField, Switch, TextArea, TextField } from '../../../ui/controls';
 import { Section } from '../../../ui/layout';
-import { Sheet } from '../../../ui/overlays';
+import { Sheet, SheetCancel } from '../../../ui/overlays';
 
 export interface KeyDetailsValue {
   name?: string;
@@ -50,7 +50,7 @@ export function KeyDetailsSheet({ title, value, rows, withName = true, onClose, 
     <Sheet
       title={title}
       onClose={onClose}
-      leading={<button type="button" className="sheet-action" onClick={onClose}>Cancel</button>}
+      leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save}>Save</button>}
     >
       {withName && (
