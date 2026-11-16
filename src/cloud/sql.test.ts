@@ -12,5 +12,13 @@ describe('the setup SQL can be run again', () => {
         expect(sql, `${policy} on ${table}`).toContain(`drop policy if exists ${policy} on ${table};`);
       }
     });
+
+    // Postgres refuses a rule that reads the table it guards ("infinite recursion detected in policy"),
+    // and Storage then fails every upload. Counting has to go through a function instead.
+    it(`${name} has no rule that reads its own table`, () => {
+      for (const [, policy, table, body] of sql.matchAll(/^create policy ("[^"]+")\s+on ([\w.]+)([^;]*);/gim)) {
+        expect(body, `${policy} on ${table}`).not.toMatch(new RegExp(`\\b(from|join)\\s+${table.replace('.', '\\.')}\\b`, 'i'));
+      }
+    });
   }
 });

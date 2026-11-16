@@ -78,18 +78,26 @@ create policy "read own backups" on storage.objects for select to authenticated
 -- The app clears its own leftovers (files the head doesn't point to) before each save and after a failed
 -- one, and does so even when the person is already at the limit, so a limit reached by failed saves
 -- clears itself on the next sync. Deleting your own files stays allowed below for that reason.
+-- The count lives in a function that runs as its owner. A rule on storage.objects that reads
+-- storage.objects itself is refused by Postgres ("infinite recursion detected in policy"), which
+-- Storage reports as "The database schema is invalid or incompatible" and fails every upload.
+-- The function counts only the caller's own folder and takes no argument, so it can't be asked about anyone else's.
+create or replace function public.own_backup_file_count() returns bigint
+language sql stable security definer set search_path = '' as $$
+  select count(*) from storage.objects o
+   where o.bucket_id = 'backups'
+     and (storage.foldername(o.name))[1] = (select auth.uid())::text;
+$$;
+revoke all on function public.own_backup_file_count() from public, anon;
+grant execute on function public.own_backup_file_count() to authenticated;
+
 drop policy if exists "add own backup" on storage.objects;
 create policy "add own backup" on storage.objects for insert to authenticated
   with check (
     bucket_id = 'backups'
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and name ~ ('^' || (select auth.uid())::text || '/[0-9]{1,12}-[a-z0-9]{8}\.json$')
-    and (
-      select count(*) from storage.objects o
-       where o.bucket_id = 'backups'
-         and o.name like (select auth.uid())::text || '/%'
-         and (storage.foldername(o.name))[1] = (select auth.uid())::text
-    ) < 6
+    and public.own_backup_file_count() < 6
   );
 
 drop policy if exists "delete own backups" on storage.objects;
