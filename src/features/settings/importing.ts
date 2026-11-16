@@ -1,6 +1,7 @@
 import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
 import type { HomeStore } from '../../data/store';
 import { toDateInput } from '../../lib/dates';
+import { checkBackupFiles, MAX_RESTORE_FILE_BYTES, tooBigFileMessage } from '../../lib/backupLimits';
 import { plural } from '../../lib/plural';
 import { deliverBackup, readDeviceEnv, recordsBackup, recordsOnDownload, type DeliverCaps, type Delivery, type DeviceEnv } from '../../lib/dataSafety';
 
@@ -11,8 +12,12 @@ export interface RestoreSummary {
 
 /** Reads a backup file and says what restoring it will do, before anything changes. */
 export async function prepareRestore(store: HomeStore, file: File): Promise<RestoreSummary> {
+  // Checked before the file is read into memory.
+  if (file.size > MAX_RESTORE_FILE_BYTES) throw new Error(tooBigFileMessage());
   const parsed = readBackup(await file.text());
   if (!parsed) throw new Error('That file isn’t a Homebase backup. Choose the .json file saved from Settings.');
+  const tooMuch = checkBackupFiles(parsed);
+  if (tooMuch) throw new Error(tooMuch);
   const { data, files } = parseHomebaseBackup(parsed);
   const when = typeof parsed.exportedAt === 'string' ? new Date(parsed.exportedAt) : null;
   const current = store.getSnapshot();

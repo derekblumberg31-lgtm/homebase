@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useData, useStore } from '../../data/DataProvider';
 import type { StoredFile } from '../../data/types';
 import { createAttachQueue } from './attachQueue';
+import { createImageUrl } from '../../lib/safeFile';
 import { photoForStorage, shouldShrink } from '../../lib/images';
 import { TextArea } from '../../ui/controls';
 import { Section } from '../../ui/layout';
@@ -21,8 +22,8 @@ export function PhotoThumb({ fileId, alt, size = 56 }: { fileId: string; alt: st
     let made = '';
     void store.getFile(fileId).then((file: StoredFile | undefined) => {
       if (!live || !file) return;
-      made = URL.createObjectURL(file.data);
-      setUrl(made);
+      made = createImageUrl(file) ?? '';
+      if (made) setUrl(made);
     });
     return () => {
       live = false;

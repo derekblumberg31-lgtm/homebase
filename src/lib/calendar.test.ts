@@ -122,4 +122,11 @@ describe('buildCalendar with private: true (the subscription link)', () => {
     expect(ics).toContain('Where: Behind the water heater');
     expect(ics).toContain('Gate code 4417');
   });
+
+  it('escapes the UID so an id with a line break cannot add calendar lines', () => {
+    const text = buildCalendar([task({ id: 'x\r\nATTENDEE:mailto:evil@example.com,;' })], NOW);
+    const lines = text.split('\r\n');
+    expect(lines.some((l) => l.startsWith('ATTENDEE'))).toBe(false);
+    expect(lines.find((l) => l.startsWith('UID:'))).toBe('UID:x\\nATTENDEE:mailto:evil@example.com\\,\\;@homebase');
+  });
 });
