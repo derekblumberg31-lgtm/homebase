@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { renderPrivacyPage } from './src/cloud/privacyPage';
 
@@ -26,11 +27,55 @@ function privacyPage(): Plugin {
   };
 }
 
+/**
+ * Adds a Content-Security-Policy <meta> to index.html (GitHub Pages cannot send headers). The built page allows scripts only
+ * from this site, plus the one inline theme script by its hash (no inline script otherwise). 'unsafe-eval' is there because the
+ * Identify a Key page's OpenCV build (public/engine/vendor/opencv.js) calls `new Function(...)` while it starts (embind's
+ * createNamedFunction), which was seen to fail with only 'wasm-unsafe-eval'. It also fetches its own WebAssembly from a data: URL, hence data: in
+ * connect-src (a data: fetch cannot send anything anywhere). Network calls go to this site and the Supabase project the build was given,
+ * nothing else. Styles allow
+ * 'unsafe-inline' because React writes style="" attributes. Dev adds 'unsafe-inline' scripts and websockets, because the dev
+ * server injects an inline React Refresh script and a hot-reload socket; the built page does not.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'homebase-csp',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const dev = Boolean(ctx.server);
+        let supabase = '';
+        try {
+          if (env.VITE_SUPABASE_URL) supabase = new URL(env.VITE_SUPABASE_URL).origin;
+        } catch {
+          // A malformed URL means the cloud features are off, so there is nothing to allow.
+        }
+        const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+        const policy = [
+          `default-src 'self'`,
+          dev ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'` : `script-src 'self' ${hashes.join(' ')} 'unsafe-eval'`,
+          `style-src 'self' 'unsafe-inline'`,
+          `img-src 'self' data: blob:`,
+          `font-src 'self'`,
+          `connect-src 'self' data:${supabase ? ` ${supabase}` : ''}${dev ? ' ws: wss:' : ''}`,
+          `worker-src 'self' blob:`,
+          `manifest-src 'self'`,
+          `object-src 'none'`,
+          `base-uri 'self'`,
+          `form-action 'self'`,
+        ].join('; ');
+        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base,
   plugins: [
     react(),
     privacyPage(),
+    contentSecurityPolicy(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,

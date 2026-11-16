@@ -4,6 +4,8 @@ import { useData, useStore } from '../../data/DataProvider';
 import type { StoredFile } from '../../data/types';
 import { formatCurrency, formatDate, toDateInput } from '../../lib/dates';
 import { formatBytes } from '../../lib/images';
+import { mailHref } from '../../lib/links';
+import { createImageUrl, isInlineImageType, openStoredFile } from '../../lib/safeFile';
 import { EmptyState, Group, Page, Row, Section, Skeleton } from '../../ui/layout';
 import { Mail, Phone } from '../../ui/Icons';
 import { Confirm, useToast } from '../../ui/overlays';
@@ -52,9 +54,8 @@ export function RecordPage() {
   const today = toDateInput();
 
   function open(file: StoredFile) {
-    const url = URL.createObjectURL(file.data);
-    window.open(url, '_blank', 'noopener');
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    // Only inert types open in a tab; anything else (HTML, SVG, unknown) is saved to the device instead.
+    openStoredFile(file);
   }
 
   return (
@@ -86,12 +87,18 @@ export function RecordPage() {
                   <span className="row-main"><span className="row-title">{record.phone}</span></span>
                 </div>
               ))}
-            {record.email && (
-              <a className="row" href={`mailto:${record.email}`}>
-                <span className="row-lead"><Mail size={18} /></span>
-                <span className="row-main"><span className="row-title">{record.email}</span><span className="row-sub">Email</span></span>
-              </a>
-            )}
+            {record.email &&
+              (mailHref(record.email) ? (
+                <a className="row" href={mailHref(record.email)}>
+                  <span className="row-lead"><Mail size={18} /></span>
+                  <span className="row-main"><span className="row-title">{record.email}</span><span className="row-sub">Email</span></span>
+                </a>
+              ) : (
+                <div className="row">
+                  <span className="row-lead"><Mail size={18} /></span>
+                  <span className="row-main"><span className="row-title">{record.email}</span></span>
+                </div>
+              ))}
           </div>
         </Section>
       )}
@@ -130,9 +137,9 @@ export function RecordPage() {
           </div>
         ) : (
           <>
-            {files.some((f) => f.type.startsWith('image/')) && (
+            {files.some((f) => isInlineImageType(f.type)) && (
               <div className="photo-grid">
-                {files.filter((f) => f.type.startsWith('image/')).map((f) => (
+                {files.filter((f) => isInlineImageType(f.type)).map((f) => (
                   <FileImage key={f.id} file={f} />
                 ))}
               </div>
@@ -186,7 +193,8 @@ export function RecordPage() {
 function FileImage({ file }: { file: StoredFile }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
-    const u = URL.createObjectURL(file.data);
+    const u = createImageUrl(file);
+    if (!u) return;
     setUrl(u);
     return () => URL.revokeObjectURL(u);
   }, [file]);

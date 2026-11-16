@@ -1,3 +1,4 @@
+import { checkBackupFiles, checkBackupSize, MAX_CLOUD_BACKUP_BYTES } from '../lib/backupLimits';
 import { BACKUP_VERSION, buildBackup, parseHomebaseBackup, readBackup } from '../data/backup';
 import type { HomeData, HomeStore } from '../data/store';
 import type { StoredFile } from '../data/types';
@@ -142,9 +143,13 @@ interface UndoPoint {
 
 /** The account's document, checked the same way a restored file is. Throws CloudDocError. */
 function readCloudDoc(text: string): CloudDoc {
+  const tooBig = checkBackupSize(text.length, MAX_CLOUD_BACKUP_BYTES);
+  if (tooBig) throw new CloudDocError('damaged', tooBig);
   const parsed = readBackup(text);
   if (!parsed) throw new CloudDocError('damaged', 'The cloud copy is damaged (a problem in its data), so nothing was changed.');
   if (typeof parsed.version === 'number' && parsed.version > BACKUP_VERSION) throw new CloudDocError('newer-version', NEWER_VERSION_MESSAGE);
+  const tooMuch = checkBackupFiles(parsed);
+  if (tooMuch) throw new CloudDocError('damaged', tooMuch);
   try {
     return parseHomebaseBackup(parsed);
   } catch (error) {
@@ -607,6 +612,11 @@ export class SyncEngine {
   // ---------- pull ----------
 
   private async fetchDoc(head: RemoteHeadRow): Promise<FetchedDoc | 'offline' | 'blocked'> {
+    // The account's own size figure is checked before anything is downloaded.
+    if (head.sizeBytes > MAX_CLOUD_BACKUP_BYTES) {
+      this.set({ status: 'damaged', message: checkBackupSize(head.sizeBytes, MAX_CLOUD_BACKUP_BYTES) ?? undefined });
+      return 'blocked';
+    }
     let text: string;
     try {
       text = await this.deps.remote.download(head.objectPath);

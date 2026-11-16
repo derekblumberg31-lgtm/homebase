@@ -89,7 +89,7 @@ export function taskEvent(task: Task, now = new Date(), options: CalendarOptions
     .join('\n');
   return [
     'BEGIN:VEVENT',
-    `UID:${task.id}@homebase`,
+    `UID:${escape(task.id)}@homebase`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART;VALUE=DATE:${compact(due)}`,
     `DTEND;VALUE=DATE:${compact(toDateInput(next))}`,

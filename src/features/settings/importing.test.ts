@@ -9,6 +9,28 @@ const iosTab: DeviceEnv = { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Ma
 const iosApp: DeviceEnv = { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1', platform: 'iPhone', maxTouchPoints: 5, standalone: true };
 const caps = (over: Partial<DeliverCaps> = {}): DeliverCaps => ({ canShareFile: () => true, share: vi.fn(async () => {}), download: vi.fn(), ...over });
 
+describe('prepareRestore limits', () => {
+  it('refuses a file over the size cap without reading it', async () => {
+    const store = await freshStore();
+    const big = { size: 101 * 1024 * 1024, text: vi.fn(async () => '') } as unknown as File;
+    await expect(prepareRestore(store, big)).rejects.toThrow(/too big to restore/);
+    expect(big.text).not.toHaveBeenCalled();
+  });
+  it('refuses a backup with too many attached files', async () => {
+    const store = await freshStore();
+    const base = JSON.parse(await (await prepareBackupFile(store)).text());
+    base.files = Array.from({ length: 501 }, (_, i) => ({ id: `f${i}`, name: 'a', type: 'image/png', size: 1, createdAt: '2026-01-01', base64: 'AA==' }));
+    await expect(prepareRestore(store, new File([JSON.stringify(base)], 'b.json'))).rejects.toThrow(/more than 500 attached files/);
+  });
+  it('still restores a backup with ordinary attachments', async () => {
+    const store = await freshStore();
+    const base = JSON.parse(await (await prepareBackupFile(store)).text());
+    base.files = [{ id: 'f1', name: 'a.png', type: 'image/png', size: 2, createdAt: '2026-01-01', base64: 'AAAA' }];
+    const summary = await prepareRestore(store, new File([JSON.stringify(base)], 'b.json'));
+    expect(summary.text).toMatch(/1 attached file/);
+  });
+});
+
 describe('saveBackup', () => {
   it('writes the date once when the share goes through', async () => {
     const store = await freshStore();
