@@ -6,16 +6,17 @@ import { Menu } from '../ui/menu';
  * One menu for adding anything. Each choice opens the same form its area uses, through the ?new=
  * links those pages already understand, so there's a single way to create each kind of thing.
  */
-export function QuickAdd({ variant = 'sidebar' }: { variant?: 'sidebar' | 'header' }) {
+export function QuickAdd({ variant = 'sidebar' }: { variant?: 'sidebar' | 'header' | 'fab' }) {
   const navigate = useNavigate();
   return (
     <Menu
       label="Add to Homebase"
       align={variant === 'sidebar' ? 'start' : 'end'}
-      triggerClassName={variant === 'sidebar' ? 'button quick-add' : 'round-button quick-add-round'}
+      placement={variant === 'fab' ? 'above' : 'below'}
+      triggerClassName={variant === 'sidebar' ? 'button quick-add' : variant === 'fab' ? 'add-fab-button' : 'round-button quick-add-round'}
       trigger={
         <>
-          <Plus size={variant === 'sidebar' ? 18 : 20} />
+          <Plus size={variant === 'sidebar' ? 18 : variant === 'fab' ? 24 : 20} />
           {variant === 'sidebar' && <span>Add</span>}
         </>
       }

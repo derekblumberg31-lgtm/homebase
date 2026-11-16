@@ -64,7 +64,7 @@
   --dur-press: 100ms;
   --dur-fast: 160ms;
   --dur-base: 220ms;
-  --dur-sheet: 380ms;
+  --dur-sheet: 240ms;
   --dur-exit: 150ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -258,7 +258,8 @@ img {
 
 .main {
   min-width: 0;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  /* Room for the tab bar and the add button above it, so the last row is never under either. */
+  padding-bottom: calc(144px + env(safe-area-inset-bottom));
 }
 
 .sidebar {
@@ -377,7 +378,8 @@ img {
   }
 
   .tab-bar,
-  .mobile-only {
+  .mobile-only,
+  .add-fab {
     display: none;
   }
 
@@ -2339,7 +2341,7 @@ select.input {
 
 .composer {
   position: sticky;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(84px + env(safe-area-inset-bottom));
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -5104,4 +5106,95 @@ a.feed-row:focus-visible {
 .quick-add span,
 .swipe-action span {
   letter-spacing: 0;
+}
+
+/* ---------- thumb pass (phones) ---------- */
+
+/* The add control lives in the bottom-right thumb zone, above the tab bar. It is the one filled round
+   button on screen, so it is the primary action; the header copies of it hide on phones. */
+.add-fab {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 39;
+}
+
+.add-fab-button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-float);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.add-fab-button:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 767px) {
+  .page-actions .round-button.is-add,
+  .page-actions .quick-add-round {
+    display: none;
+  }
+}
+
+/* While the keyboard is up the bars step aside instead of jumping up above it. */
+@media (max-width: 767px) {
+  .tab-bar,
+  .add-fab {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  body:has(input:focus, textarea:focus, select:focus) .tab-bar {
+    transform: translateY(100%);
+  }
+
+  body:has(input:focus, textarea:focus, select:focus) .add-fab {
+    transform: translateY(calc(100% + 96px));
+  }
+}
+
+/* Pressed on pointer-down for everything that is tapped, with no wait. */
+.segmented button:active,
+.menu-item:active,
+.sheet-action:active,
+.text-button:active,
+.back-link:active,
+.disclosure:active {
+  opacity: 0.6;
+  transition-duration: 0s;
+}
+
+.switch:active {
+  filter: brightness(0.94);
+}
+
+/* Scrolling stays inside the thing being scrolled: no chaining from sheets, menus, panels or table boxes into the page. */
+.sheet-body,
+.menu,
+.assistant-panel,
+.report-table-wrap,
+.alert,
+.records-tools .chips,
+.thread {
+  overscroll-behavior: contain;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-fab-button:active {
+    transform: none;
+  }
+
+  .tab-bar,
+  .add-fab {
+    transition: none;
+  }
 }

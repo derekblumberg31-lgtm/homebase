@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Task } from '../../data/types';
 import { DAY_MS, parseDateInput } from '../../lib/dates';
 import { Check } from '../../ui/Icons';
+import { tick } from '../../ui/haptics';
 import { project, rubberband, runSpring, velocityTracker, type SpringRun } from '../../ui/physics';
 import { PRIORITY_LABEL, taskMetaParts, taskPriority } from './meta';
 import { finishTimeline } from './finish';
@@ -168,6 +169,8 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     settleTo(trigger === 'swipe');
     setFinish({ trigger, collapseDelayMs: timeline.collapseDelayMs });
     pending.current = true;
+    // The one moment that commits: a short tick (Android only; iPhone has no vibration API).
+    tick();
     timer.current = window.setTimeout(() => void commit(), timeline.commitMs);
   }
 

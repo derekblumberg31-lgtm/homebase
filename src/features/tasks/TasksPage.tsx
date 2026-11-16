@@ -97,7 +97,7 @@ export function TasksPage() {
       subtitle={summary}
       profile
       actions={
-        <button type="button" className="round-button" aria-label="Add task" onClick={() => setForm({})}>
+        <button type="button" className="round-button is-add" aria-label="Add task" onClick={() => setForm({})}>
           <Plus size={20} />
         </button>
       }

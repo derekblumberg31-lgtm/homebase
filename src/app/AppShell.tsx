@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { EXPIRY_WARNING_DAYS } from '../features/records/labels';
 import { getTaskInfo } from '../features/tasks/taskMath';
@@ -8,6 +8,7 @@ import { AREAS, type Area } from './areas';
 import { AssistantLauncher } from './AssistantLauncher';
 import { BrandLink } from './BrandLink';
 import { QuickAdd } from './QuickAdd';
+import { tabTapAction } from './scrollMemory';
 
 interface Badge {
   count: number;
@@ -37,6 +38,7 @@ function useBadges(): Partial<Record<Area['id'], Badge>> {
  */
 export function AppShell() {
   const badges = useBadges();
+  const { pathname } = useLocation();
   const main = AREAS.filter((a) => a.id !== 'settings');
   const settings = AREAS.find((a) => a.id === 'settings')!;
 
@@ -80,11 +82,30 @@ export function AppShell() {
 
       <AssistantLauncher />
 
+      {/* Phones: the add control sits in the thumb zone, above the tab bar. Not on Assistant, where the message box lives there. */}
+      {pathname !== '/assistant' && (
+        <div className="add-fab">
+          <QuickAdd variant="fab" />
+        </div>
+      )}
+
       <nav className="tab-bar" aria-label="Main">
         {AREAS.filter((area) => area.inTabBar).map(({ id, label, path, icon: Icon }) => {
           const badge = badges[id];
           return (
-            <NavLink key={id} to={path} className={({ isActive }) => `tab-item ${isActive ? 'is-active' : ''}`} aria-label={badge ? `${label}, ${badge.label}` : undefined}>
+            <NavLink
+              key={id}
+              to={path}
+              className={({ isActive }) => `tab-item ${isActive ? 'is-active' : ''}`}
+              aria-label={badge ? `${label}, ${badge.label}` : undefined}
+              onClick={(event) => {
+                // The tab you are on: scroll its screen to the top. From deeper in it, the link goes to the tab's root.
+                if (tabTapAction(pathname, path) !== 'scroll-top') return;
+                event.preventDefault();
+                const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+              }}
+            >
               <span className="tab-icon">
                 <Icon size={22} />
                 {badge && (

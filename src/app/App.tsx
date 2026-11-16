@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { recallScroll, rememberScroll } from './scrollMemory';
 import { CloudProvider } from '../cloud/CloudProvider';
 import { cloudConfig } from '../cloud/config';
 import { SignInLanding } from '../cloud/SignInLanding';
@@ -75,11 +76,22 @@ function Gate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** A new screen opens at the top; Back (or Forward) returns to where that screen was scrolled to. */
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  const { pathname, key } = useLocation();
+  const navigationType = useNavigationType();
+  const current = useRef(key);
+  useLayoutEffect(() => {
+    current.current = key;
+    window.scrollTo(0, navigationType === 'POP' ? recallScroll(key) : 0);
+    // Only a new screen moves the scroll; a ?query change (a sheet opening) leaves it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+  useEffect(() => {
+    const save = () => rememberScroll(current.current, window.scrollY);
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, []);
   return null;
 }
 

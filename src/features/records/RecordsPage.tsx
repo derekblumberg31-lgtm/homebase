@@ -127,7 +127,7 @@ export function RecordsPage() {
       subtitle={data.records.length ? `${data.records.length} ${data.records.length === 1 ? 'record' : 'records'}${expiring ? ` · ${expiring} ending soon` : ''}` : 'Warranties, receipts, manuals, contractors and notes'}
       profile
       actions={
-        <button type="button" className="round-button" aria-label="Add a record" onClick={() => setAdding('warranty')}>
+        <button type="button" className="round-button is-add" aria-label="Add a record" onClick={() => setAdding('warranty')}>
           <Plus size={20} />
         </button>
       }
