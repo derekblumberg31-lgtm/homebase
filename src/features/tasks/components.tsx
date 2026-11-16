@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Task } from '../../data/types';
 import { DAY_MS, parseDateInput } from '../../lib/dates';
 import { Check } from '../../ui/Icons';
-import { project, rubberband, velocityTracker } from '../../ui/physics';
+import { project, rubberband, runSpring, velocityTracker, type SpringRun } from '../../ui/physics';
 import { PRIORITY_LABEL, taskMetaParts, taskPriority } from './meta';
 import { finishTimeline } from './finish';
 import { countdownParts, lastDoneKnown, type TaskInfo } from './taskMath';
@@ -56,6 +56,10 @@ export function DayStrip({ task, now }: { task: Pick<Task, 'lastDoneAt' | 'inter
 }
 
 const ACTION_WIDTH = 88;
+/** The row settles on a critically damped spring (no bounce) a little quicker than a sheet. */
+const ROW_RESPONSE = 0.25;
+
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface TaskRowProps {
   task: Task;
@@ -75,7 +79,11 @@ interface Finish {
 export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [dragX, setDragX] = useState<number | null>(null);
+  // The row's position is written straight to its element; state only says whether it is being dragged or settling.
+  const [moving, setMoving] = useState(false);
+  const offset = useRef(0);
+  const spring = useRef<SpringRun | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const start = useRef<{ x: number; y: number; base: number; horizontal: boolean | null } | null>(null);
   const moved = useRef(false);
@@ -93,6 +101,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     mounted.current = true;
     return () => {
       mounted.current = false;
+      spring.current?.stop();
       // Left the page inside the commit window: do the write now so the completion is never lost.
       if (pending.current) {
         pending.current = false;
@@ -101,6 +110,25 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
       }
     };
   }, []);
+
+  function place(x: number) {
+    offset.current = x;
+    if (trackRef.current) trackRef.current.style.transform = x === 0 ? '' : `translateX(${x}px)`;
+  }
+
+  /** Opens or closes the row, from wherever it is on screen and at the speed it was let go. */
+  function settleTo(next: boolean, velocity = 0) {
+    setOpen(next);
+    spring.current?.stop();
+    const target = next ? -ACTION_WIDTH : 0;
+    if (reducedMotion()) {
+      place(target);
+      setMoving(false);
+      return;
+    }
+    setMoving(true);
+    spring.current = runSpring({ from: offset.current, to: target, velocity, response: ROW_RESPONSE }, place, () => setMoving(false));
+  }
 
   async function commit() {
     if (!pending.current) return;
@@ -119,7 +147,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     if (!mounted.current) return;
     // Saved or not, the row returns to rest.
     setFinish(null);
-    if (!ok) setOpen(false);
+    if (!ok) settleTo(false);
   }
 
   function startFinish(trigger: 'check' | 'swipe') {
@@ -137,7 +165,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
       };
     }
     // A swipe stays open, showing the green Done while the row folds; the check closes any open swipe.
-    setOpen(trigger === 'swipe');
+    settleTo(trigger === 'swipe');
     setFinish({ trigger, collapseDelayMs: timeline.collapseDelayMs });
     pending.current = true;
     timer.current = window.setTimeout(() => void commit(), timeline.commitMs);
@@ -145,7 +173,11 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
 
   function down(event: PointerEvent<HTMLDivElement>) {
     if (finish || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    start.current = { x: event.clientX, y: event.clientY, base: open ? -ACTION_WIDTH : 0, horizontal: null };
+    // Grabbing a row that is still settling picks it up where it is, not where it was headed.
+    const live = spring.current ? spring.current.state().x : offset.current;
+    spring.current?.stop();
+    spring.current = null;
+    start.current = { x: event.clientX, y: event.clientY, base: live, horizontal: null };
     tracker.current.reset();
   }
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -156,30 +188,37 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       start.current.horizontal = Math.abs(dx) > Math.abs(dy);
       // Capture only once it is clearly a swipe, so a plain tap keeps its own target.
-      if (start.current.horizontal) event.currentTarget.setPointerCapture(event.pointerId);
+      if (start.current.horizontal) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setMoving(true);
+      }
     }
     if (!start.current.horizontal) return;
     if (Math.abs(dx) > 8) moved.current = true;
     const raw = start.current.base + dx;
     tracker.current.add(raw);
     // Follows the finger 1:1 between closed and open, and resists past either edge.
-    setDragX(raw > 0 ? rubberband(raw, ACTION_WIDTH) : raw < -ACTION_WIDTH ? -ACTION_WIDTH + rubberband(raw + ACTION_WIDTH, ACTION_WIDTH) : raw);
+    place(raw > 0 ? rubberband(raw, ACTION_WIDTH) : raw < -ACTION_WIDTH ? -ACTION_WIDTH + rubberband(raw + ACTION_WIDTH, ACTION_WIDTH) : raw);
   }
   function up() {
     if (!start.current) return;
-    const value = dragX ?? (open ? -ACTION_WIDTH : 0);
     const wasHorizontal = start.current.horizontal;
     start.current = null;
-    // Decide from where the gesture was heading, not just where the finger let go.
-    const projected = value + project(tracker.current.velocity());
-    setDragX(null);
     window.setTimeout(() => (moved.current = false), 0);
-    if (wasHorizontal && projected < -ACTION_WIDTH * 2.6) {
+    if (!wasHorizontal) {
+      // A tap or a vertical scroll never moved the row; it stays as it was (or finishes settling).
+      if (!spring.current && offset.current !== (open ? -ACTION_WIDTH : 0)) settleTo(open);
+      return;
+    }
+    // Decide from where the gesture was heading, not just where the finger let go.
+    const velocity = tracker.current.velocity();
+    const projected = offset.current + project(velocity);
+    if (projected < -ACTION_WIDTH * 2.6) {
       // A long, fast swipe marks it done straight away, like Mail; the toast offers Undo.
       startFinish('swipe');
       return;
     }
-    setOpen(projected < -ACTION_WIDTH / 2);
+    settleTo(projected < -ACTION_WIDTH / 2, velocity);
   }
   function clickCapture(event: MouseEvent) {
     if (!moved.current) return;
@@ -188,7 +227,6 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     moved.current = false;
   }
 
-  const offset = dragX ?? (open ? -ACTION_WIDTH : 0);
   const canSwipe = task.status !== 'done';
   const where = taskMetaParts(task, info).join(' · ');
   const priority = taskPriority(task);
@@ -196,7 +234,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
   return (
     <div
       ref={shellRef}
-      className={`swipe-shell row-wrap ${featured ? 'is-featured' : ''} ${open || dragX !== null ? 'is-revealed' : ''} ${finish ? 'is-leaving' : ''}`}
+      className={`swipe-shell row-wrap ${featured ? 'is-featured' : ''} ${open || moving ? 'is-revealed' : ''} ${finish ? 'is-leaving' : ''}`}
       style={finish ? ({ '--collapse-delay': `${finish.collapseDelayMs}ms` } as CSSProperties) : undefined}
     >
       {canSwipe && (
@@ -212,8 +250,8 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
         </button>
       )}
       <div
+        ref={trackRef}
         className="task-track"
-        style={{ transform: `translateX(${offset}px)`, transition: dragX === null ? undefined : 'none' }}
         onClickCapture={clickCapture}
         onPointerDown={canSwipe ? down : undefined}
         onPointerMove={canSwipe ? move : undefined}
@@ -246,7 +284,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
           aria-label={`${task.name}${priority !== 'normal' ? `, ${PRIORITY_LABEL[priority]}` : ''}${where ? `, ${where}` : ''}, ${countdownParts(info).label}`}
           onClick={() => {
             if (finish) return;
-            if (open) setOpen(false);
+            if (open) settleTo(false);
             else navigate(`/tasks/${task.id}`);
           }}
         >

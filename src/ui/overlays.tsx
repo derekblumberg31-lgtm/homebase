@@ -11,7 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { project, rubberband, velocityTracker } from './physics';
+import { project, rubberband, runSpring, velocityTracker, type SpringRun } from './physics';
 import { pushToast, removeToast } from './toastQueue';
 
 // Open dialogs, oldest first. Only the newest answers Escape and Tab, so a dialog over a sheet closes alone.
@@ -76,68 +76,149 @@ interface SheetProps {
   footer?: ReactNode;
 }
 
+/** One spring for every sheet release: critically damped (no bounce), 0.3s, as in Apple's drawer. */
+const SHEET_RESPONSE = 0.3;
+
+/** Reads a duration token (like --dur-exit) from the CSS, so a timer and its transition share one number. */
+function cssDurationMs(name: string, fallback: number): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = parseFloat(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return raw.endsWith('ms') ? value : value * 1000;
+}
+
+/** Where an element is right now on the y axis, including a CSS animation in flight. */
+function liveOffsetY(element: HTMLElement): number {
+  const match = /^matrix\((.+)\)$/.exec(getComputedStyle(element).transform);
+  if (!match) return 0;
+  const parts = match[1].split(',').map(Number);
+  return Number.isFinite(parts[5]) ? parts[5] : 0;
+}
+
+/** Controls that sit in the title bar keep their own taps; only the empty bar and the title start a drag. */
+const OWN_TAPS = 'button, a, input, select, textarea, [role="button"]';
+
 /** A bottom sheet on phones (drag down to dismiss) and a centred panel on larger screens. */
 export function Sheet({ title, onClose, children, leading, trailing, footer }: SheetProps) {
   const titleId = useId();
   // Escape leaves the same way as a drag or a tap outside; the handler is read when it fires.
   const dismissRef = useRef<() => void>(onClose);
   const ref = useDialogFocus(() => dismissRef.current());
-  const [dragY, setDragY] = useState(0);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const startY = useRef<number | null>(null);
+  // The sheet's position is written straight to the element, never through state, so a frame costs no render.
+  const offset = useRef(0);
+  const spring = useRef<SpringRun | null>(null);
+  const closing = useRef(false);
+  const exitTimer = useRef<number | undefined>(undefined);
+  const grab = useRef<{ startY: number; base: number } | null>(null);
   const tracker = useRef(velocityTracker());
 
-  /** Leaves the way it arrived (down), starting from wherever the sheet is right now. */
-  function dismiss() {
-    if (leaving) return;
-    setLeaving(true);
-    window.setTimeout(onClose, 200);
+  function place(y: number) {
+    offset.current = y;
+    const sheet = ref.current;
+    if (sheet) sheet.style.transform = y === 0 ? '' : `translateY(${y}px)`;
+    const overlay = overlayRef.current;
+    if (overlay) overlay.style.opacity = y > 0 ? String(Math.max(0, 1 - y / Math.max(1, window.innerHeight))) : '';
   }
-  dismissRef.current = dismiss;
 
-  function down(event: PointerEvent<HTMLDivElement>) {
-    if (leaving || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    startY.current = event.clientY;
-    tracker.current.reset();
-    setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-  function move(event: PointerEvent<HTMLDivElement>) {
-    if (startY.current === null) return;
-    const dy = event.clientY - startY.current;
-    tracker.current.add(dy);
-    // Downwards tracks 1:1; upwards there's nowhere to go, so it resists.
-    setDragY(dy >= 0 ? dy : rubberband(dy, 300));
-  }
-  function up() {
-    if (startY.current === null) return;
-    startY.current = null;
-    setDragging(false);
-    const velocity = tracker.current.velocity();
-    const projected = dragY + project(velocity, 0.99);
-    if (projected > 160 && velocity >= -50) {
-      dismiss();
+  function glideTo(target: number, velocity: number, done?: () => void) {
+    spring.current?.stop();
+    if (prefersReducedMotion()) {
+      place(target);
+      done?.();
       return;
     }
-    setDragY(0);
+    spring.current = runSpring({ from: offset.current, to: target, velocity, response: SHEET_RESPONSE }, place, done);
   }
 
+  /** Leaves the way it arrived (down), starting from wherever the sheet is right now and at the speed it was let go. */
+  function dismiss(velocity = 0) {
+    const sheet = ref.current;
+    if (closing.current || !sheet) return;
+    closing.current = true;
+    sheet.style.animation = 'none';
+    if (prefersReducedMotion()) {
+      // No travel: the sheet and its backdrop cross-fade, for exactly as long as the CSS says.
+      const ms = cssDurationMs('--dur-exit', 150);
+      for (const node of [sheet, overlayRef.current]) {
+        if (!node) continue;
+        node.style.transition = `opacity ${ms}ms linear`;
+        node.style.opacity = '0';
+      }
+      exitTimer.current = window.setTimeout(onClose, ms);
+      return;
+    }
+    const target = offset.current + window.innerHeight - sheet.getBoundingClientRect().top;
+    glideTo(target, velocity, onClose);
+  }
+  dismissRef.current = () => dismiss();
+
+  useEffect(
+    () => () => {
+      spring.current?.stop();
+      window.clearTimeout(exitTimer.current);
+    },
+    [],
+  );
+
+  function down(event: PointerEvent<HTMLDivElement>) {
+    const sheet = ref.current;
+    if (!sheet || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if ((event.target as HTMLElement).closest(OWN_TAPS)) return;
+    if (prefersReducedMotion() && closing.current) return;
+    // Grabbing a sheet that is arriving or leaving: take its on-screen position, stop whatever was moving it, and carry on from there.
+    const live = spring.current ? spring.current.state().x : liveOffsetY(sheet);
+    spring.current?.stop();
+    spring.current = null;
+    closing.current = false;
+    sheet.style.animation = 'none';
+    place(live);
+    grab.current = { startY: event.clientY, base: live };
+    tracker.current.reset();
+    tracker.current.add(live);
+    setDragging(true);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that has already ended cannot be captured; the drag still tracks.
+    }
+  }
+  function move(event: PointerEvent<HTMLDivElement>) {
+    if (!grab.current) return;
+    const y = grab.current.base + (event.clientY - grab.current.startY);
+    tracker.current.add(y);
+    // Downwards tracks 1:1; upwards there's nowhere to go, so it resists.
+    place(y >= 0 ? y : rubberband(y, 300));
+  }
+  function up() {
+    if (!grab.current) return;
+    grab.current = null;
+    setDragging(false);
+    const velocity = tracker.current.velocity();
+    const projected = offset.current + project(velocity, 0.99);
+    if (projected > 160 && velocity >= -50) {
+      dismiss(velocity);
+      return;
+    }
+    glideTo(0, velocity);
+  }
+  const handle = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
+
   return createPortal(
-    <div className={`overlay ${leaving ? 'is-leaving' : ''}`} onClick={dismiss}>
+    <div ref={overlayRef} className="overlay" onClick={() => dismiss()}>
       <div
         ref={ref}
-        className={`sheet ${dragging ? 'is-dragging' : ''} ${leaving ? 'is-leaving' : ''}`}
+        className={`sheet ${dragging ? 'is-dragging' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        style={dragY !== 0 ? { transform: `translateY(${dragY}px)` } : undefined}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="sheet-grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div className="sheet-grab" {...handle}>
           <span className="sheet-grabber" aria-hidden="true" />
         </div>
-        <header className="sheet-bar">
+        <header className="sheet-bar" {...handle}>
           <div className="sheet-side">
             {leading ?? (
               <button type="button" className="sheet-action" onClick={onClose}>

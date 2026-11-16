@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, User } from './Icons';
+import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Settings } from './Icons';
 
 interface PageProps {
   title: string;
@@ -21,8 +21,8 @@ export function Page({ title, subtitle, actions, back, wide = false, compact = f
     actions = (
       <>
         {actions}
-        <Link className="round-button profile-button" to="/settings" aria-label="Settings">
-          <User size={19} />
+        <Link className="round-button profile-button" to="/settings" aria-label="Settings" title="Settings">
+          <Settings size={19} />
         </Link>
       </>
     );
