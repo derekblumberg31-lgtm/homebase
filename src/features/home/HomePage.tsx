@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QuickAdd } from '../../app/QuickAdd';
 import { useData, useNow } from '../../data/DataProvider';
-import { useSession } from '../../session/session';
 import { useToast } from '../../ui/overlays';
 import { backupNudge, dataSafetyRow, deviceLabel, installRowCopy, readDeviceEnv } from '../../lib/dataSafety';
 import { Share } from '../../ui/Icons';
@@ -22,19 +21,13 @@ import { useInstallRow } from './useInstallRow';
 
 const UP_NEXT = 3;
 
-function greeting(now: number) {
-  const hour = new Date(now).getHours();
-  return hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 /**
- * Home is for a few seconds in front of the thing that needs doing: one line on whether anything
+ * The title is the home's own name, like the label on a binder. Home is for a few seconds in front of the thing that needs doing: one line on whether anything
  * is overdue, the next three jobs (swipe to mark done), and Ask Homebase for when something breaks.
  * Everything else about the home is one tap away, below.
  */
 export function HomePage() {
   const data = useData();
-  const session = useSession();
   const now = useNow();
   const { complete } = useTaskActions();
   const toast = useToast();
@@ -109,7 +102,8 @@ export function HomePage() {
 
   return (
     <Page
-      title={`${greeting(now)}, ${session.firstName ?? 'there'}`}
+      title={data.property?.nickname?.trim() || 'Home'}
+      docTitle="Home"
       subtitle={<HomeStatusLine status={status} />}
       profile
       compact

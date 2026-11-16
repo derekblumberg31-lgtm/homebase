@@ -9,6 +9,7 @@ import { uid } from '../../data/ids';
 import type { PropertyType } from '../../data/types';
 import { FormGroup, SelectField, TextField, Segmented } from '../../ui/controls';
 import { deviceLabel, installMatters, mayOpenEmptyWhenInstalled, readDeviceEnv } from '../../lib/dataSafety';
+import { AgreeLine, recordAgreement } from '../legal/LegalPages';
 import { ImportButton } from '../settings/ImportButton';
 import { InstallSheet } from '../settings/InstallSheet';
 import { SaveFailed, useSave } from '../../ui/save';
@@ -89,7 +90,7 @@ export function Onboarding() {
   return (
     <div className="onboarding">
       <div className="onboarding-card">
-        <div className="steps-dots" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
+        <div className="steps-dots" role="img" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
           {STEPS.map((s, i) => (
             <i key={s} className={i === index ? 'is-on' : ''} />
           ))}
@@ -97,9 +98,9 @@ export function Onboarding() {
 
         {step === 'welcome' && (
           <>
-            <h1>Welcome to {PRODUCT.name}</h1>
+            <h1>One place for your home</h1>
             <p className="lead">
-              One place for your home: what needs doing, what you own, where the paperwork is, and help when something breaks.
+              {PRODUCT.name} keeps what needs doing, what you own, where the paperwork is, and help for when something breaks.
             </p>
             <p className="lead">{pick(cloudState, 'Everything stays on this device. No account, no sync. Save a backup file from Settings to keep a copy.', CLOUD_COPY.onboarding)}</p>
             {tabMatters && (
@@ -113,8 +114,15 @@ export function Onboarding() {
               </>
             )}
             <div className="button-stack">
-              <button type="button" className="button is-primary is-block" onClick={() => setStep('household')}>
-                Get started
+              <button
+                type="button"
+                className="button is-primary is-block"
+                onClick={() => {
+                  recordAgreement();
+                  setStep('household');
+                }}
+              >
+                Set up your home
               </button>
               <ImportButton label={fromSafari ? 'Started in Safari? Restore your backup' : 'Restore from a backup'} className="button is-quiet is-block" />
               {cloud && cloud.phase !== 'signed-in' && (
@@ -122,6 +130,7 @@ export function Onboarding() {
                   Sign in to bring your home here
                 </button>
               )}
+              <AgreeLine lead="By setting up, restoring or signing in" />
             </div>
             {signInOpen && cloud && <SignInSheet cloud={cloud} onClose={() => setSignInOpen(false)} />}
             {fromSafari && <p className="section-foot">To make one, open Homebase in Safari, go to Settings and choose Save a backup.</p>}
@@ -139,20 +148,6 @@ export function Onboarding() {
                 <TextField label="Household name" optional value={householdName} onChange={(e) => setHouseholdName(e.target.value)} placeholder={name ? `${name}’s home` : 'The Rivera household'} />
               </FormGroup>
             </div>
-            <div className="section">
-              <p className="field-label is-standalone" aria-hidden="true">Does it have gas service?</p>
-              <Segmented
-                label="Does it have gas service?"
-                value={gas}
-                onChange={setGas}
-                options={[
-                  { value: 'yes', label: 'Has gas' },
-                  { value: 'no', label: 'No gas' },
-                  { value: 'unsure', label: 'Not sure' },
-                ]}
-              />
-              <p className="section-foot">A gas stove, furnace, water heater or dryer means yes. This decides whether your checklist includes the gas shutoff.</p>
-            </div>
             <div className="button-stack">
               <button type="submit" className="button is-primary is-block" aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
                 Continue
@@ -163,7 +158,7 @@ export function Onboarding() {
 
         {step === 'property' && (
           <form onSubmit={saveProperty} noValidate>
-            <h1>Tell us about your home</h1>
+            <h1>About your home</h1>
             <p className="lead">The basics help Homebase suggest the right upkeep. Skip anything you don’t know.</p>
             <SaveFailed show={saver.failed}>{ONBOARDING_FAILED}</SaveFailed>
             <div className="section">

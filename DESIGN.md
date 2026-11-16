@@ -1,23 +1,24 @@
 ---
 name: Homebase
-description: A calm homeowner assistant on limestone and spruce, with open lists and one deep green accent.
+description: A house logbook in graphite, with open lists, one ballpoint-blue accent and stamped mono figures.
 colors:
-  spruce: "#2e5e4e"
-  spruce-deep: "#234a3d"
-  spruce-dark: "#8fc4ad"
-  clay: "#a1452b"
-  clay-dark: "#e39a7f"
+  blue: "#1f4fb0"
+  blue-deep: "#173d8a"
+  blue-dark: "#8fb0f2"
+  red: "#b3361f"
+  red-dark: "#ec6a5e"
+  done-green: "#16794a"
   due-amber: "#835710"
-  ink: "#1d2420"
-  ink-secondary: "#4a544e"
-  ink-tertiary: "#5d6761"
-  limestone: "#f3f4ef"
-  field-surface: "#fbfbf8"
-  pressed-stone: "#e9ebe4"
-  fill: "#e5e8e0"
-  fill-strong: "#d8dcd2"
-  dark-ground: "#171b19"
-  dark-surface: "#1e2321"
+  ink: "#171717"
+  ink-secondary: "#525252"
+  ink-tertiary: "#6b6b6b"
+  ground: "#fafafa"
+  surface: "#ffffff"
+  sidebar: "#f4f4f5"
+  fill: "#efeff0"
+  fill-strong: "#e4e4e6"
+  dark-ground: "#141415"
+  dark-surface: "#19191b"
 typography:
   display:
     fontSize: "3rem"
@@ -129,70 +130,59 @@ components:
 
 ## Overview
 
-**Creative North Star: "Spruce and Limestone"**
+**Creative North Star: "The House Logbook"**
 
-Homebase is the binder every homeowner means to keep: what needs doing, what they own, where the paperwork is, and what to do when something breaks. It reads as type and space rather than a stack of boxes:
-- a plain large title
-- lists that sit open on a pale stone ground, split by hairlines
-- one deep spruce accent
-- sheets that rise from below
+Homebase is the binder every homeowner means to keep: what needs doing, what they own, where the paperwork is, and what to do when something breaks. Its world is the utility room: the service tag wired to the water heater, the label on the breaker panel, a date written in ballpoint.
 
-Two signatures carry over from the apps it replaces:
-- From Replacely: the largest-unit countdown ("3 months", "Today", "4 days over") and the day strip. On Home the most urgent job is an unboxed hero with its countdown at 48px.
-- From KeyFinder: the rimmed code tag that names a key's blank, and the cut-profile chart.
+- **Character:** steady, exact, hand-kept.
+- **Surfaces** are graphite neutrals. They carry no hue, so content does.
+- **One accent,** ballpoint blue, for links, the selection and focus. Buttons are ink.
+- **One moment per screen.** On Home the most urgent job is a service tag: a raised card with its countdown at 56px in the mono face.
+- **Signature:** figures are stamped. Countdowns, counts, key codes and dates-as-data are set in IBM Plex Mono.
 
-Density is low and the voice is soft. Everything is the system font, sentence case, with hierarchy from size and a narrow range of weights. Three hues cover the whole app: spruce for "act here, you are here, done", clay for overdue, destructive and emergency, and amber for due soon or "check this". Dark mode is a deep green-charcoal ground with a sage accent, never black.
+Two signatures carry over from the apps Homebase replaces: the largest-unit countdown ("3 months", "Today", "4 days over") with its day strip, and the rimmed code tag that names a key's blank.
 
-**Key characteristics:**
-- Open lists: rows sit on the ground and bleed to the page edge for their press tint. Surfaces remain only for fields and things that float.
-- System font only, with tabular figures for every number.
-- One focal point per screen: the Home hero, the large title, or the single filled spruce button.
-- Flat at rest. Only menus, toasts, sheets, alerts and the launcher carry a shadow.
-- Quiet motion: ease-out entries under 250ms, scale on press, a drawer curve for sheets. Reduced motion swaps movement for short fades.
+Sections below this one that still mention spruce, limestone or the system font describe the previous look; the tokens in `src/styles/app.css` are the source of truth.
 
 ## Colors
 
-The palette is defined in `src/styles/app.css` (`:root` and `[data-theme='dark']`). The front matter above lists the values in use.
-- **Light:** limestone ground #f3f4ef, field surface #fbfbf8, green-black ink #1d2420.
-- **Dark:** ground #171b19, surface #1e2321, ink #e8ece6.
-- **Spruce** is the accent (`--accent`): #2e5e4e in light, #8fc4ad in dark. Pressed and hover (`--accent-deep`) is #234a3d in light. It is the primary button, the active tab, links, focus, the ticked check, progress and the selected chip. Done and the old dusty blue are folded into it (`--green`, `--cool` are aliases).
-- **Clay** (`--red`, alias `--overdue`): #a1452b in light, #e39a7f in dark. Only for overdue, destructive and emergency.
+Defined in `src/styles/app.css` (`:root` and `[data-theme='dark']`).
+
+- **Light:** ground #fafafa, surface #ffffff, sidebar #f4f4f5, ink #171717.
+- **Dark:** ground #141415, surface #19191b, sidebar #0f0f10, ink #ededed.
+- **Blue** (`--accent`): #1f4fb0 in light, #8fb0f2 in dark. Links, the active tab, the active sidebar icon, focus rings, switches and selected chips. Never a button fill.
+- **Ink buttons** (`--button-bg`): the primary button is the text colour with the ground colour on it, in both themes.
+- **Red** (`--red`, alias `--overdue`): #b3361f in light, #ec6a5e in dark. Only overdue, destructive and emergency.
+- **Green** (`--green`): #16794a in light, #4cc38a in dark. Only done.
 - **Amber** (`--amber`): #835710 in light, #d9b16e in dark. Due soon or "check this".
-- **Ink** (`--ink-bg`, `--ink-text`) fills Call 911 and toasts.
-- **Control borders** (`--control-line`) are 3:1 or better. Hairline dividers (`--line`) are decorative.
-- **Badges** are ink on the ground.
+- **Hairlines** (`--line`) are the text colour at 8 to 9 percent. Control borders (`--control-line`) are 3:1 or better.
 
 The rules:
 
-- **The Spruce Rule.** One spruce fill per view: the primary button, with the ticked check as the only other filled spruce. Everything else spruce is text, an outline, a tint or an icon. On an emergency answer the only filled object is Call 911, in ink.
-- **The Clay Rule.** Clay is only for overdue, destructive and emergency. Overdue never relies on colour: the word "over", filled day squares and the Tasks badge say it too.
-- **Open by default.** A block is a surface only if you type into it or it floats. Read-only content (key and value facts, notes, empty states, Health Check steps) is open.
-- **The Status Hue Rule.** Spruce means done or here, amber means due soon, clay means overdue. None is used for category colour.
-- **The No Pure Extremes Rule.** Text is green-black ink, never #000. The page is limestone, never #fff.
-- **`--text-3` never sits on `--fill-strong`;** `--red` is never text on `--fill-strong` in light.
-- **Code tags** have a neutral `--line` rim, and an accent rim when a match is confirmed. They never get a coloured fill.
-- **One dark ground.** Green-charcoal #171b19 with surfaces #1e2321. A toast in dark is a stepped fill, not a bright pill.
+- **The Rare Blue Rule.** Blue covers a few percent of a screen. If two blue things compete, one of them is wrong.
+- **The Status Hue Rule.** Green means done, amber means due soon, red means overdue. None is used for category colour, and overdue never relies on colour alone: the word "over" says it too.
+- **Open by default.** A block is a surface only if you type into it, it floats, or it is the one service tag on Home.
+- **No gradients between hues, no glows, no coloured shadows.**
 
 ## Typography
 
-One family, the system font: `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`. Sizes are rem, so they follow the reader's own text size. Weights are 400, 500, 600 and 700.
-
-Page titles go through one token, `--font-title` (the system font, weight 700).
+IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with the app (`@fontsource`) so they work offline and nothing is fetched from a font service. Sizes are rem. Weights are 400, 500 and 600.
 
 | Role | Spec | Used for |
 |---|---|---|
-| Display | 600, 3rem, tabular | Home hero countdown and task detail countdown |
-| Large | 700, 2.125rem | Page titles, onboarding titles |
-| Title | 600, 1.375rem | Empty-state titles, Assistant answer title, starter heading, detail page title |
-| Headline | 600, 1.0625rem | Sheet title, answer section heads, emphasised rows |
-| Body | 400, 1.0625rem | Row titles, inputs, chat |
-| Subhead | 400, 0.9375rem; 600 for section heads and buttons | Row subtitles, page subtitle |
+| Display | Mono 500, 3.5rem, tabular | Home service-tag countdown |
+| Large | 500, 2.125rem, -0.015em | Page titles, onboarding titles |
+| Title | 600, 1.375rem | Home title, empty-state titles, detail page titles |
+| Headline | 600, 1.0625rem | Sheet titles, legal section heads |
+| Body | 400, 1.0625rem, tracking 0 | Row titles, inputs, chat |
+| Subhead | 400, 0.9375rem; 500 to 600 for buttons | Row subtitles, page subtitle |
 | Footnote | 400, 0.8125rem | Hints, captions, footers |
-| Caption | 600, 0.6875rem | Tab labels only |
-| Countdown | 600, 1.25rem, tabular | Right side of a task row |
+| Count | Mono 500, 1.25rem, tabular | Right side of a task row, sidebar counts, badges |
 
 - **The Sentence Case Rule.** Nothing is uppercased or letter-spaced into a label.
-- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on Home and task detail, where the title steps down to the title size.
+- **No negative tracking under 20px.** Only titles and the display figure tighten.
+- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on Home and task detail.
+- **Home is titled with the home's own name,** not a greeting.
 
 ## Layout
 

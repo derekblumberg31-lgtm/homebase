@@ -50,7 +50,7 @@ export function SystemsPage() {
       back={{ to: '/property', label: 'Property' }}
       actions={<button type="button" className="button is-quiet" onClick={() => setAdding('water-heater')}>Add system</button>}
     >
-      <Section>
+      <Section foot="Lifespans and warnings are typical figures, not an inspection of your equipment. A licensed technician can tell you its real condition.">
         {systems.length === 0 ? (
           <EmptyState
             title="No systems yet"

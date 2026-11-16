@@ -253,9 +253,15 @@ export function SettingsPage() {
         </Section>
       )}
 
-      <p className="local-note">
-        {PRODUCT.name}
-      </p>
+      <Section title="Legal" id="legal">
+        <Group>
+          <Row title="Privacy policy" to="/legal/privacy" />
+          <Row title="Terms of use" to="/legal/terms" />
+          <Row title="Open-source licences" to="/legal/licences" />
+        </Group>
+      </Section>
+
+      <p className="local-note">{PRODUCT.name} gives general guidance, not professional advice. In an emergency, call 911.</p>
 
       {memberSheet && household && (
         <MemberSheet

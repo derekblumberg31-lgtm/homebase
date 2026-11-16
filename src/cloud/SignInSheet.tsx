@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { AgreeLine } from "../features/legal/LegalPages";
 import { readDeviceEnv } from "../lib/dataSafety";
 import { FormGroup, TextField } from "../ui/controls";
 import { Sheet } from "../ui/overlays";
@@ -104,6 +105,7 @@ export function SignInSheet({
         Your home is copied to your account after you sign in. You can delete
         that copy at any time.
       </p>
+      <AgreeLine lead="By signing in" />
       {methods.email && (
         <form onSubmit={submit} noValidate>
           {sentTo ? (

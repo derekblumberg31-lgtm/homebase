@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { EXPIRY_WARNING_DAYS } from '../features/records/labels';
+import { TermsGate } from '../features/legal/LegalPages';
 import { getTaskInfo } from '../features/tasks/taskMath';
 import { addDays, toDateInput } from '../lib/dates';
 import { AREAS, type Area } from './areas';
@@ -79,6 +80,7 @@ export function AppShell() {
       </main>
 
       <AssistantLauncher />
+      <TermsGate />
 
       <nav className="tab-bar" aria-label="Main">
         {AREAS.filter((area) => area.inTabBar).map(({ id, label, path, icon: Icon }) => {

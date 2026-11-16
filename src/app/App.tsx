@@ -34,6 +34,7 @@ import { RecordPage } from '../features/records/RecordPage';
 import { ServiceHistoryPage } from '../features/records/ServiceHistoryPage';
 import { CalendarGuidePage } from '../features/settings/CalendarGuidePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { LegalPage, LicencesPage } from '../features/legal/LegalPages';
 import { Onboarding } from '../features/onboarding/Onboarding';
 
 // The key engine and its 20 MB of vision libraries load only when someone identifies a key.
@@ -70,7 +71,8 @@ function StorageError({ message }: { message: string }) {
 function Gate({ children }: { children: ReactNode }) {
   const session = useSession();
   const { pathname } = useLocation();
-  if (!session.ready && pathname !== '/welcome') return <Navigate to="/welcome" replace />;
+  // The terms and privacy policy can be read before a home exists.
+  if (!session.ready && pathname !== '/welcome' && !pathname.startsWith('/legal/')) return <Navigate to="/welcome" replace />;
   if (session.ready && pathname === '/welcome') return <Navigate to="/home" replace />;
   return <>{children}</>;
 }
@@ -120,6 +122,9 @@ export function App() {
                 <Gate>
                   <Routes>
                     <Route path="/welcome" element={<Onboarding />} />
+                    <Route path="/legal/privacy" element={<LegalPage doc="privacy" />} />
+                    <Route path="/legal/terms" element={<LegalPage doc="terms" />} />
+                    <Route path="/legal/licences" element={<LicencesPage />} />
                     <Route element={<AppShell />}>
                       <Route path="/" element={<Navigate to="/home" replace />} />
                       <Route path="/home" element={<HomePage />} />

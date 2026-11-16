@@ -1,63 +1,66 @@
-/* Homebase — limestone and spruce.
-   A pale stone ground, green-black ink, one deep spruce accent, the system font, sentence case.
+/* Homebase: the house logbook.
+   Graphite neutrals, one ballpoint-blue accent, IBM Plex Sans with Plex Mono for figures, sentence case.
+   The accent marks links, the selection and focus; buttons are ink. Red is only for overdue.
    Lists sit open on the ground; surfaces remain only for fields and things that float.
    Mobile: bottom tab bar. Tablet and desktop (>= 768px): a left sidebar. */
 
 :root {
   color-scheme: light;
-  --bg: #f3f4ef;
-  --surface: #fbfbf8;
-  --surface-2: #e9ebe4;
-  --surface-raised: #fbfbf8;
-  --sidebar-bg: #f3f4ef;
-  --fill: #e5e8e0;
-  --fill-strong: #d8dcd2;
-  --text: #1d2420;
-  --text-2: #4a544e;
-  --text-3: #5d6761;
-  --line: rgba(29, 36, 32, 0.12);
-  --line-strong: rgba(29, 36, 32, 0.2);
-  --control-line: #7d847f;
-  --grid: #c3c8c0;
-  --ink-x: #8b928d;
-  --accent: #2e5e4e;
-  --accent-deep: #234a3d;
-  --accent-soft: rgba(46, 94, 78, 0.1);
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-raised: #ffffff;
+  --sidebar-bg: #f4f4f5;
+  --fill: #efeff0;
+  --fill-strong: #e4e4e6;
+  --text: #171717;
+  --text-2: #525252;
+  --text-3: #6b6b6b;
+  --line: rgba(23, 23, 23, 0.09);
+  --line-strong: rgba(23, 23, 23, 0.16);
+  --control-line: #808080;
+  --grid: #d0d0d2;
+  --ink-x: #8f8f8f;
+  --accent: #1f4fb0;
+  --accent-deep: #173d8a;
+  --accent-soft: rgba(31, 79, 176, 0.09);
   --on-accent: #ffffff;
-  --button-bg: var(--accent);
-  --button-text: var(--on-accent);
+  /* Buttons are ink, so the blue stays rare. */
+  --button-bg: var(--text);
+  --button-text: var(--bg);
+  --button-pressed: #333333;
   --ink-bg: var(--text);
   --ink-text: var(--bg);
-  --green: var(--accent);
-  --green-soft: var(--accent-soft);
-  --good-soft: var(--accent-soft);
+  --green: #16794a;
+  --green-soft: rgba(22, 121, 74, 0.1);
+  --good-soft: var(--green-soft);
   --cool: var(--accent);
   --cool-soft: var(--accent-soft);
   --amber: #835710;
   --amber-soft: rgba(131, 87, 16, 0.12);
   --amber-line: rgba(131, 87, 16, 0.35);
-  --red: #a1452b;
+  --red: #b3361f;
   --overdue: var(--red);
-  --red-soft: rgba(161, 69, 43, 0.1);
-  --red-line: rgba(161, 69, 43, 0.35);
-  --scrim: rgba(29, 36, 32, 0.32);
+  --red-soft: rgba(179, 54, 31, 0.09);
+  --red-line: rgba(179, 54, 31, 0.35);
+  --scrim: rgba(0, 0, 0, 0.32);
   --toast-bg: var(--ink-bg);
   --toast-text: var(--ink-text);
-  --toast-action: #b9dccb;
+  --toast-action: #a9c3f5;
   /* Only what floats carries a shadow. */
   --group-shadow: none;
   --field-ring: 0 0 0 0.5px var(--line-strong);
-  --shadow-float: 0 1px 2px rgba(29, 36, 32, 0.06), 0 12px 32px rgba(29, 36, 32, 0.12);
-  --shadow-sheet: 0 -8px 40px rgba(29, 36, 32, 0.14);
-  --shadow-alert: 0 24px 64px rgba(29, 36, 32, 0.24);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.1);
+  --shadow-alert: 0 24px 64px rgba(0, 0, 0, 0.18);
   --r-xs: 6px;
-  --r-sm: 10px;
-  --r-sm-inner: 8px;
-  --r-md: 14px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+  --r-sm: 8px;
+  --r-sm-inner: 6px;
+  --r-md: 12px;
+  --r-lg: 10px;
+  --r-xl: 16px;
   --r-pill: 999px;
-  --r-sheet: 24px;
+  --r-sheet: 20px;
   --radius: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-sheet: var(--r-sheet);
@@ -66,21 +69,23 @@
   --dur-base: 220ms;
   --dur-sheet: 380ms;
   --dur-exit: 150ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --page-max: 680px;
+  --page-max: 720px;
   --gutter: 20px;
-  --row-pad: 14px;
+  --row-pad: 12px;
   --sidebar: 232px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Figures, counts and codes: the stamped date on a service tag. */
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* Page titles go through one token, so the title face can change in one place. */
   --font-title: var(--font);
-  --title-weight: 700;
-  --title-tracking: -0.022em;
+  --title-weight: 500;
+  --title-tracking: -0.015em;
 
   /* Type scale: size, line-height, weight and tracking per role. Sizes are rem so they follow the
-     reader's own text size. Weights are 400, 500, 600 and 700 only. */
+     reader's own text size. Weights are 400, 500 and 600 only. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -113,38 +118,41 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #171b19;
-  --surface: #1e2321;
-  --surface-2: #262c29;
-  --surface-raised: #1e2321;
-  --sidebar-bg: #171b19;
-  --fill: #282e2b;
-  --fill-strong: #333a36;
-  --text: #e8ece6;
-  --text-2: #b2bab3;
-  --text-3: #939c95;
-  --line: rgba(232, 236, 230, 0.1);
-  --line-strong: rgba(232, 236, 230, 0.16);
-  --control-line: #757d77;
-  --grid: #3a413c;
-  --ink-x: #7c847e;
-  --accent: #8fc4ad;
-  --accent-deep: #a9d3c0;
-  --accent-soft: rgba(143, 196, 173, 0.14);
-  --on-accent: #0f1512;
+  --bg: #141415;
+  --surface: #19191b;
+  --surface-2: #232325;
+  --surface-raised: #1d1d1f;
+  --sidebar-bg: #0f0f10;
+  --fill: #232325;
+  --fill-strong: #2e2e31;
+  --text: #ededed;
+  --text-2: #a1a1a6;
+  --text-3: #8b8b91;
+  --line: rgba(237, 237, 237, 0.08);
+  --line-strong: rgba(237, 237, 237, 0.14);
+  --control-line: #77777c;
+  --grid: #38383b;
+  --ink-x: #77777c;
+  --accent: #8fb0f2;
+  --accent-deep: #adc5f6;
+  --accent-soft: rgba(143, 176, 242, 0.14);
+  --on-accent: #0f1420;
+  --button-pressed: #cfcfcf;
+  --green: #4cc38a;
+  --green-soft: rgba(76, 195, 138, 0.14);
   --amber: #d9b16e;
   --amber-soft: rgba(217, 177, 110, 0.16);
   --amber-line: rgba(217, 177, 110, 0.45);
-  --red: #e39a7f;
-  --red-soft: rgba(227, 154, 127, 0.14);
-  --red-line: rgba(227, 154, 127, 0.45);
+  --red: #ec6a5e;
+  --red-soft: rgba(236, 106, 94, 0.14);
+  --red-line: rgba(236, 106, 94, 0.45);
   --scrim: rgba(0, 0, 0, 0.5);
   --toast-bg: var(--fill-strong);
   --toast-text: var(--text);
   --toast-action: var(--accent);
   --group-shadow: none;
   --field-ring: none;
-  --shadow-float: 0 0 0 0.5px rgba(232, 236, 230, 0.06), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 0 0 0.5px rgba(237, 237, 237, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.5);
   --shadow-alert: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
@@ -171,7 +179,7 @@ body {
   font-family: var(--font);
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -195,8 +203,22 @@ button {
 }
 
 button:disabled {
-  cursor: default;
+  cursor: not-allowed;
   opacity: 0.45;
+}
+
+/* Everything that can be pressed says so with the pointer; links and buttons already do. */
+select,
+summary,
+label[for],
+[role='button'],
+[role='tab'],
+[role='switch'] {
+  cursor: pointer;
+}
+
+select:disabled {
+  cursor: not-allowed;
 }
 
 a {
@@ -329,12 +351,12 @@ img {
   place-items: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: var(--r-sm);
+  padding: 0 4px;
+  border-radius: var(--r-xs);
   background: var(--text);
   color: var(--bg);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--bg);
@@ -404,8 +426,8 @@ img {
 
   .brand-name {
     font-size: var(--text-subhead);
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .side-add {
@@ -473,25 +495,12 @@ img {
   }
 
   .side-link.is-active {
-    background: transparent;
-    color: var(--accent);
+    background: var(--fill-strong);
+    color: var(--text);
   }
 
   .side-link.is-active svg {
     color: var(--accent);
-  }
-
-  /* A 3x20 bar at the item's leading edge marks where you are in the rail. */
-  .side-link.is-active::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: -10px;
-    width: 3px;
-    height: 20px;
-    margin-top: -10px;
-    border-radius: 0 2px 2px 0;
-    background: var(--accent);
   }
 
   .side-dot {
@@ -528,16 +537,16 @@ img {
 
 @media (min-width: 1100px) {
   :root {
-    --sidebar: 244px;
+    --sidebar: 248px;
   }
 
   .sidebar {
-    padding: 22px 14px 16px;
+    padding: 20px 12px 16px;
   }
 
   .brand {
     justify-content: flex-start;
-    padding: 2px 10px 18px;
+    padding: 0 12px 20px;
   }
 
   .brand-text {
@@ -546,7 +555,7 @@ img {
 
   .side-add {
     display: block;
-    margin: 0 0 18px;
+    margin: 0 0 16px;
   }
 
   .side-add .menu-root {
@@ -583,7 +592,7 @@ img {
   .side-link {
     flex-direction: row;
     gap: 12px;
-    min-height: 40px;
+    min-height: 36px;
     padding: 0 12px;
     font-size: var(--text-subhead);
     font-weight: 500;
@@ -591,7 +600,7 @@ img {
   }
 
   .side-link.is-active {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .side-dot {
@@ -607,10 +616,11 @@ img {
     border-radius: var(--r-sm);
     background: transparent;
     color: var(--text-3);
-    font-size: var(--text-footnote);
-    font-weight: 600;
-    line-height: 1.4;
-    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: right;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -801,7 +811,7 @@ img {
 .section-title {
   color: var(--text-2);
   font-size: var(--text-footnote);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
 }
 
@@ -961,7 +971,7 @@ button.row:focus-visible {
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 18px;
+  padding: 0 20px;
   border-radius: var(--r-lg);
   font-size: var(--text-subhead);
   font-weight: 600;
@@ -980,7 +990,7 @@ button.row:focus-visible {
 }
 
 .button.is-primary:active:not(:disabled) {
-  background: var(--accent-deep);
+  background: var(--button-pressed);
 }
 
 .button.is-secondary {
@@ -1028,7 +1038,7 @@ button.row:focus-visible {
   font-size: var(--text-headline);
   font-weight: 600;
   line-height: var(--lh-headline);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -1850,10 +1860,11 @@ select.input {
 .countdown-number,
 .countdown.is-word .countdown-unit {
   color: var(--text);
+  font-family: var(--font-mono);
   font-size: var(--text-count);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1861,9 +1872,9 @@ select.input {
 .home-next .is-featured .countdown-number,
 .home-next .is-featured .countdown.is-word .countdown-unit {
   font-size: var(--text-count-lead);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 
 .home-next .is-featured .countdown-unit:not(:only-child) {
@@ -2004,7 +2015,7 @@ select.input {
   display: flex;
   align-items: flex-start;
   width: calc(var(--gutter) + 40px);
-  padding: 21px 0 0 var(--gutter);
+  padding: 20px 0 0 var(--gutter);
 }
 
 .task-check:focus-visible {
@@ -2460,7 +2471,7 @@ select.input {
 }
 
 .local-note {
-  margin: 22px 0 4px;
+  margin: 24px 0 4px;
   color: var(--text-3);
   font-size: var(--text-footnote);
   text-align: start;
@@ -3078,7 +3089,7 @@ select.input {
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 9px 10px;
+  padding: 8px 12px;
   border-radius: var(--r-xs);
   color: var(--text);
   font-size: var(--text-subhead);
@@ -3160,7 +3171,7 @@ select.input {
 .module-title {
   font-size: var(--text-subhead);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .module-aside {
@@ -3378,7 +3389,7 @@ select.input {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 7px 8px 7px 20px;
+  padding: 8px 8px 8px 20px;
   margin-left: -2px;
   border-radius: var(--r-sm-inner);
   color: inherit;
@@ -3625,21 +3636,6 @@ a.feed-row:focus-visible {
 @media (hover: hover) {
   .launcher:hover {
     background: var(--fill-strong);
-  }
-}
-
-/* A new suggestion: two slow pulses of the ring, then still. Never loops. */
-.launcher.has-news {
-  animation: launcher-nudge 1.6s var(--ease-in-out) 0.6s 2;
-}
-
-@keyframes launcher-nudge {
-  0%,
-  100% {
-    box-shadow: var(--shadow-float), 0 0 0 0 color-mix(in srgb, var(--text-2) 25%, transparent);
-  }
-  50% {
-    box-shadow: var(--shadow-float), 0 0 0 7px color-mix(in srgb, var(--text-2) 0%, transparent);
   }
 }
 
@@ -4315,7 +4311,7 @@ a.feed-row:focus-visible {
   font-size: var(--text-headline);
   font-weight: 600;
   line-height: var(--lh-headline);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .issue-block ol,
@@ -4532,6 +4528,12 @@ a.feed-row:focus-visible {
   }
 
   .launcher.has-news {
+    animation: none;
+  }
+
+  /* Loading stays visible as a still block; the pulse stops. */
+  .skeleton-row,
+  .key-photo.is-busy::after {
     animation: none;
   }
 
@@ -4864,16 +4866,17 @@ a.feed-row:focus-visible {
   color: var(--text);
 }
 
-.report h1 {
+/* The home's name. The page title above it is the h1, so this is an h2 drawn larger than the section heads. */
+.report .report-name {
   margin: 0 0 4px;
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .report h2 {
   margin: 28px 0 8px;
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .report h3 {
@@ -4940,6 +4943,137 @@ a.feed-row:focus-visible {
 
 /* ---------- print ---------- */
 /* The one place literal colours are allowed: paper is white and ink is black, in either theme. */
+/* ---------- figures are stamped: counts, codes and badges in the mono face ---------- */
+
+.tab-badge,
+.code-tag,
+.legal-meta {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* High priority is said in words beside the title, not with a dot hanging in the margin. */
+.priority-mark {
+  display: none;
+}
+
+.row-main:has(> .priority-mark) > .row-title::after {
+  content: 'High';
+  margin-left: var(--space-2);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* ---------- Home: the most urgent job is a service tag ---------- */
+
+:root {
+  --text-count-lead: 3.5rem;
+}
+
+.home-next .swipe-shell.is-featured {
+  margin-inline: 0;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.home-next .is-featured .task-track {
+  background: var(--surface);
+}
+
+.home-next .is-featured .countdown {
+  gap: var(--space-2);
+}
+
+.home-next .is-featured .task-row {
+  padding: var(--space-5) 0 var(--space-5) var(--space-5);
+}
+
+.home-next .is-featured .task-check {
+  width: 64px;
+  padding: var(--space-5) var(--space-5) 0 var(--space-5);
+}
+
+.home-next .is-featured + .swipe-shell.row-wrap::before {
+  display: none;
+}
+
+/* ---------- legal pages ---------- */
+
+.legal-shell {
+  min-height: 100dvh;
+  padding-bottom: var(--space-12);
+}
+
+/* No sidebar here, so the reading column sits in the middle. */
+.legal-shell .page {
+  margin-inline: auto;
+}
+
+.legal {
+  max-width: 64ch;
+  margin-top: var(--space-6);
+}
+
+.legal-meta {
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.legal h2 {
+  margin-top: var(--space-8);
+  font-size: var(--text-headline);
+  font-weight: 600;
+  line-height: var(--lh-headline);
+}
+
+.legal p,
+.legal li {
+  margin-top: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-subhead);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.legal ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.legal li {
+  margin-top: var(--space-2);
+}
+
+.legal strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.legal a,
+.agree-line a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The one line that says what continuing means. */
+.agree-line {
+  margin-top: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-footnote);
+  line-height: var(--lh-footnote);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.sheet .agree-line {
+  text-align: start;
+}
+
 @media print {
   @page {
     margin: 16mm;

@@ -46,8 +46,8 @@ export default defineConfig({
         orientation: 'any',
         lang: 'en',
         categories: ['lifestyle', 'utilities', 'productivity'],
-        background_color: '#f3f4ef',
-        theme_color: '#f3f4ef',
+        background_color: '#fafafa',
+        theme_color: '#fafafa',
         icons: [
           { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -57,7 +57,7 @@ export default defineConfig({
       workbox: {
         // The app shell is precached. The key engine (~20 MB of OpenCV and Tesseract) is cached
         // the first time someone opens Identify a Key, so the first visit stays light.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json,woff2}'],
         globIgnores: ['engine/**'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,

@@ -134,7 +134,7 @@ export function HomeAlertRows({
 export function HomeOverview({ facts, alerts }: { facts: SnapshotFact[]; alerts: Alert[] }) {
   return (
     <>
-      <Section title="Your home at a glance">
+      <Section title="Your home">
         <Group>
           {facts.map((fact) => {
             const none = fact.id === 'rooms' && fact.value === '0';

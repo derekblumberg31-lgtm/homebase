@@ -154,7 +154,13 @@ describe('Google on an installed iPhone', () => {
 
 describe('the sign-in sheet by method', () => {
   const sheet = (methods: { email: boolean; google: boolean }, showGoogle: boolean) =>
-    decode(renderToStaticMarkup(<SignInSheet cloud={api()} onClose={() => {}} methods={methods} showGoogle={showGoogle} />));
+    decode(
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <SignInSheet cloud={api()} onClose={() => {}} methods={methods} showGoogle={showGoogle} />
+        </MemoryRouter>,
+      ),
+    );
   const both = { email: true, google: true };
   it('shows email and Google by default', () => {
     const html = sheet(both, true);
