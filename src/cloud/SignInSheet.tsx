@@ -5,6 +5,7 @@ import { Sheet } from "../ui/overlays";
 import type { CloudApi } from "./cloudContext";
 import { signInMethods, type SignInMethods } from "./config";
 import { GoogleMark } from "./GoogleMark";
+import { LegalLinks } from "./legalLinks";
 import { GOOGLE_FALLBACK_LINE, googleAvailable } from "./platform";
 
 export const SEND_FAILED =
@@ -170,6 +171,7 @@ export function SignInSheet({
             {methods.email ? GOOGLE_FALLBACK_LINE : SAFARI_ONLY_LINE}
           </p>
         ))}
+      <LegalLinks />
     </Sheet>
   );
 }

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { renderPrivacyPage } from './src/cloud/privacyPage';
+import { legalPageFlags, renderLegalPages } from './src/cloud/legalPages';
 
 // GitHub Pages serves the app from /homebase/; Netlify and local dev serve it from the root.
 const base = process.env.BASE_PATH ?? '/';
@@ -12,17 +12,39 @@ const base = process.env.BASE_PATH ?? '/';
 const env = loadEnv(process.env.NODE_ENV === 'test' ? 'test' : 'production', process.cwd(), 'VITE_');
 
 /**
- * Publishes /privacy.html only when the build has a Supabase project (URL and key) and VITE_PRIVACY_CONTACT, so the
- * page never goes live describing a sign-in that isn't there, or with an empty contact line.
+ * The privacy policy and terms of use, made from supabase/*.template.html. /privacy.html and /terms.html are
+ * published only when the build has the values each needs (see src/cloud/legalPages.ts), and the app shows a
+ * link only to a page that is published. The effective date is VITE_LEGAL_EFFECTIVE_DATE; it is never the
+ * build date, because a date that changes on every deploy would claim the text changed each time.
  */
-function privacyPage(): Plugin {
+function legalPages(): Plugin {
+  const pages = renderLegalPages(
+    {
+      privacy: readFileSync(new URL('./supabase/privacy.template.html', import.meta.url), 'utf8'),
+      terms: readFileSync(new URL('./supabase/terms.template.html', import.meta.url), 'utf8'),
+    },
+    {
+      supabaseUrl: env.VITE_SUPABASE_URL,
+      supabaseKey: env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      contact: env.VITE_PRIVACY_CONTACT,
+      operator: env.VITE_LEGAL_OPERATOR,
+      jurisdiction: env.VITE_LEGAL_JURISDICTION,
+      effectiveDate: env.VITE_LEGAL_EFFECTIVE_DATE,
+    },
+  );
+  const flags = legalPageFlags(pages);
   return {
-    name: 'homebase-privacy-page',
+    name: 'homebase-legal-pages',
     apply: 'build',
+    config: () => ({
+      define: {
+        'import.meta.env.VITE_HAS_PRIVACY_PAGE': JSON.stringify(flags.privacy ? '1' : ''),
+        'import.meta.env.VITE_HAS_TERMS_PAGE': JSON.stringify(flags.terms ? '1' : ''),
+      },
+    }),
     generateBundle() {
-      const template = readFileSync(new URL('./supabase/privacy.template.html', import.meta.url), 'utf8');
-      const page = renderPrivacyPage(template, { supabaseUrl: env.VITE_SUPABASE_URL, supabaseKey: env.VITE_SUPABASE_PUBLISHABLE_KEY, contact: env.VITE_PRIVACY_CONTACT });
-      if (page) this.emitFile({ type: 'asset', fileName: 'privacy.html', source: page });
+      if (pages.privacy) this.emitFile({ type: 'asset', fileName: 'privacy.html', source: pages.privacy });
+      if (pages.terms) this.emitFile({ type: 'asset', fileName: 'terms.html', source: pages.terms });
     },
   };
 }
@@ -74,7 +96,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
-    privacyPage(),
+    legalPages(),
     contentSecurityPolicy(),
     VitePWA({
       registerType: 'autoUpdate',

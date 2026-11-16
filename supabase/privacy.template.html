@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Homebase privacy</title>
+<title>Homebase privacy policy</title>
 <style>
   :root { --bg: #f3f4ef; --text: #1f2421; --text-2: #565d58; --line: #d9dcd4; --accent: #2f5d50; }
   @media (prefers-color-scheme: dark) { :root { --bg: #161917; --text: #ecefe9; --text-2: #a5ada6; --line: #2c312d; --accent: #8fc2b1; } }
@@ -20,32 +20,84 @@
 </head>
 <body>
 <main>
-<h1>Homebase privacy</h1>
-<p class="meta">How Homebase handles your information, in plain words.</p>
+<h1>Homebase privacy policy</h1>
+<p class="meta">Effective {{EFFECTIVE_DATE}}. How Homebase handles your information, in plain words.</p>
+{{TERMS_NOTE}}
+
+<h2>Who runs Homebase</h2>
+<p>Homebase is run by <strong>{{OPERATOR}}</strong> (“we”, “us”). This page covers the Homebase app and the optional account and sync service that goes with it. Contact details are at the end.</p>
 
 <h2>If you never sign in</h2>
-<p>Everything you add stays on your device, in your browser’s storage for this site. Homebase has no analytics. The Assistant runs on your device, and your questions aren’t sent anywhere. Nothing leaves your device unless you save a backup or calendar file yourself.</p>
+<p>Everything you add stays on your device, in your browser’s storage for this site. That includes your tasks, items, rooms, records, notes, contacts, shut-off information, costs, and any photos and files you attach. We don’t receive any of it.</p>
+<ul>
+  <li>Homebase has no analytics, no advertising and no tracking.</li>
+  <li>Reading labels and identifying keys from photos happens on your device. Photos are not uploaded to read them.</li>
+  <li>The Assistant runs on your device. Your questions and your home’s details are not sent anywhere to answer them.</li>
+  <li>Reminders are shown by your device while Homebase is open. They are not sent from a server.</li>
+  <li>Nothing leaves your device unless you save a backup or calendar file yourself, or choose to sign in.</li>
+</ul>
+
+<h2>The website itself</h2>
+<p>Homebase is served by GitHub Pages. When you open or update the app, your browser asks GitHub’s servers for the app’s files. GitHub, as the host, receives your IP address and ordinary request details (such as your browser type and the page asked for) and may keep them in its server logs under its own privacy statement. We don’t add cookies or trackers to the app, and we don’t get a copy of those logs from the app.</p>
 
 <h2>If you choose to sign in</h2>
 <p>Signing in is optional. When you do, Homebase keeps one copy of your home in your account, so you can use it on another device. That copy is made from the same backup file you can save from Settings.</p>
 <ul>
-  <li><strong>What is stored:</strong> your whole home, including tasks, systems, items, records, notes, photos and attached files. That can include things like shut-off locations and anything you type into a note.</li>
-  <li><strong>Where:</strong> with Supabase, our service provider, and the cloud host it uses, in the region chosen when the project was created.</li>
-  <li><strong>Who can read it:</strong> only your sign-in can read it through the app. The copy is not end-to-end encrypted, so it could be accessed by whoever runs the Homebase service, for example through the project’s dashboard.</li>
-  <li><strong>What we collect about you:</strong> your email address. If you sign in with Google, Google also sends your name and profile picture. They are kept with your account record by Supabase; Homebase doesn’t use or show them. Homebase asks Google for your email and basic profile only (the openid, email and profile scopes), and nothing from your Google Calendar or other Google services.</li>
-  <li><strong>What is saved with each backup:</strong> a short label for the device that saved it (such as “iPhone” or “Mac”) and a random device id, so your other devices can say where a change came from.</li>
+  <li><strong>What is stored:</strong> your whole home, including tasks, systems, items, records, notes, contacts, photos and attached files. That can include things like shut-off locations and anything you type into a note. Homebase keeps one current copy; a few older files can exist briefly while a save finishes.</li>
+  <li><strong>Who holds it:</strong> Supabase, which provides the database and file storage and acts as our processor (a service provider that handles information only for us), and the cloud host it uses, in the region chosen when our project was set up. The copy is stored as one backup file in private storage, with one small row of details beside it (see below).</li>
+  <li><strong>Who can read it:</strong> through the app, only your sign-in can read your copy. The copy is not end-to-end encrypted. It is encrypted in transit and the storage is private, but whoever runs the Homebase service, and Supabase as the provider, could technically access it, for example through the project’s dashboard. Don’t store anything in Homebase that you would not be comfortable with that.</li>
+  <li><strong>What is saved with each backup:</strong> a short label for the device that saved it (such as “iPhone” or “Mac”), a random device id, the file size, a revision number and the time, so your other devices can say where a change came from.</li>
   <li><strong>What the sign-in service records:</strong> Supabase keeps sign-in records for your account, such as the times you signed in, your IP address and your browser, in its authentication logs.</li>
+  <li><strong>Email codes:</strong> if the sign-in screen offers a code by email, you type your email address, Supabase sends the code through an email-sending service the operator has set up, and that service handles the message and your address to deliver it.</li>
 </ul>
+
+<h2>Signing in with Google</h2>
+<p>If you sign in with Google, you are sent to Google to sign in and then back to Homebase. Google tells Supabase who you are. Homebase asks Google for three sign-in scopes only: <strong>openid</strong>, <strong>email</strong> and <strong>profile</strong>. That gives us your email address, your name and your profile picture. They are kept with your account record by Supabase. Homebase uses your email address to identify your account and shows it in Settings. It doesn’t use or show your name or picture.</p>
+<p>Homebase does not ask for, and does not receive, anything from your Google Calendar, Gmail, Drive, contacts or any other Google service. Google sees that you signed in to Homebase, under Google’s own privacy policy.</p>
+<p>Homebase’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. In plain terms: we use the Google account information only to sign you in and run your account. We don’t sell it, use it for advertising, or use it to train models, and we don’t let people read it except as needed to run or secure the service, to follow the law, or with your consent. You can remove Homebase’s access from your Google Account’s security settings at any time.</p>
 
 <h2>Calendar link</h2>
 <p>If you make a calendar link, Homebase stores a list of your open job names, their dates and repeat rules so calendar apps can read it. It leaves out addresses, costs, notes, locations, systems and contacts. Anyone who has the link can see those job names and dates, so don’t share it. You can get a new link at any time, and the old one stops working at once.</p>
 <p>Calendar apps such as Google Calendar and Apple Calendar fetch the link from their own servers and keep a copy there. A new link stops them from getting updates, but it doesn’t remove a copy they already hold; remove the subscription in that app too. The link’s address, including its secret, also appears in the request logs that Supabase keeps for the project, so the person who runs the service can see it.</p>
 
+<h2>What we do with your information</h2>
+<p>We use it to run Homebase for you: to sign you in, keep your copy, sync it between your devices, and serve your calendar link. We don’t sell your information. We don’t share it for advertising. We don’t use it for profiling or to make decisions about you. We share it only with the services named on this page that run Homebase for us, and when the law requires it.</p>
+
+<h2>How long we keep it</h2>
+<ul>
+  <li><strong>On your device:</strong> until you delete it, erase it from Settings, or your browser clears its storage.</li>
+  <li><strong>In your account:</strong> until you delete your account or ask us to. Each new sync replaces the previous copy and Homebase removes the older files.</li>
+  <li><strong>Logs:</strong> Supabase and GitHub keep their own logs for the periods set by their own policies. We don’t control those periods, and we can’t remove entries from GitHub’s logs.</li>
+  <li><strong>Backups and file copies you made:</strong> backup files you saved and calendar subscriptions in other apps are outside our reach. Delete them yourself.</li>
+</ul>
+
 <h2>Deleting your information</h2>
-<p>You can delete your account and the copy of your home stored in it yourself: in Settings, choose “Delete my account and cloud copy”. Your home on your device isn’t touched. Signing out keeps your home on the device and stops syncing. “Erase everything on this device” signs you out first and doesn’t delete your account’s copy.</p>
+<p>You can delete your account and the copy of your home stored in it yourself: in Settings, choose “Delete my account and cloud copy”. Homebase removes your stored backup files, then your account, which also removes your calendar link and the row of details kept with your backups. Your home on your device isn’t touched. Signing out keeps your home on the device and stops syncing. “Erase everything on this device” signs you out first and doesn’t delete your account’s copy.</p>
+<p>If you can’t use the app, you can ask us by email to delete your account (see Contact). We may need to confirm that the request comes from the address on the account.</p>
+
+<h2>Security</h2>
+<p>Homebase sends information to your account over encrypted connections, and the database rules let a signed-in person read and write only their own copy. The copy in your account is not end-to-end encrypted, as described above, and no online service can promise perfect security. Keep your email account and your Google account secure, because they are how you sign in. Anyone who can use your device, or who has your calendar link, can see what that gives them.</p>
+<p>If we learn of a breach that affects your information, we will tell you as the law requires.</p>
+
+<h2>Children</h2>
+<p>Homebase is not directed at children under 13, and we don’t knowingly collect information from them. If you think a child has made an account, write to us and we will delete it.</p>
+
+<h2>Your choices and rights</h2>
+<p>Depending on where you live, such as in some US states, the UK or the European Economic Area, you may have the right to know what we hold about you, get a copy, correct it, delete it, object to or limit some uses, and complain to your local data protection authority. We give you the same choices wherever you live, as far as the law lets us:</p>
+<ul>
+  <li><strong>Access and export:</strong> everything we hold is the backup of your home that you can see in the app. “Save a backup” in Settings gives you the whole of it as a file you can keep or move.</li>
+  <li><strong>Correction:</strong> change anything in the app and it syncs.</li>
+  <li><strong>Deletion:</strong> use “Delete my account and cloud copy” in Settings, or write to us.</li>
+  <li><strong>Other requests:</strong> write to us at the address below. We will answer within the time the law sets for your area, and we won’t treat you worse for asking.</li>
+</ul>
+<p>We process your account information because it is needed to give you the service you asked for. We don’t sell or share personal information as those terms are used in US state privacy laws, and we don’t use it for targeted advertising. Information may be processed in countries other than yours, including the United States, by the providers named above.</p>
+
+<h2>Changes to this policy</h2>
+<p>If we change this policy, we will post the new version here and change the effective date at the top. Please check back from time to time. If you keep using Homebase after a change, the new policy applies to you. Older versions are not kept on this page.</p>
 
 <h2>Contact</h2>
 <p>For privacy questions, or to ask for your information to be deleted: <strong>{{CONTACT}}</strong></p>
+<p class="meta">Operator: {{OPERATOR}}</p>
 </main>
 </body>
 </html>
