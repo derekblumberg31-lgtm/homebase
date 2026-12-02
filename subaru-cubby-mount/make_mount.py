@@ -22,7 +22,9 @@ LIP           = 2.5     # top lip overhang onto the trim
 LIP_T         = 3.0     # top lip thickness
 BALL_D        = 22.0    # Quad Lock arm ball
 NECK_D        = 10.0    # neck diameter
-NECK_LEN      = 15.0    # gap from lip top to bottom of ball, room for the clamp
+NECK_LEN      = 15.0    # lip top to bottom of ball
+BASE_FILLET   = 5.0     # flare at the base, neck is 20mm wide where it meets the lip
+BALL_FILLET   = 1.5     # collar where the neck meets the ball    # gap from lip top to bottom of ball, room for the clamp
 FIT_TEST_H    = 12.0    # height of the fit test ring below the lip
 # -------------------------------------------------
 
@@ -55,10 +57,21 @@ def build(full=True):
     if full:
         r = BALL_D / 2
         top = LIP_T
-        fillet = m3d.Manifold.cylinder(3, NECK_D / 2 + 3, NECK_D / 2, circular_segments=96)
-        neck = m3d.Manifold.cylinder(NECK_LEN + r, NECK_D / 2, circular_segments=96)
-        ball = m3d.Manifold.sphere(r, circular_segments=128).translate([0, 0, NECK_LEN + r])
-        part += (fillet + neck + ball).translate([0, 0, top - 0.5])
+        rn = NECK_D / 2
+        ball_cz = NECK_LEN + r                 # ball center above lip top
+        # neck profile (radius, height) revolved into a solid:
+        # big concave fillet at the base, straight 10mm section, small collar into the ball
+        pts = [(0, -1.0), (rn + BASE_FILLET, -1.0)]
+        for i in range(25):                    # concave quarter arc, base to neck
+            a = np.pi / 2 * i / 24
+            pts.append((rn + BASE_FILLET - BASE_FILLET * np.sin(a), BASE_FILLET - BASE_FILLET * np.cos(a)))
+        z_join = ball_cz - np.sqrt(r * r - rn * rn)
+        rc = rn + BALL_FILLET
+        z_collar = ball_cz - np.sqrt(r * r - rc * rc) + 0.3
+        pts += [(rn, z_join - 2 * BALL_FILLET), (rc, z_collar), (0, z_collar)]
+        neck = m3d.Manifold.revolve(m3d.CrossSection([[(float(x), float(z)) for x, z in pts]]), 128)
+        ball = m3d.Manifold.sphere(r, circular_segments=128).translate([0, 0, ball_cz])
+        part += (neck + ball).translate([0, 0, top])
     else:
         # fit test is an open frame: just the walls and lip, prints in minutes
         hole = m3d.Manifold.extrude(rounded_rect(plug_l - 6, plug_w - 6, CORNER_R - 3), 100)
