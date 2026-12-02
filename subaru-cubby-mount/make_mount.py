@@ -11,9 +11,9 @@ import manifold3d as m3d
 import trimesh
 
 # ---------------- PARAMETERS (mm) ----------------
-POCKET_L      = 76.46   # long side of the opening (measured)
-POCKET_W      = 47.65   # short side of the opening (measured)
-POCKET_DEPTH  = 42.6    # opening to floor (measured)
+POCKET_L      = 79.6    # long side of the opening (measured)
+POCKET_W      = 49.27   # short side of the opening (measured)
+POCKET_DEPTH  = 41.28   # opening to floor (measured)
 CORNER_R      = 7.0     # corner radius of the opening (estimated from photo)
 CLEARANCE     = 0.3     # gap per side; raise if too tight, lower if loose
 FLOOR_GAP     = 2.0     # stop short of the floor so the top lip carries the load
@@ -21,8 +21,8 @@ RIB_H         = 0.5     # crush ribs on the two short ends
 LIP           = 2.5     # top lip overhang onto the trim
 LIP_T         = 3.0     # top lip thickness
 BALL_D        = 22.0    # Quad Lock arm ball
-NECK_D        = 16.0    # neck diameter, keep it fat
-NECK_LEN      = 8.0     # gap from lip top to bottom of ball, room for the clamp
+NECK_D        = 10.0    # neck diameter
+NECK_LEN      = 15.0    # gap from lip top to bottom of ball, room for the clamp
 FIT_TEST_H    = 12.0    # height of the fit test ring below the lip
 # -------------------------------------------------
 
@@ -55,7 +55,7 @@ def build(full=True):
     if full:
         r = BALL_D / 2
         top = LIP_T
-        fillet = m3d.Manifold.cylinder(4, NECK_D / 2 + 5, NECK_D / 2, circular_segments=96)
+        fillet = m3d.Manifold.cylinder(3, NECK_D / 2 + 3, NECK_D / 2, circular_segments=96)
         neck = m3d.Manifold.cylinder(NECK_LEN + r, NECK_D / 2, circular_segments=96)
         ball = m3d.Manifold.sphere(r, circular_segments=128).translate([0, 0, NECK_LEN + r])
         part += (fillet + neck + ball).translate([0, 0, top - 0.5])
