@@ -1,85 +1,81 @@
-"""Subaru Legacy 2015-2019 cubby insert with a 22mm ball for the Quad Lock dual pivot arm.
-Edit the numbers in PARAMETERS, then run: python3 make_mount.py
+"""2015-2019 Subaru Legacy console pocket (the small tray between the shifter and
+the cupholder) plug with a 22mm ball on top for the Quad Lock dual pivot arm.
+
+Edit PARAMETERS, then run: python3 make_mount.py
 Outputs cubby_mount.stl and fit_test.stl next to this file.
+Print upright (ball on top), no supports.
 """
-import math, os
+import os
 import numpy as np
 import manifold3d as m3d
 import trimesh
 
 # ---------------- PARAMETERS (mm) ----------------
-CUBBY_W_FRONT = 150.0   # PLACEHOLDER: cubby width at opening
-CUBBY_W_BACK  = 150.0   # PLACEHOLDER: cubby width at back wall
-CUBBY_H       = 45.0    # PLACEHOLDER: cubby height at opening (mat removed)
-INSERT_DEPTH  = 60.0    # how far the insert goes in (does not need full depth)
-CLEARANCE     = 0.3     # gap per side, ribs take up the slack
-WALL          = 3.0     # shell wall thickness
-RIB_H         = 0.6     # crush rib height for friction fit
-LIP           = 4.0     # front flange overhang past the opening
-FLANGE_T      = 5.0     # front flange thickness
-BALL_D        = 22.0    # Quad Lock arm ball size
-NECK_D        = 14.0    # thick neck so the ball doesn't snap
-NECK_LEN      = 10.0    # gap between flange and ball so the clamp clears
-BALL_TILT     = 15.0    # degrees the ball points upward
-BALL_X        = 0.0     # ball offset left(-)/right(+) from center
+POCKET_L      = 76.46   # long side of the opening (measured)
+POCKET_W      = 47.65   # short side of the opening (measured)
+POCKET_DEPTH  = 42.6    # opening to floor (measured)
+CORNER_R      = 7.0     # corner radius of the opening (estimated from photo)
+CLEARANCE     = 0.3     # gap per side; raise if too tight, lower if loose
+FLOOR_GAP     = 2.0     # stop short of the floor so the top lip carries the load
+RIB_H         = 0.5     # crush ribs on the two short ends
+LIP           = 2.5     # top lip overhang onto the trim
+LIP_T         = 3.0     # top lip thickness
+BALL_D        = 22.0    # Quad Lock arm ball
+NECK_D        = 16.0    # neck diameter, keep it fat
+NECK_LEN      = 8.0     # gap from lip top to bottom of ball, room for the clamp
+FIT_TEST_H    = 12.0    # height of the fit test ring below the lip
 # -------------------------------------------------
 
-def box(x, y, z, cx=0, cy=0, cz=0):
-    return m3d.Manifold.cube([x, y, z], center=True).translate([cx, cy, cz])
 
-def tapered_block(wf, wb, h, d, y0):
-    # y0 = front, y0+d = back; X centered, Z centered
-    return m3d.Manifold.extrude(
-        m3d.CrossSection([[(-wf/2, y0), (wf/2, y0), (wb/2, y0+d), (-wb/2, y0+d)]]),
-        h).translate([0, 0, -h/2])
+def rounded_rect(l, w, r):
+    r = min(r, l / 2 - 0.01, w / 2 - 0.01)
+    return m3d.CrossSection.square([l - 2 * r, w - 2 * r], center=True).offset(
+        r, m3d.JoinType.Round, circular_segments=64)
 
-def rounded_plate(w, h, t, r, y0):
-    cs = m3d.CrossSection.square([w-2*r, h-2*r], center=True).offset(r, m3d.JoinType.Round, circular_segments=48)
-    # cs in XZ plane: extrude along Y
-    return m3d.Manifold.extrude(cs, t).rotate([90, 0, 0]).translate([0, y0+t, 0]).mirror([0,0,0]) if False else \
-           m3d.Manifold.extrude(cs, t).rotate([-90, 0, 0]).translate([0, y0, 0])
 
 def build(full=True):
     c = CLEARANCE
-    wf, wb, h = CUBBY_W_FRONT-2*c, CUBBY_W_BACK-2*c, CUBBY_H-2*c
-    d = INSERT_DEPTH if full else 20.0
-    wb_eff = wf + (wb-wf)*d/INSERT_DEPTH
-    outer = tapered_block(wf-2*RIB_H, wb_eff-2*RIB_H, h-2*RIB_H, d, 0)
-    inner = tapered_block(wf-2*RIB_H-2*WALL, wb_eff-2*RIB_H-2*WALL, h-2*RIB_H-2*WALL, d+2, FLANGE_T*0+WALL)
-    body = outer - inner
-    # crush ribs on all four outer faces
-    ribs = []
-    for i in range(3):
-        y = d*(i+1)/4
-        wl = wf + (wb_eff-wf)*y/d
-        for s in (-1, 1):
-            ribs.append(m3d.Manifold.cylinder(h-2*RIB_H-6, RIB_H*1.6, circular_segments=24)
-                        .translate([0, 0, -(h-2*RIB_H-6)/2]).translate([s*(wl/2-RIB_H*1.6+RIB_H), y, 0]))
-            ribs.append(m3d.Manifold.cylinder(wl*0.6, RIB_H*1.6, circular_segments=24)
-                        .rotate([0, 90, 0]).translate([-wl*0.3, y, s*(h/2-RIB_H*1.6)]))
-    for r in ribs:
-        body = body + r
-    # front flange (sits outside the opening)
-    flange = rounded_plate(CUBBY_W_FRONT+2*LIP, CUBBY_H+2*LIP, FLANGE_T, 4, -FLANGE_T)
-    part = body + flange
+    body_h = (POCKET_DEPTH - FLOOR_GAP) if full else FIT_TEST_H
+    plug_l, plug_w = POCKET_L - 2 * c, POCKET_W - 2 * c
+    # plug runs from z = -body_h up to z = 0 (z = 0 is the trim surface)
+    plug = m3d.Manifold.extrude(rounded_rect(plug_l - 2 * RIB_H, plug_w, CORNER_R - c), body_h
+                                ).translate([0, 0, -body_h])
+    # vertical crush ribs on the short ends, 3 per end
+    for sx in (-1, 1):
+        for y in (-plug_w / 4, 0, plug_w / 4):
+            rib = m3d.Manifold.cylinder(body_h - 3, RIB_H * 2, circular_segments=24)
+            plug += rib.translate([sx * (plug_l / 2 - RIB_H * 2), y, -body_h + 1.5])
+    # lip with 45 degree chamfer underneath so it prints without supports
+    lip_l, lip_w = POCKET_L + 2 * LIP, POCKET_W + 2 * LIP
+    lip_top = m3d.Manifold.extrude(rounded_rect(lip_l, lip_w, CORNER_R + LIP), LIP_T - LIP)\
+        .translate([0, 0, LIP])
+    lip_cham = m3d.Manifold.extrude(rounded_rect(plug_l, plug_w, CORNER_R - c), LIP,
+                                    scale_top=[lip_l / plug_l, lip_w / plug_w])
+    part = plug + lip_top + lip_cham
     if full:
-        # ball stud: built along -Y, then tilted upward
-        R = BALL_D/2
-        base_cone = m3d.Manifold.cylinder(4, NECK_D/2+4, NECK_D/2, circular_segments=64)
-        neck = m3d.Manifold.cylinder(NECK_LEN+R, NECK_D/2, circular_segments=64)
-        ball = m3d.Manifold.sphere(R, circular_segments=96).translate([0, 0, NECK_LEN+R])
-        stud = (base_cone + neck + ball).rotate([90 - BALL_TILT, 0, 0])
-        stud = stud.translate([BALL_X, -FLANGE_T+0.5, 0])
-        part = part + stud
+        r = BALL_D / 2
+        top = LIP_T
+        fillet = m3d.Manifold.cylinder(4, NECK_D / 2 + 5, NECK_D / 2, circular_segments=96)
+        neck = m3d.Manifold.cylinder(NECK_LEN + r, NECK_D / 2, circular_segments=96)
+        ball = m3d.Manifold.sphere(r, circular_segments=128).translate([0, 0, NECK_LEN + r])
+        part += (fillet + neck + ball).translate([0, 0, top - 0.5])
+    else:
+        # fit test is an open frame: just the walls and lip, prints in minutes
+        hole = m3d.Manifold.extrude(rounded_rect(plug_l - 6, plug_w - 6, CORNER_R - 3), 100)
+        part -= hole.translate([0, 0, -50])
     return part
+
 
 def save(man, path):
     mesh = man.to_mesh()
-    tm = trimesh.Trimesh(vertices=np.array(mesh.vert_properties)[:, :3], faces=np.array(mesh.tri_verts))
+    tm = trimesh.Trimesh(vertices=np.array(mesh.vert_properties)[:, :3],
+                         faces=np.array(mesh.tri_verts))
     tm.export(path)
     return tm
+
 
 here = os.path.dirname(os.path.abspath(__file__))
 for name, full in (("cubby_mount.stl", True), ("fit_test.stl", False)):
     tm = save(build(full), os.path.join(here, name))
-    print(name, "watertight:", tm.is_watertight, "size mm:", np.round(tm.extents, 1))
+    print(name, "watertight:", tm.is_watertight, "size mm:", np.round(tm.extents, 2),
+          "volume cm3:", round(tm.volume / 1000, 1))
