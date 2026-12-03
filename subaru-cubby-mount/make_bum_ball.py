@@ -14,7 +14,9 @@ import manifold3d as m3d
 import trimesh
 
 BALL_D, NECK_D, NECK_LEN = 22.0, 10.0, 15.0
-WEDGE_L = 78.0   # wedge length end to end; original 79.0 was too tight in PLA test
+WEDGE_L = 78.2   # wedge length; 79.0 too tight, sanded 78.6 still a bit tight in PLA test
+BALL_FORWARD = 38.1   # move ball 1.5in toward the pointed end of the flange (water bottle clearance)
+PAD_R = 14.0          # radius of the solid pad under the moved ball
 BASE_FILLET, BALL_FILLET = 5.0, 1.5
 
 src = trimesh.load(sys.argv[1]); v = src.vertices
@@ -70,12 +72,21 @@ pts += [(rn, z_join - 2 * BALL_FILLET), (rc, z_collar), (0, z_collar)]
 stud = m3d.Manifold.revolve(m3d.CrossSection([[(float(a), float(b)) for a, b in pts]]), 128)
 stud += m3d.Manifold.sphere(r, circular_segments=128).translate([0, 0, ball_cz])
 # stud is built along +Z; point it out of the bezel face (-Y)
-stud = stud.rotate([90, 0, 0]).translate([cx, top_y, cz])
-part = body + stud
+bz = cz - BALL_FORWARD                               # pointed end of the flange is -Z here
+stud = stud.rotate([90, 0, 0]).translate([cx, top_y, bz])
+# solid tongue from the bezel out to the ball: top flush with the bezel,
+# bottom down at console level (flange underside) so it bears on the trim
+FL_UNDER = 22.1
+pad = m3d.Manifold.cylinder(FL_UNDER - top_y, PAD_R, circular_segments=96)\
+    .rotate([-90, 0, 0]).translate([cx, top_y, bz])
+tongue = (bezel + pad).hull()
+part = body + tongue + stud
 
 # reorient for printing/viewing: pocket side down, ball up, sitting on z = 0
 mesh = part.to_mesh()
 out = trimesh.Trimesh(np.array(mesh.vert_properties)[:, :3], np.array(mesh.tri_verts))
+out.merge_vertices()
+out = max(out.split(only_watertight=False), key=lambda b: len(b.faces))   # drop zero-area slivers
 out.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
 out.apply_translation(-out.bounds[0])
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bum_ball_mount.stl")
