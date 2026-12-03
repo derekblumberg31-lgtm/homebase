@@ -14,6 +14,7 @@ import manifold3d as m3d
 import trimesh
 
 BALL_D, NECK_D, NECK_LEN = 22.0, 10.0, 15.0
+WEDGE_L = 78.0   # wedge length end to end; original 79.0 was too tight in PLA test
 BASE_FILLET, BALL_FILLET = 5.0, 1.5
 
 src = trimesh.load(sys.argv[1]); v = src.vertices
@@ -47,6 +48,10 @@ def section_hull(sel, edge_lo, edge_hi, extend_to):
 bezel = section_hull(y <= 19.9, 19.0, 19.9, 20.6)
 flange = hull((y >= 20.0) & (y <= 22.15))
 wedge = section_hull(y >= 22.25, 22.25, 23.0, 21.6)
+wb = wedge.bounding_box()
+wx0, wx1 = wb[0], wb[3]
+wcx = (wx0 + wx1) / 2
+wedge = wedge.translate([-wcx, 0, 0]).scale([WEDGE_L / (wx1 - wx0), 1, 1]).translate([wcx, 0, 0])
 body = bezel + flange + wedge
 
 # ball stud on the bezel face, centered on the bezel outline
