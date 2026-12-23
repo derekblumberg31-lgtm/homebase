@@ -30,6 +30,7 @@ function legalPages(): Plugin {
       operator: env.VITE_LEGAL_OPERATOR,
       jurisdiction: env.VITE_LEGAL_JURISDICTION,
       effectiveDate: env.VITE_LEGAL_EFFECTIVE_DATE,
+      aiAnswers: env.VITE_AI_ANSWERS,
     },
   );
   return {

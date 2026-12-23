@@ -141,6 +141,14 @@ export function inferTask(text: string): TaskGuess | null {
   return null;
 }
 
+/** The recurring job a question is about ("how often should I change the furnace filter"), with a name to save it under. */
+export function commonJob(text: string): TaskGuess | null {
+  const rule = RULES.find((r) => r.guess.kind === 'maintenance' && r.test.test(text));
+  if (rule) return rule.guess;
+  const guess = inferTask(text);
+  return guess?.kind === 'maintenance' ? { ...guess, name: guess.matched } : null;
+}
+
 export type GuessFields = Partial<Pick<TaskGuess, 'kind' | 'typeId' | 'intervalDays' | 'priority' | 'category' | 'seasonal' | 'notes'>>;
 
 /**

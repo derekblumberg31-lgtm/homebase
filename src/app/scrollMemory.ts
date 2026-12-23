@@ -16,3 +16,9 @@ export function recallScroll(key: string): number {
 export function tabTapAction(pathname: string, tabPath: string): 'scroll-top' | 'go-root' {
   return pathname === tabPath ? 'scroll-top' : 'go-root';
 }
+
+/** The tab under a finger sliding along the bar, or null once it is clearly above the bar. */
+export function tabIndexAt(x: number, y: number, bar: { left: number; top: number; width: number }, count: number): number | null {
+  if (y < bar.top - 40) return null;
+  return Math.min(count - 1, Math.max(0, Math.floor(((x - bar.left) / bar.width) * count)));
+}

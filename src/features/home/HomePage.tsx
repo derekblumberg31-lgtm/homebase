@@ -20,6 +20,8 @@ import { useCloud } from '../../cloud/cloudContext';
 import { useInstallRow } from './useInstallRow';
 
 const UP_NEXT = 3;
+/** Home lists what is due in this many days; past that, only the very next job. */
+const NEAR_DAYS = 60;
 
 /**
  * The title is the home's own name, like the label on a binder. Home is for a few seconds in front of the thing that needs doing: one line on whether anything
@@ -46,7 +48,9 @@ export function HomePage() {
   // After starter jobs are added, focus moves to the jobs list that replaces the block.
   const nextRef = useRef<HTMLElement>(null);
 
-  const next = useMemo(() => withInfo(data.tasks.filter((t) => t.status === 'open'), now).sort(compareUrgency).slice(0, UP_NEXT), [data.tasks, now]);
+  const open = useMemo(() => withInfo(data.tasks.filter((t) => t.status === 'open'), now).sort(compareUrgency), [data.tasks, now]);
+  // A job just done is next due months away, so it leaves this list instead of coming straight back unticked.
+  const next = open.filter(({ info }, i) => i === 0 || info.daysLeft <= NEAR_DAYS).slice(0, UP_NEXT);
   // One data-safety row at a time: while the install row shows (a Safari tab), the backup row waits.
   const safetyRow = dataSafetyRow({ installMatters: install.matters, installDismissed: install.dismissed, nudge: syncCovers ? null : backupNudge(data, now, backupDismissedAt) });
   const attention = useMemo(() => {
@@ -115,7 +119,11 @@ export function HomePage() {
     >
       <section className="home-next" aria-label="Next jobs" ref={nextRef} tabIndex={-1}>
         {next.length === 0 ? (
-          <StarterJobs onAdded={() => requestAnimationFrame(() => nextRef.current?.focus())} />
+          <StarterJobs onAdded={() => requestAnimationFrame(() => {
+              // The long list above is gone: show the new Home from its first line.
+              window.scrollTo(0, 0);
+              nextRef.current?.focus({ preventScroll: true });
+            })} />
         ) : (
           <>
             <Group>
@@ -124,12 +132,14 @@ export function HomePage() {
               ))}
             </Group>
             <p className="section-foot">
-              <Link to="/tasks">All tasks</Link>
+              <Link to="/tasks">{open.length > next.length ? `All ${open.length} tasks` : 'All tasks'}</Link>
             </p>
-            <p className="section-hint">
-              <span className="hint-touch">Tap the circle or swipe left to mark a job done.</span>
-              <span className="hint-pointer">Click the circle to mark a job done.</span>
-            </p>
+            {data.serviceEvents.length === 0 && (
+              <p className="section-hint">
+                <span className="hint-touch">Tap the circle or swipe left to mark a job done.</span>
+                <span className="hint-pointer">Click the circle to mark a job done.</span>
+              </p>
+            )}
           </>
         )}
       </section>

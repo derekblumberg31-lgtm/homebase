@@ -4,7 +4,7 @@ import { CLOUD_COPY } from '../../cloud/copy';
 import { useData, useStore } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { HomeRecord, RecordKind } from '../../data/types';
-import { isRealDate } from '../../lib/dates';
+import { formatDate, isRealDate, toDateInput } from '../../lib/dates';
 import { formatBytes, photoForStorage, shouldShrink } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Group, Row, Section } from '../../ui/layout';
@@ -90,10 +90,14 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
     }
   }
 
+  const photoReceipt = kind === 'receipt' && existing.length + files.length > 0;
+
   async function save() {
     const next: Record<string, string> = {};
     const price = amount.trim() ? Number(amount) : undefined;
-    if (!title.trim()) next.title = `Give it a name, like ${TITLE_EXAMPLE[kind] ?? 'Dishwasher warranty'}.`;
+    // A photographed receipt can be saved as it is.
+    const name = title.trim() || (photoReceipt ? `Receipt, ${vendor.trim() || formatDate(toDateInput())}` : '');
+    if (!name) next.title = `Give it a name, like ${TITLE_EXAMPLE[kind] ?? 'Dishwasher warranty'}.`;
     if (date && !isRealDate(date)) next.date = 'Pick a real date.';
     if (expiresAt && !isRealDate(expiresAt)) next.expiresAt = 'Pick a real date.';
     if (price !== undefined && !(price >= 0)) next.amount = 'Use a positive amount.';
@@ -105,7 +109,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
     const row: HomeRecord = {
       id: record?.id ?? uid(),
       kind,
-      title: title.trim(),
+      title: name,
       date: date || undefined,
       expiresAt: expiresAt || undefined,
       amount: price,
@@ -137,6 +141,37 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
     onClose();
   }
 
+  const filesSection = (
+    <Section title="Files" foot={cloudState === 'signed-in' ? CLOUD_COPY.recordFilesFoot : 'Photos and PDFs are stored on this device and included in backups. Large photos are made smaller to keep backups quick.'}>
+      {(existing.length > 0 || files.length > 0) && (
+        <Group>
+          {existing.map((id, i) => (
+            <Row key={id} title={existingNames[id] ?? `File ${i + 1}`} value="Remove" label={`Remove ${existingNames[id] ?? `file ${i + 1}`}`} onClick={() => setExisting((e) => e.filter((x) => x !== id))} />
+          ))}
+          {files.map((f) => (
+            <Row
+              key={f.id}
+              title={f.name}
+              sub={formatBytes(f.size)}
+              value="Remove"
+              label={`Remove ${f.name}`}
+              onClick={async () => {
+                await store.removeFile(f.id);
+                setFiles((list) => list.filter((x) => x.id !== f.id));
+              }}
+            />
+          ))}
+        </Group>
+      )}
+      <div className="button-stack">
+        <button type="button" className="button is-secondary is-block" onClick={() => fileInput.current?.click()}>
+          Attach a photo or PDF
+        </button>
+      </div>
+      <input ref={fileInput} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { void attach(e.target.files); e.target.value = ''; }} />
+    </Section>
+  );
+
   return (
     <Sheet
       title={record ? `Edit ${RECORD_KIND_LABEL[kind].toLowerCase()}` : `Add ${/^[aeiou]/i.test(RECORD_KIND_LABEL[kind]) ? 'an' : 'a'} ${RECORD_KIND_LABEL[kind].toLowerCase()}`}
@@ -144,6 +179,8 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
       leading={<SheetCancel />}
       trailing={<button type="button" className="sheet-action is-strong" onClick={save} disabled={saving}>Save</button>}
     >
+      {/* A receipt is usually a photo first, details later. */}
+      {kind === 'receipt' && <div className="receipt-first">{filesSection}</div>}
       <FormGroup>
         <SelectField label="Kind" value={kind} onChange={(e) => setKind(e.target.value as RecordKind)}>
           {(Object.keys(RECORD_KIND_LABEL) as RecordKind[]).map((k) => (
@@ -152,7 +189,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
             </option>
           ))}
         </SelectField>
-        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={TITLE_EXAMPLE[kind] ?? 'Closing documents'} error={errors.title} />
+        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={TITLE_EXAMPLE[kind] ?? 'Closing documents'} error={errors.title} hint={photoReceipt && !title.trim() ? 'Leave this empty and Homebase names it for you.' : undefined} />
         {(belongings.length > 0 || systems.length > 0) && SHOWS.item.includes(kind) && (
           <SelectField label="What it’s for" optional value={forId} onChange={(e) => setForId(e.target.value)} hint="Linked records show on that system or item, and the Assistant can find them.">
             <option value="">Nothing in particular</option>
@@ -216,34 +253,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
         </Section>
       )}
 
-      <Section title="Files" foot={cloudState === 'signed-in' ? CLOUD_COPY.recordFilesFoot : 'Photos and PDFs are stored on this device and included in backups. Large photos are made smaller to keep backups quick.'}>
-        {(existing.length > 0 || files.length > 0) && (
-          <Group>
-            {existing.map((id, i) => (
-              <Row key={id} title={existingNames[id] ?? `File ${i + 1}`} value="Remove" label={`Remove ${existingNames[id] ?? `file ${i + 1}`}`} onClick={() => setExisting((e) => e.filter((x) => x !== id))} />
-            ))}
-            {files.map((f) => (
-              <Row
-                key={f.id}
-                title={f.name}
-                sub={formatBytes(f.size)}
-                value="Remove"
-                label={`Remove ${f.name}`}
-                onClick={async () => {
-                  await store.removeFile(f.id);
-                  setFiles((list) => list.filter((x) => x.id !== f.id));
-                }}
-              />
-            ))}
-          </Group>
-        )}
-        <div className="button-stack">
-          <button type="button" className="button is-secondary is-block" onClick={() => fileInput.current?.click()}>
-            Attach a photo or PDF
-          </button>
-        </div>
-        <input ref={fileInput} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { void attach(e.target.files); e.target.value = ''; }} />
-      </Section>
+      {kind !== 'receipt' && filesSection}
     </Sheet>
   );
 }

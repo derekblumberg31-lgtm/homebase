@@ -23,8 +23,8 @@ function undoTo(store: HomeStore, id: string) {
 }
 
 /** The draft for planning a seasonal job: yearly, first due in two weeks, with no invented last-done date. */
-export function planDraftFor(tip: Pick<SeasonalTip, 'taskName' | 'category'>, now: number): TaskDraft {
-  return { name: tip.taskName, kind: 'maintenance', category: tip.category, seasonal: true, intervalDays: 365, dueDate: toDateInput(addDays(new Date(now), 14)) };
+export function planDraftFor(tip: Pick<SeasonalTip, 'taskName' | 'category' | 'intervalDays'>, now: number): TaskDraft {
+  return { name: tip.taskName, kind: 'maintenance', category: tip.category, seasonal: true, intervalDays: tip.intervalDays ?? 365, dueDate: toDateInput(addDays(new Date(now), 14)) };
 }
 
 export async function planTip(store: HomeStore, tip: SeasonalTip, task: Task) {

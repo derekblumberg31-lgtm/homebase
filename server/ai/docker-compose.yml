@@ -1,0 +1,36 @@
+# The open-source model behind Homebase's AI answers. See docs/AI-SERVER.md.
+# Sized for a free 2-core Arm server with 8 GB of memory; also runs on ordinary x86 servers.
+services:
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    environment:
+      LLAMA_API_KEY: ${MODEL_KEY:?Set MODEL_KEY in .env}
+      LLAMA_CACHE: /models
+    # --load-mode none keeps the model in the server's own memory, so a quiet server isn't counted as idle.
+    command: >-
+      -hf ${MODEL:-ggml-org/SmolLM3-3B-GGUF:Q4_K_M}
+      --host 0.0.0.0 --port 8080
+      --ctx-size 2048 --parallel 1 --threads 2
+      --reasoning off --load-mode none --no-slots
+    volumes:
+      - models:/models
+    logging: &logs
+      options: { max-size: 5m, max-file: '2' }
+    # No published port: only the web server below can reach it.
+
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [model]
+    environment:
+      AI_HOST: ${AI_HOST:?Set AI_HOST in .env}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    logging: *logs
+
+volumes:
+  models:
+  certificates:

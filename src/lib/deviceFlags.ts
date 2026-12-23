@@ -10,6 +10,7 @@ export type DeviceFlagKey =
   | 'homebase:install-row-dismissed'
   | 'homebase:backup-row-dismissed'
   | 'homebase:alert-rows-dismissed'
+  | 'homebase:ai-answers'
   | 'homebase:device-id'
   | 'homebase:terms-accepted'
   | 'homebase:sync-state';

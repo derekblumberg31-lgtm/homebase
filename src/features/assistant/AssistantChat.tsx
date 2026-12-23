@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useData, useNow } from '../../data/DataProvider';
+import { AI_ANSWERS, aiTurnedOn, askModel } from '../../cloud/aiAnswers';
+import { useCloud } from '../../cloud/cloudContext';
 import { uid } from '../../data/ids';
 import { Send } from '../../ui/Icons';
 import { Row } from '../../ui/layout';
-import { SUGGESTED_QUESTIONS } from './guides';
+import { LOOKUP_QUESTIONS, SUGGESTED_QUESTIONS } from './guides';
 import { LocalGuideProvider, type Answer, type AssistantProvider } from './provider';
 import { IssueAnswer, type IssueState } from './IssueAnswer';
 
@@ -39,16 +41,18 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
   const [messages, setMessages] = useState<Message[]>(conversation);
   const [draft, setDraft] = useState('');
   const [thinking, setThinking] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
+  const cloud = useCloud();
+  const lastQuestion = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const count = messages.length;
   useEffect(() => {
     conversation = messages;
   }, [messages]);
-  // Scroll to the start of a new answer (not on every chip tap inside it).
+  // Put the question at the top so its answer reads from the first step (not on every chip tap inside it).
   useEffect(() => {
-    if (count) end.current?.scrollIntoView({ block: 'end' });
+    if (count) lastQuestion.current?.scrollIntoView({ block: 'start' });
   }, [count]);
   const asked = useRef(false);
   useEffect(() => {
@@ -66,13 +70,27 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
     setMessages((m) => [...m, { id: uid(), role: 'user', text }]);
     setThinking(true);
     try {
-      const answer = await provider.answer(text, data, now);
+      let answer = await provider.answer(text, data, now);
+      if (answer.unmatched && AI_ANSWERS) {
+        if (aiTurnedOn() && cloud?.phase === 'signed-in') {
+          setAsking(true);
+          answer = await askModel(text).then(
+            (reply) => ({ text: reply, source: 'Written by an AI model · can be wrong, not a diagnosis' }),
+            (cause: unknown) => ({ ...answer, text: `${cause instanceof Error ? cause.message : 'The AI model didn’t reply.'} ${answer.text}` }),
+          );
+        } else {
+          answer = { ...answer, actions: [{ label: 'Turn on AI answers', href: '/settings#ai' }] };
+        }
+      }
       setMessages((m) => [...m, { id: uid(), role: 'assistant', answer, issue: answer.issue ? { picks: {}, done: {} } : undefined }]);
     } catch {
       setMessages((m) => [...m, { id: uid(), role: 'assistant', answer: { text: 'Something went wrong answering that. Try asking another way.', source: provider.name } }]);
     } finally {
       setThinking(false);
-      input.current?.focus();
+      setAsking(false);
+      // On a touch screen, focus would open the keyboard over the answer.
+      if (window.matchMedia?.('(pointer: fine)').matches) input.current?.focus({ preventScroll: true });
+      else input.current?.blur();
     }
   }
 
@@ -85,6 +103,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
     onNavigate?.();
     navigate(href);
   };
+  const lastQuestionId = messages.filter((m) => m.role === 'user').at(-1)?.id;
   const suggestions = SUGGESTED_QUESTIONS.slice(0, 4);
 
   return (
@@ -107,12 +126,21 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
                 <Row key={q} title={q} chevron onClick={() => void ask(q)} />
               ))}
             </div>
+            {!compact && (
+              <div className="chips lookup-chips" role="group" aria-label="More to ask">
+                {LOOKUP_QUESTIONS.map((q) => (
+                  <button key={q} type="button" className="chip" onClick={() => void ask(q)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {messages.map((message) =>
           message.role === 'user' ? (
-            <div key={message.id} className="bubble is-user">
+            <div key={message.id} ref={message.id === lastQuestionId ? lastQuestion : undefined} className="bubble is-user">
               {message.text}
             </div>
           ) : message.answer?.issue && message.issue ? (
@@ -166,10 +194,9 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
         )}
         {thinking && (
           <div className="bubble is-assistant" role="status">
-            <span className="muted">Looking that up…</span>
+            <span className="muted">{asking ? 'Asking the AI model. This can take up to a minute.' : 'Looking that up…'}</span>
           </div>
         )}
-        <div ref={end} />
       </div>
 
       <form className="composer" onSubmit={submit}>
@@ -190,7 +217,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
           <Send size={19} />
         </button>
       </form>
-      <p className="local-note">General guidance that runs on this device, not a diagnosis. For gas, electrical or structural problems, call a licensed professional. In an emergency, call 911. <Link to="/legal/terms">Terms of use</Link></p>
+      <p className="local-note">{AI_ANSWERS ? 'General guidance, not a diagnosis.' : 'General guidance that runs on this device, not a diagnosis.'} For gas, electrical or structural problems, call a licensed professional. In an emergency, call 911. <Link to="/legal/terms">Terms of use</Link></p>
     </div>
   );
 }

@@ -62,4 +62,11 @@ describe('the licence list', () => {
     expect(names(false)).not.toMatch(/Supabase/);
     expect(names(true)).toMatch(/Supabase/);
   });
+
+  it('says questions can be sent only in a build that offers AI answers', () => {
+    expect(text(privacyDoc(true, null))).toMatch(/questions are not sent anywhere/);
+    const ai = text(privacyDoc(true, null, true));
+    expect(ai).toMatch(/off unless you sign in and turn them on/);
+    expect(ai).not.toMatch(/not sent anywhere/);
+  });
 });

@@ -5,6 +5,7 @@ import { RECORD_KIND_LABEL } from '../records/labels';
 import { recommendationsFor } from '../home/insights';
 import { annualCost, compareUrgency, countdownText, withInfo } from '../tasks/taskMath';
 import { GUIDES, type Guide, type GuideAction } from './guides';
+import { commonReply, homeReply } from './phrases';
 import { findSubject, issueContextFor, type IssueContext } from './issueContext';
 import { plural } from '../../lib/plural';
 
@@ -17,6 +18,8 @@ export interface Answer {
   /** Where the answer came from, shown under it. */
   source: string;
   /** A homeowner problem: the guide, plus what this home already knows about it. */
+  /** Nothing built in matched, so an AI model may be asked if the person turned that on. */
+  unmatched?: boolean;
   issue?: { guide: Guide; question: string; context: IssueContext };
 }
 
@@ -217,8 +220,12 @@ export const LocalGuideProvider: AssistantProvider = {
     const q = question.toLowerCase();
     const urgent = GUIDES.find((guide) => guide.urgentWhen?.test(q));
     if (urgent) return guideAnswer(urgent, question, data, now);
+    const common = commonReply(question, data);
+    if (common) return common;
     const fromData = answerFromData(question, data, now);
     if (fromData) return fromData;
+    const home = homeReply(question);
+    if (home) return home;
     const { system, item } = findSubject(question, data);
     const ranked = GUIDES.map((g) => ({ g, score: scoreGuide(g, question) + (system && g.systemKinds?.includes(system.kind) ? 3 : 0) }))
       .filter((r) => r.score > 0)
@@ -229,6 +236,7 @@ export const LocalGuideProvider: AssistantProvider = {
       return {
         text: 'I don’t have a guide for that yet. If anyone could be in danger, leave the home and call 911. I can help with gas smells, fire and smoke, leaks, no heat or hot water, power outages, alarms, broken appliances, frozen pipes, clogs, air conditioning, keys and lockouts, and planning projects. I can also look things up in your home: what to maintain this month, a warranty or manual, when a job was last done, or how old a system is.',
         source: 'Homebase guides',
+        unmatched: true,
       };
     }
     return guideAnswer(best, question, data, now);

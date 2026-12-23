@@ -486,6 +486,9 @@ export const GUIDES: Guide[] = [
   },
 ];
 
+/** Shown under the problems on the Assistant page: things to look up rather than fix. */
+export const LOOKUP_QUESTIONS = ['What’s due this week?', 'How often should I change my HVAC filter?', 'Where is my water shutoff?', 'My toilet keeps running', 'What can you do?'];
+
 export const SUGGESTED_QUESTIONS = [
   'There’s water leaking under the sink',
   'The heat isn’t working',

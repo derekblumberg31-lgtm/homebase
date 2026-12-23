@@ -355,6 +355,30 @@ img {
   transform: scale(0.92);
 }
 
+/* Sliding along the bar: only the tab under the finger is lit, and letting go opens it. */
+.tab-bar .tab-item {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.tab-bar.is-sliding .tab-item {
+  background: transparent;
+}
+
+.tab-bar.is-sliding .tab-item.is-target {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.tab-bar.is-sliding .tab-icon {
+  transform: none;
+}
+
+.tab-bar.is-sliding .is-target .tab-icon {
+  transform: translateY(-3px) scale(1.12);
+}
+
 .button,
 .round-button,
 .chip,
@@ -1422,6 +1446,10 @@ select.input {
   margin-top: var(--space-2);
 }
 
+.lookup-chips {
+  margin-top: var(--space-5);
+}
+
 .chips.is-choice {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1845,6 +1873,11 @@ select.input {
   :root:has(.add-fab) .toast-stack {
     bottom: calc(152px + env(safe-area-inset-bottom));
   }
+}
+
+/* An open menu covers the message, never the other way round. */
+:root:has(.menu) .toast-stack {
+  z-index: 38;
 }
 
 /* While a sheet is open the stack moves to the top edge, so a message never covers the sheet's fields. */
@@ -2304,6 +2337,7 @@ select.input {
 }
 
 .bubble.is-user {
+  scroll-margin-top: calc(16px + env(safe-area-inset-top));
   align-self: flex-end;
   background: var(--fill);
   color: var(--text);
@@ -2394,7 +2428,8 @@ select.input {
 .composer .round-button {
   position: absolute;
   right: 6px;
-  bottom: 18px;
+  /* From the top: the space under the field changes with screen width. */
+  top: 18px;
   width: 44px;
   height: 44px;
   background: var(--button-bg);
@@ -4055,6 +4090,7 @@ a.feed-row:focus-visible {
 
 .assistant.is-compact .composer .round-button {
   right: 20px;
+  top: auto;
   bottom: 12px;
 }
 
@@ -4213,6 +4249,15 @@ a.feed-row:focus-visible {
 
 .form-gap {
   margin-top: 8px;
+}
+
+/* The photo opens the receipt form, with the fields a clear step below. */
+.receipt-first {
+  margin-bottom: var(--space-6);
+}
+
+.receipt-first > .section {
+  margin-top: 0;
 }
 
 .notice.is-plain {

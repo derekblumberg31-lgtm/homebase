@@ -7,7 +7,7 @@ import { nextRadioIndex } from '../../ui/radioKeys';
 import { EmptyState } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
 import { LAST_DONE_OPTIONS, type LastDoneChoice } from '../tasks/lastDone';
-import { chooseStarter, starterJobsFor, starterSubLine, toggleStarter, type StarterJob, type StarterPicks } from './firstJobs';
+import { chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter, type StarterJob, type StarterPicks } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
 
 interface StarterListProps {
@@ -47,6 +47,7 @@ function Choices({ jobKey, value, labelId, onChoose }: { jobKey: string; value: 
 export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd, onDismiss }: StarterListProps) {
   const uidBase = useId();
   const count = Object.keys(picks).length;
+  const due = starterDueDates(jobs, picks, now);
   return (
     <section className="starter" aria-labelledby={`${uidBase}-h`}>
       <h2 id={`${uidBase}-h`}>Start with a few common jobs</h2>
@@ -69,7 +70,7 @@ export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd,
                     {job.name}
                   </span>
                   <span className="row-sub is-wrap" id={subId}>
-                    {starterSubLine(job, choice, now)}
+                    {starterSubLine(job, choice, now, due[job.key])}
                   </span>
                 </span>
               </button>

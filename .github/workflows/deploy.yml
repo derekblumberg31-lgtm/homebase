@@ -36,6 +36,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           # Which sign-in methods to offer (email, google). Leave unset for both.
           VITE_SIGNIN_METHODS: ${{ vars.VITE_SIGNIN_METHODS }}
+          # AI answers from your own model server. Leave unset until docs/AI-SERVER.md is done.
+          VITE_AI_ANSWERS: ${{ vars.VITE_AI_ANSWERS }}
           # The privacy page needs these three (and the two values above); the terms page also needs the
           # governing law. A page whose values are missing is simply not published (see docs/CLOUD-SETUP.md).
           VITE_PRIVACY_CONTACT: ${{ vars.VITE_PRIVACY_CONTACT }}

@@ -1,3 +1,4 @@
+import { AI_ANSWERS } from '../../cloud/aiAnswers';
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -7,7 +8,8 @@ import { useDialogFocus } from '../../ui/overlays';
 // Kept apart from legal.ts, so the long texts load only when someone opens them.
 
 /** Changing this asks everyone to agree again the next time they open Homebase. */
-export const LEGAL_VERSION = '2026-11-16';
+// AI answers change what can leave the device, so switching them on asks everyone again.
+export const LEGAL_VERSION = AI_ANSWERS ? '2026-11-16-ai' : '2026-11-16';
 
 /** True once this device has agreed to the current terms and privacy policy. */
 export function hasAgreed(): boolean {

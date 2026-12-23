@@ -29,6 +29,8 @@ export interface Recommendation {
   taskName: string;
   category: TaskCategory;
   intervalHint?: string;
+  /** How often the job repeats; yearly when left out. */
+  intervalDays?: number;
 }
 
 export interface SeasonalTip extends Recommendation {
@@ -267,7 +269,7 @@ const SEASONAL: Record<Season, Omit<Recommendation, 'id'>[]> = {
   spring: [
     { title: 'Service the air conditioning', why: 'Before the first hot week, when technicians get busy.', taskName: 'Service the air conditioning', category: 'air' },
     { title: 'Clean the gutters', why: 'Spring rain finds every clog.', taskName: 'Clean the gutters', category: 'outdoor' },
-    { title: 'Test smoke and CO alarms', why: 'A good habit at each time change.', taskName: 'Test smoke and CO alarms', category: 'safety' },
+    { title: 'Test smoke and CO alarms', why: 'A good habit at each time change.', taskName: 'Test smoke and CO alarms', category: 'safety', intervalDays: 180 },
   ],
   summer: [
     { title: 'Check outdoor faucets and hoses', why: 'Small leaks waste a lot of water in summer.', taskName: 'Check outdoor faucets and hoses', category: 'water' },
@@ -280,9 +282,9 @@ const SEASONAL: Record<Season, Omit<Recommendation, 'id'>[]> = {
     { title: 'Seal drafts around doors and windows', why: 'Cuts heating bills all winter.', taskName: 'Seal drafts around doors and windows', category: 'maintenance' },
   ],
   winter: [
-    { title: 'Know where the water shut-off is', why: 'Minutes matter if a pipe bursts.', taskName: 'Find and label the main water shut-off', category: 'water' },
+    { title: 'Test the main water shut-off', why: 'Valves can seize when they sit, and minutes matter if a pipe bursts.', taskName: 'Test the main water shut-off', category: 'water' },
     { title: 'Test the sump pump', why: 'Snowmelt is when it’s needed most.', taskName: 'Test the sump pump', category: 'water' },
-    { title: 'Swap the HVAC filter', why: 'The heating runs hardest now.', taskName: 'Swap the HVAC filter', category: 'air' },
+    { title: 'Swap the HVAC filter', why: 'The heating runs hardest now.', taskName: 'Swap the HVAC filter', category: 'air', intervalDays: 90 },
   ],
 };
 

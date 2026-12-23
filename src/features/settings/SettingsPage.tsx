@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PRODUCT } from '../../app/areas';
+import { AI_ANSWERS, AI_LINE } from '../../cloud/aiAnswers';
+import { AiAnswersSection } from '../../cloud/AiAnswersSection';
 import { AccountSection, LastSyncedRow } from '../../cloud/AccountSection';
 import { useCloud, useCloudState } from '../../cloud/cloudContext';
 import { CLOUD_COPY, pick } from '../../cloud/copy';
@@ -184,6 +186,8 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      <AiAnswersSection />
+
       <Section title="Your data and privacy" id="data">
         <div className="group">
           <dl className="privacy-list">
@@ -200,6 +204,7 @@ export function SettingsPage() {
                   CLOUD_COPY.leaves['signed-out'],
                   CLOUD_COPY.leaves['signed-in'],
                 )}
+                {AI_ANSWERS && ` ${AI_LINE}`}
               </dd>
             </div>
             <div>

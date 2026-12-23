@@ -39,6 +39,8 @@ export interface LegalEnv {
   operator?: unknown;
   jurisdiction?: unknown;
   effectiveDate?: unknown;
+  /** 'on' when the build offers AI answers. */
+  aiAnswers?: unknown;
 }
 
 export interface LegalTemplates {
@@ -74,7 +76,11 @@ export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): Lega
     EFFECTIVE_DATE: escapeHtml(longDate(env.effectiveDate.trim())),
   };
   const terms = validLegalText(env.jurisdiction) ? fill(templates.terms, { ...common, JURISDICTION: escapeHtml(env.jurisdiction.trim()), PRIVACY_LINK: '<a href="privacy.html">privacy policy</a>' }) : null;
-  const privacy = fill(templates.privacy, { ...common, TERMS_NOTE: terms ? '<p>The <a href="terms.html">terms of use</a> explain the rules for using Homebase.</p>' : '' });
+  const assistant =
+    env.aiAnswers === 'on'
+      ? 'The Assistant’s guides run on your device. If you sign in and turn on AI answers, a question the guides can’t answer is sent through Supabase to an open-source AI model on a server we run. Only the question you typed is sent. We keep a daily count of your questions, not the questions or replies.'
+      : 'The Assistant runs on your device. Your questions and your home’s details are not sent anywhere to answer them.';
+  const privacy = fill(templates.privacy, { ...common, ASSISTANT: assistant, TERMS_NOTE: terms ? '<p>The <a href="terms.html">terms of use</a> explain the rules for using Homebase.</p>' : '' });
   // The terms page points at the privacy page, so it can't stand without it.
   return privacy ? { privacy, terms } : { privacy: null, terms: null };
 }

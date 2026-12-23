@@ -8,7 +8,7 @@ import { taskCategory, taskMetaParts } from '../tasks/meta';
 import { getTaskInfo } from '../tasks/taskMath';
 import { alertsFor, comingUpSub, arrangeAttention, attentionFor, endingSoon, homeStatusFor, homeTitle, systemAgeDetail, seasonalTipsFor, snapshotFor, timelineFor } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
-import { buildStarterTask, chooseStarter, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
+import { buildStarterTask, chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
 import { completeTask } from '../tasks/actions';
 
@@ -415,7 +415,7 @@ describe('starter jobs', () => {
   });
 
   it('skips a basic that a tip already covers', () => {
-    expect(names(new Date('2027-01-15T10:00:00').getTime())).toEqual(['Find and label the main water shut-off', 'Test the sump pump', 'Swap the HVAC filter', 'Smoke alarm batteries', 'Flush the water heater']);
+    expect(names(new Date('2027-01-15T10:00:00').getTime())).toEqual(['Test the main water shut-off', 'Test the sump pump', 'Swap the HVAC filter', 'Smoke alarm batteries', 'Flush the water heater']);
     expect(names(new Date('2027-04-10T10:00:00').getTime())).toEqual(['Service the air conditioning', 'Clean the gutters', 'Test smoke and CO alarms', 'Change the HVAC filter', 'Flush the water heater']);
   });
 
@@ -431,6 +431,18 @@ describe('starter jobs', () => {
     expect(built).toMatchObject({ kind: 'maintenance', recurring: true, status: 'open', intervalDays: 365, seasonal: true, location: '', lastDoneAt: '2026-10-27', dueDate: '2026-11-03' });
     expect(built.cost).toBeUndefined();
     expect(buildStarterTask(hvac, 'this-month', NOW)).toMatchObject({ typeId: 'custom', dueDate: '2027-01-10' });
+  });
+
+  it('spreads jobs that would all fall due next week, safety first', () => {
+    const [a, b, , hvac] = starterJobsFor(home(), NOW);
+    const alarm = { ...b, key: 'alarm', category: 'safety' as const };
+    const due = starterDueDates([a, alarm, hvac], { [a.key]: 'not-sure', alarm: 'over-a-year', [hvac.key]: 'this-month' }, NOW);
+    expect(due).toEqual({ alarm: '2026-11-03', [a.key]: '2026-11-10', [hvac.key]: '2027-01-10' });
+  });
+
+  it('repeats a filter swap every three months, not yearly', () => {
+    const winter = new Date('2026-12-22T12:00:00').getTime();
+    expect(starterJobsFor(home(), winter).find((j) => j.name === 'Swap the HVAC filter')?.intervalDays).toBe(90);
   });
 
   it('ticks, unticks and answers rows as pure steps', () => {

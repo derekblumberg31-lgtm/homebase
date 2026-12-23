@@ -1,0 +1,16 @@
+# HTTPS with an automatic certificate. Only the one address Homebase uses is passed through;
+# the model server checks the key.
+{$AI_HOST} {
+	handle /v1/chat/completions {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy model:8080
+	}
+	handle /health {
+		reverse_proxy model:8080
+	}
+	handle {
+		respond 404
+	}
+}

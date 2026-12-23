@@ -1,7 +1,7 @@
 import type { HomeStore } from '../../data/store';
 import { clearFlag, writeFlag } from '../../lib/deviceFlags';
 import { newEntryId } from '../records/serviceLog';
-import { buildStarterTask, type StarterJob } from './firstJobs';
+import { buildStarterTask, starterDueDates, type StarterJob } from './firstJobs';
 import type { LastDoneChoice } from '../tasks/lastDone';
 
 export interface StarterPick {
@@ -14,7 +14,8 @@ export interface StarterPick {
  * (tip state, activity entries) is swallowed, because reporting "not saved" would invite a duplicate.
  */
 export async function addStarterJobs(store: HomeStore, picks: StarterPick[], now = Date.now()) {
-  const tasks = picks.map(({ job, choice }) => buildStarterTask(job, choice, now));
+  const due = starterDueDates(picks.map((p) => p.job), Object.fromEntries(picks.map((p) => [p.job.key, p.choice])), now);
+  const tasks = picks.map(({ job, choice }) => buildStarterTask(job, choice, now, due[job.key]));
   const before = store.getSnapshot();
   const previousTipStates = before.settings.tipStates;
   const activityBefore = new Set(before.activity.map((a) => a.id));

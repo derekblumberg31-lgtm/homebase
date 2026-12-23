@@ -10,9 +10,9 @@ import { AssistantLauncher } from './AssistantLauncher';
 import { BrandLink } from './BrandLink';
 import { PageLoading } from './PageLoading';
 import { QuickAdd } from './QuickAdd';
-import { tabTapAction } from './scrollMemory';
+import { TabBar } from './TabBar';
 
-interface Badge {
+export interface Badge {
   count: number;
   tone: 'overdue' | 'soon';
   label: string;
@@ -94,36 +94,7 @@ export function AppShell() {
         </div>
       )}
 
-      <nav className="tab-bar" aria-label="Main">
-        {AREAS.filter((area) => area.inTabBar).map(({ id, label, path, icon: Icon }) => {
-          const badge = badges[id];
-          return (
-            <NavLink
-              key={id}
-              to={path}
-              className={({ isActive }) => `tab-item ${isActive ? 'is-active' : ''}`}
-              aria-label={badge ? `${label}, ${badge.label}` : undefined}
-              onClick={(event) => {
-                // The tab you are on: scroll its screen to the top. From deeper in it, the link goes to the tab's root.
-                if (tabTapAction(pathname, path) !== 'scroll-top') return;
-                event.preventDefault();
-                const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-                window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-              }}
-            >
-              <span className="tab-icon">
-                <Icon size={22} />
-                {badge && (
-                  <span className={`tab-badge is-${badge.tone}`} aria-hidden="true">
-                    {badge.count > 9 ? '9+' : badge.count}
-                  </span>
-                )}
-              </span>
-              <span>{label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
+      <TabBar badges={badges} />
     </div>
   );
 }

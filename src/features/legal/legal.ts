@@ -32,13 +32,13 @@ const contactLine = (contact: string | null, what: string) =>
   contact ? `${what}: ${contact}` : 'No contact address has been published yet. Until one is, use the controls in Settings to export or delete your information.';
 
 /** `cloud` is true in a build that offers sign-in and sync; the policy only describes what the build can do. */
-export function privacyDoc(cloud: boolean, contact: string | null): LegalDoc {
+export function privacyDoc(cloud: boolean, contact: string | null, ai = false): LegalDoc {
   const sections: LegalSection[] = [
     {
       title: 'The short version',
       body: [
         cloud
-          ? 'Homebase keeps your home on your device. Nothing leaves it unless you save a file yourself or choose to sign in and sync.'
+          ? `Homebase keeps your home on your device. Nothing leaves it unless you save a file yourself, ${ai ? 'choose to sign in and sync, or turn on AI answers' : 'or choose to sign in and sync'}.`
           : 'Homebase keeps your home on your device. Nothing leaves it unless you save a file yourself. There is no account and no sync.',
         'Homebase has no ads, no analytics and no tracking, and it does not sell or rent your information to anyone.',
       ],
@@ -63,7 +63,9 @@ export function privacyDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'The Assistant and reminders',
       body: [
-        'The Assistant runs on your device. Your questions are not sent anywhere and no outside AI service is used.',
+        ai
+          ? 'The Assistant’s guides run on your device. AI answers are off unless you sign in and turn them on in Settings. When they are on, a question the guides can’t answer is sent through our sign-in provider, Supabase, to an open-source AI model on a server we run. Only the question you typed is sent, not your home’s details. We keep a daily count of your questions to limit use, but not the questions or the replies. Don’t type anything private.'
+          : 'The Assistant runs on your device. Your questions are not sent anywhere and no outside AI service is used.',
         'Reminders are made on your device while Homebase is open. There is no push service, so nothing about your tasks is sent to a server to notify you.',
       ],
     },
