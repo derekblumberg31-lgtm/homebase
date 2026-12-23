@@ -7,7 +7,7 @@ import * as auth from './auth';
 import { CloudContext, sameUser, type CloudApi, type CloudUser, type FeedState } from './cloudContext';
 import { cloudConfig } from './config';
 import { buildFeedIcs, feedUrl, sameFeed } from './feed';
-import { getClient, hadStartupCode, hasStoredSession, signInReturnOutcome } from './client';
+import { getClient, hadStartupCode, hasStoredSession, signInReturnOutcome, storedSessionUser } from './client';
 import { ConflictSheet, DecisionSheet } from './ConflictSheet';
 import { fromDevice, syncCoversBackup } from './copy';
 import { getDeviceId, deviceSyncState } from './deviceState';
@@ -62,12 +62,20 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   const watch = useCallback(async () => {
     if (watching.current) return;
     watching.current = true;
-    unwatch.current = await auth.onAuthChange(applyUser);
+    try {
+      unwatch.current = await auth.onAuthChange(applyUser);
+    } catch (error) {
+      watching.current = false;
+      throw error;
+    }
   }, [applyUser]);
 
   useEffect(() => {
     if (!hasStoredSession()) return;
     let live = true;
+    // Offline the library can take half a minute to answer, so the person it last knew is shown meanwhile.
+    const known = hadStartupCode() ? null : storedSessionUser();
+    if (known) applyUser(known);
     (async () => {
       try {
         const current = await auth.currentUser();
@@ -77,7 +85,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
         setReturned(signInReturnOutcome());
         await watch();
       } catch {
-        if (live) {
+        if (live && !known) {
           setPhase('signed-out');
           setReturned(signInReturnOutcome() ?? (hadStartupCode() ? 'failed' : null));
         }
@@ -188,12 +196,12 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       openConflict: () => setSheet(sync.status === 'needs-confirm' ? 'confirm' : sync.status === 'cloud-reset' ? 'reset' : 'conflict'),
       sendCode: async (email) => {
         await auth.sendCode(email);
-        void watch();
+        void watch().catch(() => undefined);
       },
       verifyCode: async (email, code) => {
         await auth.verifyCode(email, code);
         applyUser(await auth.currentUser());
-        void watch();
+        void watch().catch(() => undefined);
       },
       signInWithGoogle: async () => {
         await auth.signInWithGoogle();

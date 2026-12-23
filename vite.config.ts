@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { legalPageFlags, renderLegalPages } from './src/cloud/legalPages';
+import { renderLegalPages } from './src/cloud/legalPages';
 
 // GitHub Pages serves the app from /homebase/; Netlify and local dev serve it from the root.
 const base = process.env.BASE_PATH ?? '/';
@@ -13,8 +13,8 @@ const env = loadEnv(process.env.NODE_ENV === 'test' ? 'test' : 'production', pro
 
 /**
  * The privacy policy and terms of use, made from supabase/*.template.html. /privacy.html and /terms.html are
- * published only when the build has the values each needs (see src/cloud/legalPages.ts), and the app shows a
- * link only to a page that is published. The effective date is VITE_LEGAL_EFFECTIVE_DATE; it is never the
+ * published only when the build has the values each needs (see src/cloud/legalPages.ts). They are for places that
+ * need a plain address, such as Google's consent screen; the app itself links to /legal/*. The effective date is VITE_LEGAL_EFFECTIVE_DATE; it is never the
  * build date, because a date that changes on every deploy would claim the text changed each time.
  */
 function legalPages(): Plugin {
@@ -32,16 +32,9 @@ function legalPages(): Plugin {
       effectiveDate: env.VITE_LEGAL_EFFECTIVE_DATE,
     },
   );
-  const flags = legalPageFlags(pages);
   return {
     name: 'homebase-legal-pages',
     apply: 'build',
-    config: () => ({
-      define: {
-        'import.meta.env.VITE_HAS_PRIVACY_PAGE': JSON.stringify(flags.privacy ? '1' : ''),
-        'import.meta.env.VITE_HAS_TERMS_PAGE': JSON.stringify(flags.terms ? '1' : ''),
-      },
-    }),
     generateBundle() {
       if (pages.privacy) this.emitFile({ type: 'asset', fileName: 'privacy.html', source: pages.privacy });
       if (pages.terms) this.emitFile({ type: 'asset', fileName: 'terms.html', source: pages.terms });
@@ -118,8 +111,8 @@ export default defineConfig({
         orientation: 'any',
         lang: 'en',
         categories: ['lifestyle', 'utilities', 'productivity'],
-        background_color: '#f3f4ef',
-        theme_color: '#f3f4ef',
+        background_color: '#fafafa',
+        theme_color: '#fafafa',
         icons: [
           { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -129,7 +122,7 @@ export default defineConfig({
       workbox: {
         // The app shell is precached. The key engine (~20 MB of OpenCV and Tesseract) is cached
         // the first time someone opens Identify a Key, so the first visit stays light.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json,woff2}'],
         globIgnores: ['engine/**'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,

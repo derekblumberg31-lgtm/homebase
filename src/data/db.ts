@@ -17,6 +17,13 @@ const MIGRATIONS: Record<number, Migration> = {
   },
 };
 
+/** A write IndexedDB refused (usually a full device). Its own type, so the app can report one no screen handled. */
+export class NotSavedError extends Error {
+  constructor(cause?: unknown) {
+    super('The change was not saved.', { cause });
+  }
+}
+
 let opening: Promise<IDBDatabase> | null = null;
 
 export function openDatabase(name = DB_NAME): Promise<IDBDatabase> {
@@ -41,9 +48,10 @@ function run<T>(db: IDBDatabase, store: StoreName, mode: IDBTransactionMode, fn:
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction(store, mode);
     let result: T;
+    const failure = () => (mode === 'readwrite' ? new NotSavedError(tx.error) : tx.error);
     tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('The change was not saved.'));
+    tx.onerror = () => reject(failure());
+    tx.onabort = () => reject(failure());
     try {
       const request = fn(tx.objectStore(store));
       if (request) request.onsuccess = () => (result = request.result as T);
@@ -82,8 +90,8 @@ export async function createDatabase(name = DB_NAME): Promise<Database> {
       new Promise<void>((resolve, reject) => {
         const tx = db.transaction([...STORES], 'readwrite');
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error ?? new Error('The change was not saved.'));
+        tx.onerror = () => reject(new NotSavedError(tx.error));
+        tx.onabort = () => reject(new NotSavedError(tx.error));
         try {
           for (const name of STORES) {
             const store = tx.objectStore(name);

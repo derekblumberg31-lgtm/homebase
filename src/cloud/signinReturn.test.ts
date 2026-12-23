@@ -131,3 +131,24 @@ describe('coming back from Google with ?code=', () => {
     expect(client.signInReturnOutcome()).toBeNull();
   });
 });
+
+describe('opening with a saved session that has expired', () => {
+  const client = (error: { name: string } | null) => async () => ({ auth: { getSession: async () => ({ data: { session: null }, error }) } }) as never;
+  const stored = () => ({ id: 'user-1', email: 'someone@example.com' });
+
+  it('keeps the person signed in when the server could not be reached, and not when it refused', async () => {
+    boot('', { 'sb-abc-auth-token': JSON.stringify(SESSION) });
+    const auth = await import('./auth');
+    expect(await auth.currentUserWith(client({ name: 'AuthRetryableFetchError' }), stored)).toEqual(stored());
+    expect(await auth.currentUserWith(client({ name: 'AuthApiError' }), stored)).toBeNull();
+    expect(await auth.currentUserWith(client(null), stored)).toBeNull();
+  });
+
+  it('reads who that is from storage, and nobody from a damaged value', async () => {
+    boot('', { 'sb-abc-auth-token': JSON.stringify(SESSION) });
+    const { storedSessionUser } = await import('./client');
+    expect(storedSessionUser()).toEqual(stored());
+    storage.setItem('sb-abc-auth-token', '{broken');
+    expect(storedSessionUser()).toBeNull();
+  });
+});

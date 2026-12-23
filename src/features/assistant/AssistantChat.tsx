@@ -190,7 +190,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
           <Send size={19} />
         </button>
       </form>
-      <p className="local-note">General guidance that runs on this device, not a diagnosis. For gas, electrical or structural problems, call a licensed professional. In an emergency, call 911.</p>
+      <p className="local-note">General guidance that runs on this device, not a diagnosis. For gas, electrical or structural problems, call a licensed professional. In an emergency, call 911. <Link to="/legal/terms">Terms of use</Link></p>
     </div>
   );
 }

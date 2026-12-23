@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { legalContact, licenceList, privacyDoc, termsDoc, type LegalDoc } from './legal';
+
+const text = (doc: LegalDoc) => doc.sections.flatMap((s) => [s.title, ...s.body.flat()]).join('\n');
+
+describe('the privacy policy', () => {
+  it('describes no account, sync or provider in a build without sign-in', () => {
+    const policy = text(privacyDoc(false, null));
+    expect(policy).toMatch(/no account and no sync/);
+    expect(policy).not.toMatch(/Supabase|Google|sign in|calendar link/i);
+  });
+
+  it('says what is stored, where and who can read it when sign-in exists', () => {
+    const policy = text(privacyDoc(true, 'help@example.org'));
+    expect(policy).toMatch(/Supabase/);
+    expect(policy).toMatch(/not end-to-end encrypted/);
+    expect(policy).toMatch(/IP address/);
+    expect(policy).toMatch(/Delete my account and cloud copy/);
+    expect(policy).toMatch(/help@example\.org/);
+  });
+
+  it('never shows a blank or placeholder contact', () => {
+    expect(legalContact('')).toBeNull();
+    expect(legalContact('[Owner: add the contact address]')).toBeNull();
+    expect(legalContact(' help@homebase.app ')).toBe('help@homebase.app');
+    expect(text(privacyDoc(false, null))).toMatch(/No contact address has been published yet/);
+  });
+
+  it('promises no ads, analytics or selling, and covers children', () => {
+    const policy = text(privacyDoc(false, null));
+    expect(policy).toMatch(/no ads, no analytics and no tracking/);
+    expect(policy).toMatch(/does not sell or rent/);
+    expect(policy).toMatch(/under 13/);
+  });
+});
+
+describe('the terms of use', () => {
+  const terms = text(termsDoc(true, null));
+
+  it('carry the protections the app relies on', () => {
+    expect(terms).toMatch(/not a diagnosis, an inspection or the advice of a licensed professional/);
+    expect(terms).toMatch(/call 911/);
+    expect(terms).toMatch(/“as is”/);
+    expect(terms).toMatch(/total liability/);
+    expect(terms).toMatch(/Only identify or copy keys you own or have permission to copy/);
+    expect(terms).toMatch(/at least 18/);
+    expect(terms).toMatch(/save a backup file regularly/);
+  });
+
+  it('mention accounts only when sign-in exists', () => {
+    expect(terms).toMatch(/Accounts/);
+    expect(text(termsDoc(false, null))).not.toMatch(/Accounts|Supabase|Google/);
+  });
+});
+
+describe('the licence list', () => {
+  it('names the bundled readers and typefaces, and the sync client only when it ships', () => {
+    const names = (cloud: boolean) => licenceList(cloud).map((item) => item.name).join('\n');
+    expect(names(false)).toMatch(/OpenCV/);
+    expect(names(false)).toMatch(/Tesseract/);
+    expect(names(false)).toMatch(/IBM Plex/);
+    expect(names(false)).not.toMatch(/Supabase/);
+    expect(names(true)).toMatch(/Supabase/);
+  });
+});

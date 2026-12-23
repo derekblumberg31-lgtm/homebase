@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDatabase } from '../../data/db';
 import { emptyData, HomeStore, type HomeData } from '../../data/store';
 import type { HomeRecord, Task } from '../../data/types';
@@ -177,6 +177,9 @@ describe('seasonal recommendations, when a later write fails', () => {
 
 describe('seasonal recommendations', () => {
   it('keeps what the homeowner chose after a reload', async () => {
+    // The tips belong to NOW's season, so the clock the actions read has to be in it too.
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
     const store = await freshStore();
     const [first, second, third] = seasonalTipsFor(store.getSnapshot(), NOW).tips;
     expect(first.title).toBe('Service the furnace');

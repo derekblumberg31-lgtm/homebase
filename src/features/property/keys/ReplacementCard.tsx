@@ -40,6 +40,7 @@ export function ReplacementCard({
       )}
       {notes && <p className="replacement-note">{notes}</p>}
       {verify && <p className="replacement-note">Confirm the blank with the shop before ordering.</p>}
+      <p className="replacement-note">This is an estimate from a photo and can be wrong. Take the original key to the shop, and only copy keys you own or are allowed to copy.</p>
       {children}
     </div>
   );

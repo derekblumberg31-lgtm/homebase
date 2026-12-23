@@ -103,7 +103,7 @@ export function SettingsPage() {
   }
 
   async function share() {
-    const url = new URL('/', location.href).href;
+    const url = new URL(import.meta.env.BASE_URL, location.href).href;
     try {
       if (navigator.share) await navigator.share({ title: PRODUCT.name, url });
       else {
@@ -117,6 +117,8 @@ export function SettingsPage() {
 
   return (
     <Page title="Settings" back={{ to: '/home', label: 'Home' }}>
+      <AccountSection />
+
       <Section title="Household">
         <Group>
           {household?.members.map((member) => (
@@ -133,8 +135,6 @@ export function SettingsPage() {
           )}
         </p>
       </Section>
-
-      <AccountSection />
 
       <Section title="Property">
         <Group>
@@ -158,7 +158,7 @@ export function SettingsPage() {
       <Section title="Reminders and notifications" id="reminders">
         <div className="callout">
           <p>
-            <b>How reminders work.</b> Homebase has no server, so it can only notify you while it’s open in a browser tab or as an installed app. It checks once a day when you open it. It
+            <b>How reminders work.</b> Homebase can only notify you while it’s open in a browser tab or as an installed app. It checks once a day when you open it. It
             can’t send anything while it’s closed.
           </p>
           <p className="form-gap">For reminders you can count on, add your tasks to the calendar you already use. Recurring tasks repeat there too.</p>
@@ -253,9 +253,15 @@ export function SettingsPage() {
         </Section>
       )}
 
-      <p className="local-note">
-        {PRODUCT.name}
-      </p>
+      <Section title="Legal" id="legal">
+        <Group>
+          <Row title="Privacy policy" to="/legal/privacy" />
+          <Row title="Terms of use" to="/legal/terms" />
+          <Row title="Open-source licences" to="/legal/licences" />
+        </Group>
+      </Section>
+
+      <p className="local-note">{PRODUCT.name} gives general guidance, not professional advice. In an emergency, call 911.</p>
 
       {memberSheet && household && (
         <MemberSheet

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { legalPageFlags, renderLegalPages, validContact, validEffectiveDate, validLegalText } from './legalPages';
+import { renderLegalPages, validContact, validEffectiveDate, validLegalText } from './legalPages';
 
 const read = (name: string) => readFileSync(new URL(`../../supabase/${name}`, import.meta.url), 'utf8');
 const templates = { privacy: read('privacy.template.html'), terms: read('terms.template.html') };
@@ -25,7 +25,6 @@ describe('the legal pages are only published when every value they need is set',
       expect(page).not.toContain('{{');
     }
     expect(pages.terms).toContain('the State of Oregon, USA');
-    expect(legalPageFlags(pages)).toEqual({ privacy: true, terms: true });
   });
 
   it('publishes nothing without a Supabase project, or with a URL but no key', () => {
@@ -71,7 +70,6 @@ describe('the legal pages are only published when every value they need is set',
       expect(pages.terms, String(jurisdiction)).toBeNull();
       expect(pages.privacy).toContain('Example Household LLC');
       expect(pages.privacy).not.toContain('terms.html');
-      expect(legalPageFlags(pages)).toEqual({ privacy: true, terms: false });
     }
   });
 

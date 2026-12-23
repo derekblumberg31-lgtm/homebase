@@ -33,7 +33,7 @@ Homebase ships local-first with offline guided help. Each future feature below n
 
 ## Next
 
-- Onboarding that asks for nothing: get to a useful Home without a form.
+- Onboarding that asks for nothing. Setup is now one short form that needs only a first name; the next step is no form at all.
 - Typography and spacing tokens, so sizes and gaps stop being set one by one.
 - Coming back after a long gap: what Home says when nothing was opened for months.
 - Real-iPhone verification: installed-app storage, share-sheet backup, 44px targets against swipe, VoiceOver and Reduce Motion.

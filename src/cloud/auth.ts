@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CloudUser } from './cloudContext';
-import { clearStoredSession, getClient, resetClient } from './client';
+import { clearStoredSession, getClient, resetClient, storedSessionUser } from './client';
 
 /** Sends a 6-digit code by email. Creates the account the first time. */
 export async function sendCode(email: string): Promise<void> {
@@ -48,17 +48,25 @@ export function signOut(): Promise<{ serverReached: boolean }> {
   return signOutWith(getClient, clearStoredSession, resetClient);
 }
 
-export async function currentUser(): Promise<CloudUser | null> {
-  const client = await getClient();
-  const { data } = await client.auth.getSession();
+/** Offline with an expired token the person is still signed in: the library kept the session and refreshes it once it can. */
+export async function currentUserWith(getIt: () => Promise<SupabaseClient>, stored: () => CloudUser | null): Promise<CloudUser | null> {
+  const client = await getIt();
+  const { data, error } = await client.auth.getSession();
   const user = data.session?.user;
-  return user ? { id: user.id, email: user.email ?? '' } : null;
+  if (user) return { id: user.id, email: user.email ?? '' };
+  return error?.name === 'AuthRetryableFetchError' ? stored() : null;
+}
+
+export function currentUser(): Promise<CloudUser | null> {
+  return currentUserWith(getClient, storedSessionUser);
 }
 
 /** Calls back on sign-in and sign-out. Resolves to the unsubscribe. */
 export async function onAuthChange(callback: (user: CloudUser | null) => void): Promise<() => void> {
   const client = await getClient();
-  const { data } = client.auth.onAuthStateChange((_event, session) => {
+  const { data } = client.auth.onAuthStateChange((event, session) => {
+    // The opening event repeats what currentUser() already answered, and says "nobody" when offline.
+    if (event === 'INITIAL_SESSION') return;
     callback(session?.user ? { id: session.user.id, email: session.user.email ?? '' } : null);
   });
   return () => data.subscription.unsubscribe();

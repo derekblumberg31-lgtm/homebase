@@ -59,34 +59,11 @@ const configure = () => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('links to the privacy and terms pages', () => {
-  it('are not shown when the build publishes neither page', () => {
+  it('the sign-in sheet links to the pages inside the app, once each', () => {
     configure();
-    const html = render(api());
-    expect(html).not.toContain('privacy.html');
-    expect(html).not.toContain('terms.html');
-    const sheet = renderToStaticMarkup(<SignInSheet cloud={api()} onClose={() => {}} methods={{ email: true, google: false }} />);
-    expect(sheet).not.toContain('privacy.html');
-  });
-
-  it('show only the page that exists', () => {
-    configure();
-    vi.stubEnv('VITE_HAS_PRIVACY_PAGE', '1');
-    const html = render(api());
-    expect(html).toContain('href="/privacy.html"');
-    expect(html).toContain('Privacy policy');
-    expect(html).not.toContain('terms.html');
-  });
-
-  it('show both next to each other, signed out, signed in and in the sign-in sheet', () => {
-    configure();
-    vi.stubEnv('VITE_HAS_PRIVACY_PAGE', '1');
-    vi.stubEnv('VITE_HAS_TERMS_PAGE', '1');
-    const signedIn = api({ phase: 'signed-in', user: { id: 'u', email: 'dana@example.com' }, status: 'in-sync' });
-    for (const html of [render(api()), render(signedIn), renderToStaticMarkup(<SignInSheet cloud={api()} onClose={() => {}} methods={{ email: true, google: false }} />)]) {
-      expect(html).toContain('href="/privacy.html"');
-      expect(html).toContain('href="/terms.html"');
-      expect(html).toContain('Terms of use');
-    }
+    const sheet = renderToStaticMarkup(<MemoryRouter><SignInSheet cloud={api()} onClose={() => {}} methods={{ email: true, google: false }} /></MemoryRouter>);
+    expect(sheet.match(/href="\/legal\/privacy"/g)).toHaveLength(1);
+    expect(sheet.match(/href="\/legal\/terms"/g)).toHaveLength(1);
   });
 });
 
@@ -186,7 +163,13 @@ describe('Google on an installed iPhone', () => {
 
 describe('the sign-in sheet by method', () => {
   const sheet = (methods: { email: boolean; google: boolean }, showGoogle: boolean) =>
-    decode(renderToStaticMarkup(<SignInSheet cloud={api()} onClose={() => {}} methods={methods} showGoogle={showGoogle} />));
+    decode(
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <SignInSheet cloud={api()} onClose={() => {}} methods={methods} showGoogle={showGoogle} />
+        </MemoryRouter>,
+      ),
+    );
   const both = { email: true, google: true };
   it('shows email and Google by default', () => {
     const html = sheet(both, true);

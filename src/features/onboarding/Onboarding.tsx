@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PRODUCT } from '../../app/areas';
 import { useCloud, useCloudState } from '../../cloud/cloudContext';
 import { CLOUD_COPY, pick } from '../../cloud/copy';
 import { SignInSheet } from '../../cloud/SignInSheet';
@@ -8,31 +9,27 @@ import { uid } from '../../data/ids';
 import type { PropertyType } from '../../data/types';
 import { FormGroup, SelectField, TextField, Segmented } from '../../ui/controls';
 import { deviceLabel, installMatters, mayOpenEmptyWhenInstalled, readDeviceEnv } from '../../lib/dataSafety';
+import { ArrowLeft } from '../../ui/Icons';
+import { AgreeLine, recordAgreement } from '../legal/agreement';
 import { ImportButton } from '../settings/ImportButton';
 import { InstallSheet } from '../settings/InstallSheet';
 import { SaveFailed, useSave } from '../../ui/save';
 
 const ONBOARDING_FAILED = 'That wasn’t saved. Your answers are still here, so you can try again. If it keeps failing, the device may be out of space.';
 
-type Step = 'welcome' | 'household' | 'property';
-const STEPS: Step[] = ['welcome', 'household', 'property'];
-
-/** First run: who you are and which home this is. Two short steps, then Home. */
+/** First run: a welcome, then one short form, then Home. Address, year built and the rest wait in Home details. */
 export function Onboarding() {
   const store = useStore();
   const cloud = useCloud();
   const cloudState = useCloudState();
   const [signInOpen, setSignInOpen] = useState(false);
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>('welcome');
+  const [step, setStep] = useState<'welcome' | 'home'>('welcome');
   const [name, setName] = useState('');
-  const [householdName, setHouseholdName] = useState('');
   const [nickname, setNickname] = useState('');
-  const [address, setAddress] = useState('');
   const [type, setType] = useState<PropertyType>('house');
   const [ownership, setOwnership] = useState<'own' | 'rent'>('own');
   const [gas, setGas] = useState<'yes' | 'no' | 'unsure'>('unsure');
-  const [yearBuilt, setYearBuilt] = useState('');
   const [error, setError] = useState('');
   const [installOpen, setInstallOpen] = useState(false);
   const saver = useSave();
@@ -41,64 +38,39 @@ export function Onboarding() {
   const fromSafari = mayOpenEmptyWhenInstalled(env);
   const label = deviceLabel(env);
 
-  async function saveHousehold(event: FormEvent) {
+  async function saveHome(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) {
+    const firstName = name.trim();
+    if (!firstName) {
       setError('Add your first name so Homebase knows who you are.');
       return;
     }
     setError('');
-    const ok = await saver.run(() =>
-      store.saveHousehold({
-        id: 'household',
-        name: householdName.trim() || `${name.trim()}’s home`,
-        members: [{ id: uid(), name: name.trim(), role: 'owner' }],
-        createdAt: new Date().toISOString(),
-      }),
-    );
-    if (ok) setStep('property');
-  }
-
-  async function saveProperty(event: FormEvent) {
-    event.preventDefault();
-    const year = Number(yearBuilt);
-    if (yearBuilt && (!Number.isInteger(year) || year < 1700 || year > new Date().getFullYear() + 1)) {
-      setError('Use a four-digit year, like 1998.');
-      return;
-    }
-    setError('');
     const ok = await saver.run(async () => {
-      await store.saveProperty({
-        nickname: nickname.trim() || 'My home',
-        address: address.trim() || undefined,
-        type,
-        ownership,
-        yearBuilt: yearBuilt ? year : undefined,
-      });
+      await store.saveProperty({ nickname: nickname.trim() || 'My home', type, ownership });
       // Gas decides whether the Health Check's gas-shutoff step applies; "Not sure" saves nothing.
       await store.updateSettings({ hasGas: gas === 'yes' ? true : gas === 'no' ? false : undefined });
-      const household = store.getSnapshot().household;
-      if (household) await store.saveHousehold({ ...household, onboardedAt: new Date().toISOString() });
+      // Last, because this is what opens Home: a save that stops halfway leaves the form here to try again.
+      const now = new Date().toISOString();
+      await store.saveHousehold({
+        id: 'household',
+        name: `${firstName}’s home`,
+        members: [{ id: uid(), name: firstName, role: 'owner' }],
+        createdAt: now,
+        onboardedAt: now,
+      });
     });
     if (ok) navigate('/home', { replace: true });
   }
 
-  const index = STEPS.indexOf(step);
-
   return (
     <div className="onboarding">
       <div className={`onboarding-card${step === 'welcome' ? ' is-welcome' : ''}`}>
-        <div className="steps-dots" aria-label={`Step ${index + 1} of ${STEPS.length}`}>
-          {STEPS.map((s, i) => (
-            <i key={s} className={i === index ? 'is-on' : ''} />
-          ))}
-        </div>
-
         {step === 'welcome' && (
           <>
             <h1>One place for your home</h1>
             <p className="lead">
-              What needs doing, what you own, where the paperwork is, and help when something breaks.
+              {PRODUCT.name} keeps what needs doing, what you own, where the paperwork is, and help for when something breaks.
             </p>
             <p className="lead">{pick(cloudState, 'Everything stays on this device. No account, no sync. Save a backup file from Settings to keep a copy.', CLOUD_COPY.onboarding)}</p>
             {tabMatters && (
@@ -112,8 +84,15 @@ export function Onboarding() {
               </>
             )}
             <div className="button-stack">
-              <button type="button" className="button is-primary is-block" onClick={() => setStep('household')}>
-                Get started
+              <button
+                type="button"
+                className="button is-primary is-block"
+                onClick={() => {
+                  recordAgreement();
+                  setStep('home');
+                }}
+              >
+                Set up your home
               </button>
               <ImportButton label={fromSafari ? 'Started in Safari? Restore your backup' : 'Restore from a backup'} className="button is-quiet is-block" />
               {cloud && cloud.phase !== 'signed-in' && (
@@ -121,54 +100,26 @@ export function Onboarding() {
                   Sign in to bring your home here
                 </button>
               )}
+              <AgreeLine lead="By setting up, restoring or signing in" />
             </div>
             {signInOpen && cloud && <SignInSheet cloud={cloud} onClose={() => setSignInOpen(false)} />}
             {fromSafari && <p className="section-foot">To make one, open Homebase in Safari, go to Settings and choose Save a backup.</p>}
           </>
         )}
 
-        {step === 'household' && (
-          <form onSubmit={saveHousehold} noValidate>
-            <h1>Who’s using Homebase?</h1>
-            <p className="lead">You can add other people in your household later.</p>
+        {step === 'home' && (
+          <form onSubmit={saveHome} noValidate>
+            <button type="button" className="back-link" onClick={() => setStep('welcome')}>
+              <ArrowLeft size={17} />
+              Back
+            </button>
+            <h1>About your home</h1>
+            <p className="lead">Only your name is needed. You can add the address, year built and other people later.</p>
             <SaveFailed show={saver.failed}>{ONBOARDING_FAILED}</SaveFailed>
             <div className="section">
               <FormGroup>
                 <TextField label="Your first name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" error={error} autoFocus />
-                <TextField label="Household name" optional value={householdName} onChange={(e) => setHouseholdName(e.target.value)} placeholder={name ? `${name}’s home` : 'The Rivera household'} />
-              </FormGroup>
-            </div>
-            <div className="section">
-              <p className="field-label is-standalone" aria-hidden="true">Does it have gas service?</p>
-              <Segmented
-                label="Does it have gas service?"
-                value={gas}
-                onChange={setGas}
-                options={[
-                  { value: 'yes', label: 'Has gas' },
-                  { value: 'no', label: 'No gas' },
-                  { value: 'unsure', label: 'Not sure' },
-                ]}
-              />
-              <p className="section-foot">A gas stove, furnace, water heater or dryer means yes. This decides whether your checklist includes the gas shutoff.</p>
-            </div>
-            <div className="button-stack">
-              <button type="submit" className="button is-primary is-block" aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
-                Continue
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === 'property' && (
-          <form onSubmit={saveProperty} noValidate>
-            <h1>Tell us about your home</h1>
-            <p className="lead">The basics help Homebase suggest the right upkeep. Skip anything you don’t know.</p>
-            <SaveFailed show={saver.failed}>{ONBOARDING_FAILED}</SaveFailed>
-            <div className="section">
-              <FormGroup>
-                <TextField label="What you call it" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Maple Street" autoFocus />
-                <TextField label="Address" optional value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
+                <TextField label="What you call your home" optional value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Maple Street" />
                 <SelectField label="Type of home" value={type} onChange={(e) => setType(e.target.value as PropertyType)}>
                   <option value="house">House</option>
                   <option value="townhouse">Townhouse</option>
@@ -176,7 +127,6 @@ export function Onboarding() {
                   <option value="apartment">Apartment</option>
                   <option value="other">Something else</option>
                 </SelectField>
-                <TextField label="Year built" optional inputMode="numeric" value={yearBuilt} onChange={(e) => setYearBuilt(e.target.value)} placeholder="1998" error={error} />
               </FormGroup>
             </div>
             <div className="section">

@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Settings } from './Icons';
 
 interface PageProps {
   title: string;
+  /** The browser tab's name for this page, when the title on screen isn't one (Home's greeting). */
+  docTitle?: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
   back?: { to: string; label: string };
@@ -16,7 +18,12 @@ interface PageProps {
 }
 
 /** Every screen's frame: an optional back link, a large title, actions on the right. */
-export function Page({ title, subtitle, actions, back, wide = false, compact = false, profile = false, children }: PageProps) {
+export function Page({ title, docTitle, subtitle, actions, back, wide = false, compact = false, profile = false, children }: PageProps) {
+  // Each page names its own tab, so history, bookmarks and screen readers can tell them apart.
+  const tabTitle = docTitle ?? title;
+  useEffect(() => {
+    document.title = `${tabTitle} · Homebase`;
+  }, [tabTitle]);
   if (profile) {
     actions = (
       <>

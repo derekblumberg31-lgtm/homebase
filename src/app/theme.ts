@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ThemePreference } from '../data/types';
 
-const GROUND = { light: '#f3f4ef', dark: '#171b19' } as const;
+const GROUND = { light: '#fafafa', dark: '#141415' } as const;
 
 function systemTheme(): 'light' | 'dark' {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

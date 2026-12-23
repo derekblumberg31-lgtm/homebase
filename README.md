@@ -16,7 +16,7 @@ Homebase replaces two earlier apps and keeps everything they did:
 | Tasks | Maintenance Planner, Schedule and Costs; maintenance, repairs and projects |
 | Assistant | Offline guided help: emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
 | Records | Warranty Vault, receipts, manuals and other documents with attached files, Service History |
-| Settings | Household members, property, appearance, notifications, integrations, data and privacy, backup and restore |
+| Settings | Household members, property, appearance, notifications, integrations, data and privacy, backup and restore, privacy policy, terms of use and licences |
 
 ## Data
 

@@ -1,12 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Suspense, useId, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
-import { AssistantChat } from '../features/assistant/AssistantChat';
 import { recommendationsFor } from '../features/home/insights';
 import { getTaskInfo } from '../features/tasks/taskMath';
-import { MessageCircle, X } from '../ui/Icons';
-import { useDialogFocus } from '../ui/overlays';
+import { MessageCircle } from '../ui/Icons';
+import { lazyPage } from './lazyPage';
+
+const AssistantPanel = lazyPage(() => import('./AssistantPanel'), 'AssistantPanel');
 
 const SEEN_KEY = 'homebase:launcher-seen';
 
@@ -84,34 +84,11 @@ export function AssistantLauncher() {
           Ask Homebase{fresh ? ' · new suggestion' : ''}
         </span>
       </div>
-      {open && <AssistantPanel nudge={suggestion?.nudge} onClose={() => setOpen(false)} />}
+      {open && (
+        <Suspense fallback={null}>
+          <AssistantPanel nudge={suggestion?.nudge} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
-  );
-}
-
-function AssistantPanel({ nudge, onClose }: { nudge?: { text: string; href: string; label: string }; onClose: () => void }) {
-  const ref = useDialogFocus(onClose, false);
-  const titleId = useId();
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  const { pathname } = useLocation();
-  const first = useRef(pathname);
-
-  // Following a link from an answer closes the panel.
-  useEffect(() => {
-    if (pathname !== first.current) closeRef.current();
-  }, [pathname]);
-
-  return createPortal(
-    <div ref={ref} className="assistant-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <header className="assistant-panel-head">
-        <h2 id={titleId}>Ask Homebase</h2>
-        <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-          <X size={18} />
-        </button>
-      </header>
-      <AssistantChat compact nudge={nudge} onNavigate={onClose} />
-    </div>,
-    document.body,
   );
 }

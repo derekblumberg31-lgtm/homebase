@@ -140,6 +140,21 @@ export function clearStoredSession(): void {
 }
 
 /**
+ * Who the saved session belongs to, read without the network. The library reports "no session" when an
+ * expired one can't be refreshed offline, though it keeps it; this lets the app still show who is signed in.
+ */
+export function storedSessionUser(): { id: string; email: string } | null {
+  const prefix = storagePrefix();
+  if (!prefix) return null;
+  try {
+    const user = (JSON.parse(localStorage.getItem(`${prefix}-auth-token`) ?? 'null') as { user?: { id?: unknown; email?: unknown } } | null)?.user;
+    return typeof user?.id === 'string' ? { id: user.id, email: typeof user.email === 'string' ? user.email : '' } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * True when the library has something to pick up: a saved session, or Google just sent the person back
  * with a code and the matching verifier is stored. False means Homebase never loads the library.
  */

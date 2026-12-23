@@ -58,6 +58,7 @@ export function emptyData(): HomeData {
 export class HomeStore {
   private data: HomeData = emptyData();
   private listeners = new Set<() => void>();
+  private settingsQueue: Promise<unknown> = Promise.resolve();
 
   constructor(private db: Database) {}
 
@@ -117,10 +118,15 @@ export class HomeStore {
     this.set({ property: row });
   }
 
-  async updateSettings(patch: Partial<Omit<Settings, 'id'>>) {
-    const settings: Settings = { ...this.data.settings, ...patch, id: 'settings' };
-    await this.db.put('meta', settings);
-    this.set({ settings });
+  /** One at a time: each patch is merged onto the settings the one before it saved, so neither is lost. */
+  updateSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<void> {
+    const saved = this.settingsQueue.then(async () => {
+      const settings: Settings = { ...this.data.settings, ...patch, id: 'settings' };
+      await this.db.put('meta', settings);
+      this.set({ settings });
+    });
+    this.settingsQueue = saved.catch(() => undefined);
+    return saved;
   }
 
   // ---------- collections ----------
@@ -153,9 +159,9 @@ export class HomeStore {
     const entry: Activity = { id: uid(), at: new Date().toISOString(), kind, text, href };
     await this.db.put('activity', entry);
     const activity = [entry, ...this.data.activity];
-    const dropped = activity.slice(ACTIVITY_LIMIT);
-    for (const old of dropped) await this.db.remove('activity', old.id);
+    // Shown before the old rows are cleared, so an entry logged meanwhile is not overwritten.
     this.set({ activity: activity.slice(0, ACTIVITY_LIMIT) });
+    for (const old of activity.slice(ACTIVITY_LIMIT)) await this.db.remove('activity', old.id);
   }
 
   // ---------- files (attachments) ----------

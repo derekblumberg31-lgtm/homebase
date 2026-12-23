@@ -31,7 +31,7 @@ export interface TaskPreset {
 }
 
 export const TASK_PRESETS: TaskPreset[] = [
-  // Cleaning — the regular household chores.
+  // Cleaning: the regular household chores.
   { id: 'toilets', label: 'Clean the toilets', category: 'cleaning', lifespanDays: 30, cost: 5 },
   { id: 'dryer-vent', label: 'Clean out the dryer vent', category: 'cleaning', lifespanDays: 180, cost: 20 },
   { id: 'carpet', label: 'Carpet cleaning', category: 'cleaning', lifespanDays: 180, cost: 45 },
@@ -43,7 +43,7 @@ export const TASK_PRESETS: TaskPreset[] = [
   { id: 'fridge-coils', label: 'Vacuum the fridge coils', category: 'cleaning', lifespanDays: 180, cost: 5 },
   { id: 'upholstery', label: 'Vacuum upholstery', category: 'cleaning', lifespanDays: 30, cost: 5 },
 
-  // Maintenance — the jobs that stop things breaking.
+  // Maintenance: the jobs that stop things breaking.
   { id: 'hvac-service', label: 'Service the HVAC', category: 'maintenance', lifespanDays: 180, cost: 130 },
   { id: 'water-heater', label: 'Flush the water heater', category: 'maintenance', lifespanDays: 365, cost: 20 },
   { id: 'dishwasher', label: 'Clean the dishwasher', category: 'maintenance', lifespanDays: 90, cost: 8 },
@@ -63,7 +63,7 @@ export const TASK_PRESETS: TaskPreset[] = [
   { id: 'fire-extinguisher', label: 'Fire extinguisher check', category: 'safety', lifespanDays: 365, cost: 15 },
   { id: 'gfcii', label: 'Test GFCI outlets', category: 'safety', lifespanDays: 180, cost: 0 },
 
-  // Filters — air, water, pool and vehicle.
+  // Filters: air, water, pool and vehicle.
   { id: 'hvac-1', label: 'HVAC air filter · 1"', category: 'air', lifespanDays: 90, cost: 14 },
   { id: 'hvac-4', label: 'HVAC media filter · 4"', category: 'air', lifespanDays: 180, cost: 30 },
   { id: 'air-purifier', label: 'Air purifier HEPA', category: 'air', lifespanDays: 365, cost: 55 },

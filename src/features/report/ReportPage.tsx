@@ -50,7 +50,7 @@ export function ReportPage() {
       </div>
 
       <article className="report">
-        <h1>{property?.nickname || 'Our home'}</h1>
+        <h2 className="report-name">{property?.nickname || 'Our home'}</h2>
         {property?.address && <p>{property.address}</p>}
         {facts && <p>{facts}</p>}
         <p>Prepared {prepared} with Homebase.</p>

@@ -1,12 +1,14 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { EXPIRY_WARNING_DAYS } from '../features/records/labels';
+import { TermsGate } from '../features/legal/agreement';
 import { getTaskInfo } from '../features/tasks/taskMath';
 import { addDays, toDateInput } from '../lib/dates';
 import { AREAS, type Area } from './areas';
 import { AssistantLauncher } from './AssistantLauncher';
 import { BrandLink } from './BrandLink';
+import { PageLoading } from './PageLoading';
 import { QuickAdd } from './QuickAdd';
 import { tabTapAction } from './scrollMemory';
 
@@ -77,13 +79,16 @@ export function AppShell() {
       </nav>
 
       <main className="main" id="main" tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <AssistantLauncher />
+      <TermsGate />
 
-      {/* Phones: the add control sits in the thumb zone, above the tab bar. Not on Assistant, where the message box lives there. */}
-      {pathname !== '/assistant' && (
+      {/* Phones: the add control sits in the thumb zone, above the tab bar. Not on Assistant, where the message box lives there, or in Settings, where there is nothing to add. */}
+      {pathname !== '/assistant' && !pathname.startsWith('/settings') && (
         <div className="add-fab">
           <QuickAdd variant="fab" />
         </div>

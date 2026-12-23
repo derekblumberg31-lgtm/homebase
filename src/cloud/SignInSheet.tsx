@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { AgreeLine } from "../features/legal/agreement";
 import { readDeviceEnv } from "../lib/dataSafety";
 import { FormGroup, TextField } from "../ui/controls";
 import { Sheet } from "../ui/overlays";
 import type { CloudApi } from "./cloudContext";
 import { signInMethods, type SignInMethods } from "./config";
 import { GoogleMark } from "./GoogleMark";
-import { LegalLinks } from "./legalLinks";
 import { GOOGLE_FALLBACK_LINE, googleAvailable } from "./platform";
 
 export const SEND_FAILED =
@@ -37,6 +37,12 @@ export function SignInSheet({
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Back from Google's page can restore this one exactly as it was left, with the button still busy.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => event.persisted && setBusy(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   async function send() {
     const address = email.trim();
@@ -105,6 +111,7 @@ export function SignInSheet({
         Your home is copied to your account after you sign in. You can delete
         that copy at any time.
       </p>
+      <AgreeLine lead="By signing in" />
       {methods.email && (
         <form onSubmit={submit} noValidate>
           {sentTo ? (
@@ -171,7 +178,6 @@ export function SignInSheet({
             {methods.email ? GOOGLE_FALLBACK_LINE : SAFARI_ONLY_LINE}
           </p>
         ))}
-      <LegalLinks />
     </Sheet>
   );
 }

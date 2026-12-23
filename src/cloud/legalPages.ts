@@ -78,8 +78,3 @@ export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): Lega
   // The terms page points at the privacy page, so it can't stand without it.
   return privacy ? { privacy, terms } : { privacy: null, terms: null };
 }
-
-/** Which pages the build publishes, for the links in the app. */
-export function legalPageFlags(pages: LegalPages): { privacy: boolean; terms: boolean } {
-  return { privacy: pages.privacy !== null, terms: pages.terms !== null };
-}

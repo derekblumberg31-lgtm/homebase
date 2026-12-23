@@ -389,7 +389,7 @@ export default function IdentifyKeyPage() {
 
   if (screen.kind === 'problem') {
     return (
-      <Page title="Let’s try that again" back={back}>
+      <Page title="That photo didn’t work" back={back}>
         <p className="page-sub">{screen.prof.error}</p>
         <div className="section">
           <PhotoCanvas photo={screen.photo} label="Your photo" />

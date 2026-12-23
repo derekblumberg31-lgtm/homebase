@@ -22,7 +22,7 @@ import { useInstallRow } from './useInstallRow';
 const UP_NEXT = 3;
 
 /**
- * Home is for a few seconds in front of the thing that needs doing: one line on whether anything
+ * The title is the home's own name, like the label on a binder. Home is for a few seconds in front of the thing that needs doing: one line on whether anything
  * is overdue, the next three jobs (swipe to mark done), and Ask Homebase for when something breaks.
  * Everything else about the home is one tap away, below.
  */
@@ -103,6 +103,7 @@ export function HomePage() {
   return (
     <Page
       title={homeTitle(data.property?.nickname)}
+      docTitle="Home"
       subtitle={<HomeStatusLine status={status} />}
       profile
       compact
@@ -135,6 +136,11 @@ export function HomePage() {
 
       <div ref={alertsRef}>
         <HomeAlertRows rows={rows} more={more} onDismiss={hide} onBackup={() => void saveBackup()} />
+        {cloud?.phase === 'signed-out' && rows.some((row) => row.kind === 'backup') && (
+          <p className="section-foot">
+            Or <Link to="/settings#account">sign in to keep a copy in your account</Link>.
+          </p>
+        )}
       </div>
 
       {safetyRow === 'install' && (

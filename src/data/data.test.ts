@@ -57,6 +57,21 @@ describe('HomeStore', () => {
     await store.log('task-done', 'Did A');
     expect(store.getSnapshot().activity.map((a) => a.text)).toEqual(['Did A', 'Added A']);
   });
+
+  it('keeps every change when settings are saved at the same moment', async () => {
+    const store = await freshStore();
+    await Promise.all([store.updateSettings({ theme: 'dark' }), store.updateSettings({ hasGas: true }), store.updateSettings({ reminders: true })]);
+    expect(store.getSnapshot().settings).toMatchObject({ theme: 'dark', hasGas: true, reminders: true });
+  });
+
+  it('keeps every entry logged at the same moment once the activity log is full', async () => {
+    const store = await freshStore();
+    for (let i = 0; i < 200; i += 1) await store.log('task-added', `Old ${i}`);
+    await Promise.all([store.log('task-done', 'One'), store.log('task-done', 'Two')]);
+    const texts = store.getSnapshot().activity.map((a) => a.text);
+    expect(texts).toHaveLength(200);
+    expect(texts).toEqual(expect.arrayContaining(['One', 'Two']));
+  });
 });
 
 describe('backup', () => {

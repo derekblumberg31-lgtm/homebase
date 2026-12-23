@@ -5,7 +5,7 @@ import { PRODUCT } from './areas';
 export function BrandLink() {
   return (
     <Link to="/home" className="brand" aria-label={`${PRODUCT.name}, go to Home`}>
-      <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" />
+      <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={32} height={32} />
       <div className="brand-text">
         <div className="brand-name">{PRODUCT.name}</div>
       </div>
