@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
 import type { Task } from '../../data/types';
 import { formatCurrency } from '../../lib/dates';
@@ -8,13 +8,14 @@ import { Plus } from '../../ui/Icons';
 import { EmptyState, Group, Page, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
 import { TaskRow } from './components';
+import { CalendarView } from './CalendarView';
 import { CostsView } from './CostsView';
 import { addTask } from './actions';
 import { TaskForm, type TaskDraft } from './TaskForm';
 import { annualCost, compareUrgency, withInfo, type TaskItem } from './taskMath';
 import { useTaskActions } from './useTaskActions';
 
-type View = 'list' | 'schedule' | 'costs';
+type View = 'list' | 'calendar' | 'costs';
 const SEARCH_AT = 6;
 
 function endOfMonth(now: number) {
@@ -30,7 +31,9 @@ export function TasksPage() {
   const now = useNow();
   const { complete } = useTaskActions();
   const [params, setParams] = useSearchParams();
-  const view = (params.get('view') as View) || 'list';
+  const asked = params.get('view');
+  // 'schedule' is the calendar's old address.
+  const view: View = asked === 'calendar' || asked === 'schedule' ? 'calendar' : asked === 'costs' ? 'costs' : 'list';
   const [query, setQuery] = useState('');
   // Other areas (Home, quick add, the Assistant, rooms, inventory) open a prefilled form with ?new=1.
   const draftFromParams = (): TaskDraft | null =>
@@ -110,7 +113,7 @@ export function TasksPage() {
             onChange={setView}
             options={[
               { value: 'list', label: 'Planner' },
-              { value: 'schedule', label: 'Schedule' },
+              { value: 'calendar', label: 'Calendar' },
               { value: 'costs', label: 'Costs' },
             ]}
           />
@@ -154,7 +157,7 @@ export function TasksPage() {
         </div>
       )}
 
-      {view === 'schedule' && <ScheduleView items={items} now={now} onDone={(t) => complete(t)} />}
+      {view === 'calendar' && data.tasks.length > 0 && <CalendarView now={now} onDone={(t) => complete(t)} onAdd={(dueDate) => setForm({ dueDate })} />}
       {view === 'costs' && <CostsView tasks={open} allTasks={data.tasks} serviceEvents={data.serviceEvents} systems={data.systems} items={data.items} now={now} />}
 
       {form && (
@@ -182,29 +185,5 @@ function TaskList({ title, items, now, aside, onDone, featureFirst = false }: { 
         ))}
       </Group>
     </Section>
-  );
-}
-
-function ScheduleView({ items, now, onDone }: { items: TaskItem[]; now: number; onDone: (task: Task) => Promise<boolean> }) {
-  const groups = [
-    { title: 'Overdue', items: items.filter((i) => i.info.status === 'overdue') },
-    { title: 'This week', items: items.filter((i) => i.info.status !== 'overdue' && i.info.daysLeft <= 7) },
-    { title: 'Next 30 days', items: items.filter((i) => i.info.daysLeft > 7 && i.info.daysLeft <= 30) },
-    { title: 'Later', items: items.filter((i) => i.info.daysLeft > 30) },
-  ];
-  if (items.length === 0) return <div className="section"><EmptyState title="Nothing scheduled" body="Open tasks show here, grouped by when they’re due." /></div>;
-  return (
-    <>
-      {groups.map((group) => (
-        <TaskList key={group.title} title={group.title} items={group.items} now={now} aside={String(group.items.length)} onDone={onDone} />
-      ))}
-      <div className="section">
-        <Link className="button is-quiet" to="/settings/calendar">
-          Add the whole schedule to my calendar
-        </Link>
-        <p className="section-foot">One file with every open job. Repeating jobs repeat in your calendar. Entries don’t move when you mark a job done, so export again after big changes.</p>
-      </div>
-      <p className="local-note">Due dates move forward when you mark a task done.</p>
-    </>
   );
 }

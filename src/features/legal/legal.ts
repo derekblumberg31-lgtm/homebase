@@ -32,7 +32,7 @@ const contactLine = (contact: string | null, what: string) =>
   contact ? `${what}: ${contact}` : 'No contact address has been published yet. Until one is, use the controls in Settings to export or delete your information.';
 
 /** `cloud` is true in a build that offers sign-in and sync; the policy only describes what the build can do. */
-export function privacyDoc(cloud: boolean, contact: string | null, ai = false): LegalDoc {
+export function privacyDoc(cloud: boolean, contact: string | null, ai = false, google = false): LegalDoc {
   const sections: LegalSection[] = [
     {
       title: 'The short version',
@@ -92,7 +92,8 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false): 
             'What is stored: your whole home, including tasks, systems, items, records, notes, photos and attached files. That can include things like shut-off locations and anything you type into a note.',
             'Where: with Supabase, our service provider, and the cloud host it uses, in the region chosen when the service was set up.',
             'Who can read it: only your sign-in can read it through the app. The copy is not end-to-end encrypted, so it could be accessed by whoever runs the Homebase service.',
-            'What we collect about you: your email address. If you sign in with Google, Google also sends your name and profile picture. They are kept with your account record by Supabase; Homebase doesn’t use or show them. Homebase asks Google for your email and basic profile only, and nothing from your Google Calendar or other Google services.',
+            'What we collect about you: your email address. If you sign in with Google, Google also sends your name and profile picture. They are kept with your account record by Supabase; Homebase doesn’t use or show them. ' +
+              (google ? 'Signing in gives Homebase your email and basic profile only. Google Calendar is separate, and described below.' : 'Homebase asks Google for your email and basic profile only, and nothing from your Google Calendar or other Google services.'),
             'What is saved with each copy: a short label for the device that saved it (such as “iPhone” or “Mac”) and a random device id.',
             'What the sign-in service records: Supabase keeps sign-in records for your account, such as the times you signed in, your IP address and your browser.',
           ],
@@ -106,6 +107,23 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false): 
           'Calendar apps fetch the link from their own servers and keep a copy there. A new link stops them getting updates but doesn’t remove a copy they already hold; remove the subscription in that app too.',
         ],
       },
+      ...(google
+        ? [
+            {
+              title: 'Google Calendar',
+              body: [
+                'Connecting Google Calendar is optional and separate from signing in. Homebase makes one calendar in your Google account and can see and change only that calendar, not your others.',
+                [
+                  'What is sent to Google: the name and next date of each open job. Not addresses, costs, notes, locations, systems or contacts.',
+                  'What is read from Google: the names, dates and other details of events in the Homebase calendar. Homebase keeps the names and dates, to update your jobs and to add events you put there as jobs.',
+                  'What is stored: the key Google gives us for that calendar, and which calendar it is, with your account at Supabase. The app can’t read the stored key; it is given one that lasts about an hour.',
+                ],
+                'Homebase’s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. It is used only to keep the two calendars in step.',
+                'Disconnect in Settings, under calendar, and the key is deleted and handed back to Google. The Homebase calendar stays in your Google account until you delete it there. Deleting your Homebase account also deletes the key.',
+              ],
+            },
+          ]
+        : []),
     );
   }
 

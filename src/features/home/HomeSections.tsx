@@ -173,7 +173,7 @@ export function MaintenanceTimeline({ months }: { months: TimelineMonth[] }) {
         <h2 id="timeline-title" className="module-title">
           Coming up
         </h2>
-        <Link className="module-aside is-link" to="/tasks?view=schedule">
+        <Link className="module-aside is-link" to="/tasks?view=calendar">
           Schedule
         </Link>
       </header>

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const files = ['001_sync.sql', '002_calendar_feed.sql', '003_assistant.sql'].map((name) => [name, readFileSync(new URL(`../../supabase/sql/${name}`, import.meta.url), 'utf8')] as const);
+const files = ['001_sync.sql', '002_calendar_feed.sql', '003_assistant.sql', '004_google_calendar.sql'].map((name) => [name, readFileSync(new URL(`../../supabase/sql/${name}`, import.meta.url), 'utf8')] as const);
 
 describe('the setup SQL can be run again', () => {
   for (const [name, sql] of files) {

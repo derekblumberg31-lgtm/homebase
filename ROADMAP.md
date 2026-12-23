@@ -28,7 +28,8 @@ Homebase ships local-first with offline guided help. Each future feature below n
 - Home Health Check: eight safety steps (water, electrical and gas shut-offs, alarms, systems, an emergency contact), reached from Home, with progress that never counts "0 overdue".
 - Your own shut-off in emergency guides: the location saved in the Health Check shows up in the Assistant's answer.
 - Assistant answers turn into records: a repair task, a follow-up check, a note, a shopping list, a damage report or a resolved Service History entry.
-- Snooze and reschedule a job, and add jobs to your calendar as a .ics file (calendar entries don't move when a job is marked done).
+- Snooze and reschedule a job, and see every job on a month calendar in Tasks, and add jobs to your own calendar as a .ics file (entries from a file don't move when a job is marked done).
+- Two-way Google Calendar is built and switched off until docs/GOOGLE-CALENDAR.md is done.
 - A page for each home system, with its paperwork, jobs and history, and its warranty on Home.
 
 ## Next

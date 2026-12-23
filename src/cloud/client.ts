@@ -43,7 +43,8 @@ function readStartupReturn(): StartupReturn | null {
   try {
     const params = new URLSearchParams(location.search);
     const code = params.get('code');
-    if (!code) return null;
+    // `state` marks a return from connecting Google Calendar, which is not a sign-in (see googleCalendar.ts).
+    if (!code || params.get('state')?.startsWith('gcal.')) return null;
     const flowId = params.get('sb_flow_id');
     const hasVerifier = hasKey('-auth-token-code-verifier') || (flowId !== null && hasKey(`-auth-token-flow-${flowId}-code-verifier`));
     return hasVerifier ? { code, flowId } : null;

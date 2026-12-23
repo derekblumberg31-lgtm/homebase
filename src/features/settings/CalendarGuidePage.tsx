@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarLinkSection } from '../../cloud/CalendarLinkSection';
+import { GoogleCalendarSection } from '../../cloud/GoogleCalendarSection';
 import { useData } from '../../data/DataProvider';
 import { exportSchedule } from '../../lib/calendar';
 import { readDeviceEnv } from '../../lib/dataSafety';
@@ -55,6 +56,7 @@ export function CalendarGuidePage() {
         {guide.note && <p className="section-foot">{guide.note}</p>}
       </Section>
 
+      <GoogleCalendarSection />
       <CalendarLinkSection platform={platform} />
     </Page>
   );

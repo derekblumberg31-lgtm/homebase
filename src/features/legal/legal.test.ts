@@ -63,6 +63,13 @@ describe('the licence list', () => {
     expect(names(true)).toMatch(/Supabase/);
   });
 
+  it('describes Google Calendar only in a build that offers it', () => {
+    expect(text(privacyDoc(true, null))).toMatch(/nothing from your Google Calendar/);
+    const google = text(privacyDoc(true, null, false, true));
+    expect(google).not.toMatch(/nothing from your Google Calendar/);
+    expect(google).toMatch(/Limited Use/);
+  });
+
   it('says questions can be sent only in a build that offers AI answers', () => {
     expect(text(privacyDoc(true, null))).toMatch(/questions are not sent anywhere/);
     const ai = text(privacyDoc(true, null, true));

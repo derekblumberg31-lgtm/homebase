@@ -41,6 +41,8 @@ export interface LegalEnv {
   effectiveDate?: unknown;
   /** 'on' when the build offers AI answers. */
   aiAnswers?: unknown;
+  /** Set when the build offers two-way Google Calendar. */
+  googleCalendarClientId?: unknown;
 }
 
 export interface LegalTemplates {
@@ -80,7 +82,10 @@ export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): Lega
     env.aiAnswers === 'on'
       ? 'The Assistant’s guides run on your device. If you sign in and turn on AI answers, a question the guides can’t answer is sent through Supabase to an open-source AI model on a server we run. Only the question you typed is sent. We keep a daily count of your questions, not the questions or replies.'
       : 'The Assistant runs on your device. Your questions and your home’s details are not sent anywhere to answer them.';
-  const privacy = fill(templates.privacy, { ...common, ASSISTANT: assistant, TERMS_NOTE: terms ? '<p>The <a href="terms.html">terms of use</a> explain the rules for using Homebase.</p>' : '' });
+  const google = env.googleCalendarClientId
+    ? 'Connecting Google Calendar is optional and separate from signing in. If you do, Homebase makes one calendar in your Google account and can see and change only that calendar. It sends the name and next date of each open job, and reads the events in that calendar to update your jobs and to add events you put there as jobs. The key Google gives us is stored with your account at Supabase, where the app can’t read it, and is deleted when you disconnect or delete your account. The Homebase calendar stays in your Google account until you delete it there. Homebase does not ask for anything from your other calendars, Gmail, Drive, contacts or any other Google service.'
+    : 'Homebase does not ask for, and does not receive, anything from your Google Calendar, Gmail, Drive, contacts or any other Google service.';
+  const privacy = fill(templates.privacy, { ...common, ASSISTANT: assistant, GOOGLE_CALENDAR: google, TERMS_NOTE: terms ? '<p>The <a href="terms.html">terms of use</a> explain the rules for using Homebase.</p>' : '' });
   // The terms page points at the privacy page, so it can't stand without it.
   return privacy ? { privacy, terms } : { privacy: null, terms: null };
 }

@@ -31,6 +31,7 @@ function legalPages(): Plugin {
       jurisdiction: env.VITE_LEGAL_JURISDICTION,
       effectiveDate: env.VITE_LEGAL_EFFECTIVE_DATE,
       aiAnswers: env.VITE_AI_ANSWERS,
+      googleCalendarClientId: env.VITE_GOOGLE_CALENDAR_CLIENT_ID,
     },
   );
   return {
@@ -48,8 +49,8 @@ function legalPages(): Plugin {
  * from this site, plus the one inline theme script by its hash (no inline script otherwise). 'unsafe-eval' is there because the
  * Identify a Key page's OpenCV build (public/engine/vendor/opencv.js) calls `new Function(...)` while it starts (embind's
  * createNamedFunction), which was seen to fail with only 'wasm-unsafe-eval'. It also fetches its own WebAssembly from a data: URL, hence data: in
- * connect-src (a data: fetch cannot send anything anywhere). Network calls go to this site and the Supabase project the build was given,
- * nothing else. object-src is 'self' blob: (not 'none') because a PDF record opens in a new tab as a blob: document, which inherits this policy,
+ * connect-src (a data: fetch cannot send anything anywhere). Network calls go to this site, the Supabase project the build was given,
+ * and Google's API when the build offers two-way Google Calendar, nothing else. object-src is 'self' blob: (not 'none') because a PDF record opens in a new tab as a blob: document, which inherits this policy,
  * and the browser's built-in PDF viewer is a plugin document that object-src governs; 'none' could leave it blank. blob: here only lets the
  * viewer show a file this app made in memory (stored files are re-typed by safeFile first), and 'self' adds no third-party origin. Styles allow
  * 'unsafe-inline' because React writes style="" attributes. Dev adds 'unsafe-inline' scripts and websockets, because the dev
@@ -75,7 +76,7 @@ function contentSecurityPolicy(): Plugin {
           `style-src 'self' 'unsafe-inline'`,
           `img-src 'self' data: blob:`,
           `font-src 'self'`,
-          `connect-src 'self' data:${supabase ? ` ${supabase}` : ''}${dev ? ' ws: wss:' : ''}`,
+          `connect-src 'self' data:${supabase ? ` ${supabase}` : ''}${supabase && env.VITE_GOOGLE_CALENDAR_CLIENT_ID ? ' https://www.googleapis.com' : ''}${dev ? ' ws: wss:' : ''}`,
           `worker-src 'self' blob:`,
           `manifest-src 'self'`,
           `object-src 'self' blob:`,

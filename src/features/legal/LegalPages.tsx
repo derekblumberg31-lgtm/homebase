@@ -3,6 +3,7 @@ import { cloudConfig } from '../../cloud/config';
 import { useSession } from '../../session/session';
 import { Page } from '../../ui/layout';
 import { AI_ANSWERS } from '../../cloud/aiAnswers';
+import { GOOGLE_CALENDAR } from '../../cloud/googleCalendar';
 import { LEGAL_EFFECTIVE, legalContact, licenceList, privacyDoc, termsDoc, type LegalDoc } from './legal';
 
 /** Legal pages open before a home exists too, so they stand outside the app shell. */
@@ -38,7 +39,7 @@ function DocBody({ doc }: { doc: LegalDoc }) {
 export function LegalPage({ doc }: { doc: 'privacy' | 'terms' }) {
   const back = useBack();
   const cloud = Boolean(cloudConfig());
-  const content = doc === 'privacy' ? privacyDoc(cloud, legalContact(), AI_ANSWERS) : termsDoc(cloud, legalContact());
+  const content = doc === 'privacy' ? privacyDoc(cloud, legalContact(), AI_ANSWERS, GOOGLE_CALENDAR) : termsDoc(cloud, legalContact());
   const other = doc === 'privacy' ? { to: '/legal/terms', label: 'Terms of use' } : { to: '/legal/privacy', label: 'Privacy policy' };
   return (
     <main className="legal-shell" id="main">

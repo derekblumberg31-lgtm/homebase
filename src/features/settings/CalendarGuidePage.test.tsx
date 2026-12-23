@@ -9,7 +9,7 @@ import { CALENDAR_GUIDES, defaultPlatform, SNAPSHOT_SENTENCE } from './calendarG
 // Rendered on the server side of the test runner, which has no window.
 vi.stubGlobal('window', {});
 let current: HomeData = emptyData();
-vi.mock('../../data/DataProvider', () => ({ useData: () => current }));
+vi.mock('../../data/DataProvider', () => ({ useStore: () => ({}), useData: () => current }));
 
 const { CalendarGuidePage } = await import('./CalendarGuidePage');
 

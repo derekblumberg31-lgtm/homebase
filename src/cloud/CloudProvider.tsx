@@ -7,6 +7,7 @@ import * as auth from './auth';
 import { CloudContext, sameUser, type CloudApi, type CloudUser, type FeedState } from './cloudContext';
 import { cloudConfig } from './config';
 import { buildFeedIcs, feedUrl, sameFeed } from './feed';
+import { disconnectGoogle, GOOGLE_CALENDAR, resetGoogle, syncGoogle } from './googleCalendar';
 import { getClient, hadStartupCode, hasStoredSession, signInReturnOutcome, storedSessionUser } from './client';
 import { ConflictSheet, DecisionSheet } from './ConflictSheet';
 import { fromDevice, syncCoversBackup } from './copy';
@@ -117,6 +118,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     if (!userId) {
       feedReady.current = false;
       lastIcs.current = null;
+      resetGoogle();
       setFeed({ phase: 'unknown' });
       setEngine(null);
       engineRef.current = null;
@@ -149,6 +151,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
         onEvent: (event) => {
           if (event.kind === 'synced') {
             void pushFeed(event.data);
+            void syncGoogle(store);
             return;
           }
           // Undo asks the engine that did the pull, not whichever engine is current by the time it is tapped.
@@ -240,6 +243,8 @@ export function CloudProvider({ children }: { children: ReactNode }) {
         // Sync stops while the account is removed, so a push can't land a file after the clean-up.
         const engine = engineRef.current;
         engine?.stop();
+        // Hands the calendar permission back to Google; deleting the account removes our copy of the key either way.
+        if (GOOGLE_CALENDAR) await disconnectGoogle().catch(() => undefined);
         try {
           await remote.deleteAccount();
         } catch (error) {

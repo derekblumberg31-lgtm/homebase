@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PRODUCT } from '../../app/areas';
 import { AI_ANSWERS, AI_LINE } from '../../cloud/aiAnswers';
+import { GOOGLE_CALENDAR } from '../../cloud/googleCalendar';
 import { AiAnswersSection } from '../../cloud/AiAnswersSection';
 import { AccountSection, LastSyncedRow } from '../../cloud/AccountSection';
 import { useCloud, useCloudState } from '../../cloud/cloudContext';
@@ -182,7 +183,7 @@ export function SettingsPage() {
               to={openTasks.length ? '/settings/calendar' : undefined}
             />
           </Group>
-          <p className="section-foot">Calendar entries don’t update themselves, and they won’t move when you mark a job done. After you change a lot of dates, export again and remove the old ones.</p>
+          <p className="section-foot">Entries from a downloaded file don’t update themselves or move when you mark a job done. After you change a lot of dates, download it again and remove the old ones.</p>
         </div>
       </Section>
 
@@ -205,6 +206,7 @@ export function SettingsPage() {
                   CLOUD_COPY.leaves['signed-in'],
                 )}
                 {AI_ANSWERS && ` ${AI_LINE}`}
+                {GOOGLE_CALENDAR && ' If you connect Google Calendar, your open job names and dates are sent to Google.'}
               </dd>
             </div>
             <div>

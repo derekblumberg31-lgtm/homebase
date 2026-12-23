@@ -8,3 +8,7 @@ verify_jwt = false
 # Checks the person's session itself, so it works with old and new signing keys.
 [functions.assistant]
 verify_jwt = false
+
+# Checks the person's session itself, like assistant.
+[functions.google-calendar]
+verify_jwt = false
