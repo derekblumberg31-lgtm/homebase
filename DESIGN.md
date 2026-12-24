@@ -239,6 +239,7 @@ All of these live in `src/ui/` and `src/features/*/components`.
   - Confirm is the native-style alert, with Cancel focused by default and the default action in ink text and destructive actions in red text, never a red fill.
   - Toasts stack, at most a few at once, from a region named "Messages" that is always in the page. Two hidden live regions (polite and assertive) carry the announcement, so a toast is not read twice. A toast with Undo, and an error, lives six seconds; a plain one about three. Hovering or focusing the stack pauses the timers. Errors are announced assertively. Each toast leaves in 150ms; under reduced motion it fades.
 - **Controls** (`controls.tsx`): TextField, TextArea, SelectField, FormGroup, SearchField, Segmented, Switch, Chips.
+- **StatusBar** (`features/tasks/StatusBar.tsx`): the open jobs as one 8px bar, red for overdue, amber for due soon and neutral for on track, never green. Each count under it is a 44px button that filters the list; tapping it again shows everything.
 - **TaskRow, Countdown, DayStrip** (`features/tasks/components.tsx`):
   - Task rows swipe left for Done. The round check at the left does the same with a tap, in a 50px-wide target.
   - A task title wraps to two lines, then ends in an ellipsis. The check stays at the first line and the row grows by one line.

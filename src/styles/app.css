@@ -5491,3 +5491,105 @@ html {
 .month-add {
   margin-top: var(--space-3);
 }
+
+.section.task-tools {
+  margin-top: var(--space-4);
+}
+
+.section.task-tools + .section {
+  margin-top: var(--space-2);
+}
+
+.search-field + .status-bar {
+  margin-top: var(--space-4);
+}
+
+/* Tasks: how the open jobs stand. Green stays for done, so "on track" is neutral. */
+.status-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 var(--space-2);
+}
+
+.status-track {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.status-track i {
+  flex-basis: 0;
+  min-width: 8px;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.is-filtered .status-track i:not(.is-on) {
+  opacity: 0.25;
+}
+
+.status-track .is-overdue {
+  background: var(--red);
+}
+
+.status-track .is-due {
+  background: var(--amber);
+}
+
+.status-track .is-healthy {
+  background: var(--ink-x);
+}
+
+.status-part {
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--text-footnote);
+}
+
+.status-part b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-part.is-overdue:not(:disabled) b {
+  color: var(--red);
+}
+
+.status-part.is-due:not(:disabled) b {
+  color: var(--amber);
+}
+
+.status-part:disabled {
+  color: var(--text-3);
+}
+
+.status-part[aria-pressed='true'] {
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sort-by {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-footnote);
+}
+
+.sort-by select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  /* 16px stops iPhone zooming the page when the menu opens. */
+  font-size: 16px;
+  font-weight: 500;
+  font-family: inherit;
+}

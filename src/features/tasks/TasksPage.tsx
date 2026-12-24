@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
 import type { Task } from '../../data/types';
 import { formatCurrency } from '../../lib/dates';
+import { readFlag, writeFlag } from '../../lib/deviceFlags';
 import { SearchField, Segmented } from '../../ui/controls';
 import { Plus } from '../../ui/Icons';
 import { EmptyState, Group, Page, Section } from '../../ui/layout';
@@ -11,19 +12,16 @@ import { TaskRow } from './components';
 import { CalendarView } from './CalendarView';
 import { CostsView } from './CostsView';
 import { addTask } from './actions';
+import { asTaskSort, groupTasks, TASK_SORTS, type OpenStatus } from './sort';
+import { StatusBar } from './StatusBar';
 import { TaskForm, type TaskDraft } from './TaskForm';
-import { annualCost, compareUrgency, withInfo, type TaskItem } from './taskMath';
+import { annualCost, withInfo, type TaskItem } from './taskMath';
 import { useTaskActions } from './useTaskActions';
 
 type View = 'list' | 'calendar' | 'costs';
 const SEARCH_AT = 6;
 
-function endOfMonth(now: number) {
-  const date = new Date(now);
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999).getTime();
-}
-
-/** Maintenance Planner: everything the home needs, soonest first. */
+/** Maintenance Planner: everything the home needs, most urgent first unless sorted another way. */
 export function TasksPage() {
   const data = useData();
   const store = useStore();
@@ -35,6 +33,8 @@ export function TasksPage() {
   // 'schedule' is the calendar's old address.
   const view: View = asked === 'calendar' || asked === 'schedule' ? 'calendar' : asked === 'costs' ? 'costs' : 'list';
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState(() => asTaskSort(readFlag('homebase:task-sort')));
+  const [picked, setPicked] = useState<OpenStatus | null>(null);
   // Other areas (Home, quick add, the Assistant, rooms, inventory) open a prefilled form with ?new=1.
   const draftFromParams = (): TaskDraft | null =>
     params.get('new')
@@ -58,18 +58,17 @@ export function TasksPage() {
   }, [newKey]);
 
   const open = useMemo(() => data.tasks.filter((task) => task.status === 'open'), [data.tasks]);
-  const items = useMemo(() => withInfo(open, now).sort(compareUrgency), [open, now]);
+  const items = useMemo(() => withInfo(open, now), [open, now]);
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return items;
     return items.filter(({ task }) => [task.name, task.location, task.notes ?? ''].some((v) => v.toLowerCase().includes(needle)));
   }, [items, query]);
 
-  const monthEnd = endOfMonth(now);
-  const thisMonth = visible.filter((item) => item.info.status === 'overdue' || item.info.dueDate.getTime() <= monthEnd);
-  const later = visible.filter((item) => !thisMonth.includes(item));
+  // Finishing the last job in the picked state shows everything again, not an empty list.
+  const status = visible.some((item) => item.info.status === picked) ? picked : null;
+  const groups = groupTasks(status ? visible.filter((item) => item.info.status === status) : visible, sort, now, data.rooms);
   const yearly = open.reduce((sum, task) => sum + annualCost(task), 0);
-  const overdue = items.filter((item) => item.info.status === 'overdue').length;
 
   function setView(next: View) {
     const p = new URLSearchParams(params);
@@ -87,7 +86,6 @@ export function TasksPage() {
   const summary = open.length
     ? [
         `${open.length} ${open.length === 1 ? 'task' : 'tasks'}`,
-        overdue ? `${overdue} overdue` : `${thisMonth.length} due this month`,
         yearly > 0 ? `${formatCurrency(Math.round(yearly))} a year` : null,
       ]
         .filter(Boolean)
@@ -132,13 +130,32 @@ export function TasksPage() {
 
       {view === 'list' && open.length > 0 && (
         <>
-          {open.length >= SEARCH_AT && (
-            <div className="section">
-              <SearchField value={query} onChange={setQuery} label="Search tasks" placeholder="Search tasks or rooms" />
-            </div>
-          )}
-          <TaskList title="This month" items={thisMonth} now={now} aside={String(thisMonth.length)} onDone={(t) => complete(t)} featureFirst />
-          <TaskList title="Later" items={later} now={now} aside={String(later.length)} onDone={(t) => complete(t)} />
+          <div className="section task-tools">
+            {open.length >= SEARCH_AT && <SearchField value={query} onChange={setQuery} label="Search tasks" placeholder="Search tasks or rooms" />}
+            {visible.length > 0 && <StatusBar items={visible} value={status} onChange={setPicked} />}
+            {visible.length > 1 && (
+              <label className="sort-by">
+                Sort by
+                <select
+                  value={sort}
+                  onChange={(event) => {
+                    const next = asTaskSort(event.target.value);
+                    setSort(next);
+                    writeFlag('homebase:task-sort', next);
+                  }}
+                >
+                  {TASK_SORTS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {groups.map((group, index) => (
+            <TaskList key={group.title} title={group.title} items={group.items} now={now} aside={String(group.items.length)} onDone={(t) => complete(t)} featureFirst={index === 0 && (sort === 'urgency' || sort === 'deadline')} />
+          ))}
           {visible.length === 0 && (
             <div className="section">
               <EmptyState inline title={`Nothing matches “${query.trim()}”`} body="Try a room or part of the task name." />

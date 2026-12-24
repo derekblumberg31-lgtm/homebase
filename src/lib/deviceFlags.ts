@@ -12,6 +12,7 @@ export type DeviceFlagKey =
   | 'homebase:alert-rows-dismissed'
   | 'homebase:ai-answers'
   | 'homebase:google-calendar'
+  | 'homebase:task-sort'
   | 'homebase:device-id'
   | 'homebase:terms-accepted'
   | 'homebase:sync-state';
