@@ -80,6 +80,8 @@ export interface HomeSystem {
   contractorId?: ID;
   /** Photo data URLs. */
   photos?: string[];
+  /** What the homeowner expects a replacement to cost, in dollars. */
+  replaceCost?: number;
   roomId?: ID;
   notes?: string;
   createdAt: Timestamp;
@@ -105,6 +107,8 @@ export interface KeyCapture {
   ratio?: number;
   headShape?: string;
   headFeat?: unknown;
+  /** Which version of the scanner measured it. Missing on photos from before versions were kept. */
+  scan?: number;
   ocrText?: string;
   ocrTokens?: string[];
 }

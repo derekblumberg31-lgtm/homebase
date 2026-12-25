@@ -61,11 +61,11 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false, g
       ],
     },
     {
-      title: 'The Assistant and reminders',
+      title: 'Homie, the built-in assistant, and reminders',
       body: [
         ai
-          ? 'The Assistant’s guides run on your device. AI answers are off unless you sign in and turn them on in Settings. When they are on, a question the guides can’t answer is sent through our sign-in provider, Supabase, to an open-source AI model on a server we run. Only the question you typed is sent, not your home’s details. We keep a daily count of your questions to limit use, but not the questions or the replies. Don’t type anything private.'
-          : 'The Assistant runs on your device. Your questions are not sent anywhere and no outside AI service is used.',
+          ? 'Homie’s guides run on your device. AI answers are off unless you sign in and turn them on in Settings. When they are on, a question the guides can’t answer is sent through our sign-in provider, Supabase, to Cloudflare, which runs an open-source AI model for us. Only the question you typed is sent, not your home’s details. Cloudflare says it doesn’t train AI on questions or replies, and doesn’t keep them once it has answered, except where the law or its agreements require. We keep a daily count of your questions to limit use, but not the questions or the replies. Don’t type anything private.'
+          : 'Homie runs on your device. Your questions are not sent anywhere and no outside AI service is used.',
         'Reminders are made on your device while Homebase is open. There is no push service, so nothing about your tasks is sent to a server to notify you.',
       ],
     },
@@ -186,7 +186,7 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'General information, not professional advice',
       body: [
-        'The Assistant’s guides, seasonal suggestions, the Home Health Check, starter jobs, typical lifespans, service intervals and cost figures are general information. They are written without seeing your home and they may be wrong, incomplete or unsuitable for it.',
+        'Homie’s guides, seasonal suggestions, the Home Health Check, starter jobs, typical lifespans, service intervals and cost figures are general information. They are written without seeing your home and they may be wrong, incomplete or unsuitable for it.',
         [
           'They are not a diagnosis, an inspection or the advice of a licensed professional.',
           'Follow the manufacturer’s instructions and your local building, electrical, gas and fire codes. Where those differ from Homebase, they win.',
@@ -259,7 +259,7 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'The app itself',
       body: [
-        'Homebase is licensed to you for personal, non-commercial use. It includes open-source software, listed under Open-source licences, which is covered by its own licences. We may change, pause or end Homebase or any part of it at any time. Save a backup first if you rely on it.',
+        'Homebase is licensed to you for personal, non-commercial use. It includes open-source software, listed under Open-source licenses, which is covered by its own licenses. We may change, pause or end Homebase or any part of it at any time. Save a backup first if you rely on it.',
       ],
     },
     {

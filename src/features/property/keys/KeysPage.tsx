@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../../../data/DataProvider';
 import { keyCode, keyFlags, keyKind, keywayEntry } from '../../../engine/keys/keyInfo';
-import { Camera } from '../../../ui/Icons';
 import { EmptyState, Group, Page, Row, Section } from '../../../ui/layout';
 import { CodeTag, useKeyways } from './CodeTag';
 
@@ -17,22 +16,22 @@ export function KeysPage() {
       title="Keys and Locks"
       subtitle={keys.length ? `${keys.length} ${keys.length === 1 ? 'key' : 'keys'} saved` : undefined}
       back={{ to: '/property', label: 'Property' }}
-      actions={
-        <Link className="round-button" to="/property/identify-key" aria-label="Identify a key">
-          <Camera size={19} />
-        </Link>
-      }
     >
       {keys.length === 0 ? (
         <div className="section">
           <EmptyState
             title="No keys saved yet"
             body="Lay a key flat on a plain surface and take a photo. Homebase learns its cuts, tells you which key it is next time, and finds the blank you need for a copy."
-            action={{ label: 'Identify a key', to: '/property/identify-key' }}
+            action={{ label: 'Scan a key', to: '/property/identify-key' }}
           />
         </div>
       ) : (
         <>
+          <div className="button-stack">
+            <Link className="button is-primary is-block" to="/property/identify-key">
+              Scan a key
+            </Link>
+          </div>
           <Section>
             <Group>
               {keys.map((item) => {
@@ -51,11 +50,6 @@ export function KeysPage() {
               })}
             </Group>
           </Section>
-          <div className="button-stack">
-            <Link className="button is-primary is-block" to="/property/identify-key">
-              Identify a key
-            </Link>
-          </div>
         </>
       )}
     </Page>

@@ -54,7 +54,7 @@ export async function createRepairTask(store: HomeStore, issue: Issue, urgent: b
     notes: [issueSummary(issue), issue.guide.safety ? `When to call a pro: ${issue.guide.safety}` : null].filter(Boolean).join('\n\n'),
   });
   await store.put('tasks', task);
-  await store.log('task-added', `Repair added from the Assistant: ${task.name}`, `/tasks/${task.id}`);
+  await store.log('task-added', `Repair added from Homie: ${task.name}`, `/tasks/${task.id}`);
   return task;
 }
 

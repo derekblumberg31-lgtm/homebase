@@ -29,6 +29,9 @@ interface Rule {
   guess: Omit<TaskGuess, 'matched'>;
 }
 
+/** Something is wrong, so it's a repair whatever it's about: "water heater leaking" isn't the yearly flush. */
+const TROUBLE = /\b(fix|repair|broken?|leak\w*|drip\w*|burst|clog\w*|stuck|crack\w*|isn.?t|doesn.?t|won.?t|not \w+ing|stopped|nois[ey]|no (heat|power|hot water))\b/;
+
 const RULES: Rule[] = [
   {
     id: 'hvac-filter',
@@ -105,7 +108,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'repair',
-    test: /\b(fix|repair|broken|replace|clog\w*|stuck|crack\w*|won.?t|not working)\b/,
+    test: new RegExp(`${TROUBLE.source}|\\breplace\\b`),
     guess: { typeId: 'custom', kind: 'repair', category: 'maintenance', intervalDays: 30, priority: 'normal', seasonal: false },
   },
   {
@@ -116,7 +119,10 @@ const RULES: Rule[] = [
 ];
 
 /** One-tap common jobs for the first step of the form. */
-export const COMMON_JOBS = RULES.filter((r) => r.label).map((r) => ({ id: r.id, label: r.label!, name: r.guess.name ?? r.label! }));
+export const COMMON_JOBS = RULES.filter((r) => r.label).map((r) => ({ id: r.id, label: r.label!, name: r.guess.name ?? r.label!, kind: r.guess.kind }));
+
+/** Both repeat, or both are done once. */
+export const sameRhythm = (a: TaskKind, b: TaskKind) => (a === 'maintenance') === (b === 'maintenance');
 
 export function guessForJob(id: string): TaskGuess | null {
   const rule = RULES.find((r) => r.id === id);
@@ -126,8 +132,8 @@ export function guessForJob(id: string): TaskGuess | null {
 export function inferTask(text: string): TaskGuess | null {
   const q = text.toLowerCase().trim();
   if (q.length < 3) return null;
-  const rule = RULES.find((r) => r.test.test(q));
-  if (rule) return { ...rule.guess, name: undefined, matched: rule.label ?? rule.id };
+  const rule = RULES.find((r) => r.test.test(q) && !(r.guess.kind === 'maintenance' && TROUBLE.test(q)));
+  if (rule) return { ...rule.guess, name: undefined, matched: rule.label };
   // Fall back to the Maintenance Planner presets by shared words.
   const words = new Set(q.split(/[^a-z]+/).filter((w) => w.length > 3));
   const preset = TASK_PRESETS.filter((p) => p.id !== 'custom').find((p) => {
@@ -154,12 +160,14 @@ export type GuessFields = Partial<Pick<TaskGuess, 'kind' | 'typeId' | 'intervalD
 /**
  * The form fields a guess may fill in, leaving out anything the homeowner already set. The typical
  * cost is deliberately never among them: it is shown as a hint and only saved if they type it.
+ * `chosen` is "One-off task" or "Repeating task" from the + menu: the words typed after it can't undo that.
  */
-export function guessFields(guess: TaskGuess, touched: ReadonlySet<string>): GuessFields {
+export function guessFields(guess: TaskGuess, touched: ReadonlySet<string>, chosen?: TaskKind): GuessFields {
   const fields: GuessFields = {};
-  if (!touched.has('kind')) fields.kind = guess.kind;
+  const fits = !chosen || sameRhythm(guess.kind, chosen);
+  if (!touched.has('kind') && fits) fields.kind = guess.kind;
   if (!touched.has('typeId')) fields.typeId = guess.typeId;
-  if (!touched.has('interval')) fields.intervalDays = guess.intervalDays;
+  if (!touched.has('interval') && fits) fields.intervalDays = guess.intervalDays;
   if (!touched.has('priority')) fields.priority = guess.priority;
   if (!touched.has('category')) fields.category = guess.category;
   if (!touched.has('seasonal')) fields.seasonal = guess.seasonal;

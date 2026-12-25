@@ -23,7 +23,7 @@ export function TabBar({ badges }: { badges: Partial<Record<Area['id'], Badge>> 
     slid.current = false;
   }
   function move(event: PointerEvent) {
-    if (startX.current === null || !bar.current) return;
+    if (!event.isPrimary || startX.current === null || !bar.current) return;
     if (!slid.current) {
       if (Math.abs(event.clientX - startX.current) < SLIDE_START) return;
       slid.current = true;
@@ -45,8 +45,8 @@ export function TabBar({ badges }: { badges: Partial<Record<Area['id'], Badge>> 
       aria-label="Main"
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={() => end(true)}
-      onPointerCancel={() => end(false)}
+      onPointerUp={(event) => event.isPrimary && end(true)}
+      onPointerCancel={(event) => event.isPrimary && end(false)}
       onClickCapture={(event: MouseEvent) => {
         // The click that follows a slide belongs to the slide.
         if (!slid.current) return;

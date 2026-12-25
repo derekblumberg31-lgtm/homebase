@@ -20,7 +20,7 @@ export const AREAS: Area[] = [
   { id: 'home', label: 'Home', path: '/home', icon: House, summary: 'What needs you today', inTabBar: true },
   { id: 'property', label: 'Property', path: '/property', icon: Building, summary: 'Rooms, systems, belongings and keys', inTabBar: true },
   { id: 'tasks', label: 'Tasks', path: '/tasks', icon: ClipboardCheck, summary: 'Maintenance, repairs and projects', inTabBar: true },
-  { id: 'assistant', label: 'Assistant', path: '/assistant', icon: MessageCircle, summary: 'Help with fixes, planning and questions', inTabBar: true },
+  { id: 'assistant', label: 'Homie', path: '/assistant', icon: MessageCircle, summary: 'Help with fixes, planning and questions', inTabBar: true },
   { id: 'records', label: 'Records', path: '/records', icon: Folder, summary: 'Warranties, receipts and service history', inTabBar: true },
   { id: 'settings', label: 'Settings', path: '/settings', icon: Settings, summary: 'Household, notifications and your data', inTabBar: false },
 ];

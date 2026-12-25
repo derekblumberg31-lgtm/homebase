@@ -42,6 +42,11 @@ describe('groupTasks', () => {
     expect(shape('urgency')).toEqual([['Overdue', 'late-high', 'late'], ['Due soon', 'soon'], ['On track', 'fine', 'later']]);
   });
 
+  it('keeps low priority in date order, because the row doesn’t show it', () => {
+    const [group] = groupTasks(withInfo([job('normal', 60), job('low', 20, { priority: 'low' })], now), 'urgency', now, rooms);
+    expect(group.items.map((i) => i.task.id)).toEqual(['low', 'normal']);
+  });
+
   it('sorts by priority, most urgent first inside each, and leaves out empty groups', () => {
     expect(shape('priority')).toEqual([['High priority', 'late-high'], ['Normal priority', 'late', 'fine', 'later'], ['Low priority', 'soon']]);
     expect(groupTasks([], 'priority', now, rooms)).toEqual([]);

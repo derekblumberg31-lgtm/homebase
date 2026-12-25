@@ -89,7 +89,7 @@ export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd,
           {count === 0 ? 'Add jobs' : `Add ${count} ${count === 1 ? 'job' : 'jobs'}`}
         </button>
         <div className="starter-links">
-          <Link className="text-button" to="/tasks?new=1&kind=maintenance">
+          <Link className="text-button" to="/tasks?new=1">
             Add your own
           </Link>
           <button type="button" className="text-button" onClick={onDismiss}>

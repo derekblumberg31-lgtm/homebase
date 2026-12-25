@@ -6,8 +6,7 @@ import { useCloud } from '../../cloud/cloudContext';
 import { uid } from '../../data/ids';
 import { Send } from '../../ui/Icons';
 import { Row } from '../../ui/layout';
-import { LOOKUP_QUESTIONS, SUGGESTED_QUESTIONS } from './guides';
-import { LocalGuideProvider, type Answer, type AssistantProvider } from './provider';
+import { LocalGuideProvider, suggestionsFor, type Answer, type AssistantProvider } from './provider';
 import { IssueAnswer, type IssueState } from './IssueAnswer';
 
 interface Message {
@@ -18,13 +17,13 @@ interface Message {
   issue?: IssueState;
 }
 
-// One conversation while Homebase is open, shared by the Assistant page and the Ask Homebase panel.
+// One conversation while Homebase is open, shared by the Assistant page and the Ask Homie panel.
 // Nothing here is stored or sent anywhere.
 let conversation: Message[] = [];
 
 interface AssistantChatProps {
   provider?: AssistantProvider;
-  /** The panel version: tighter spacing, fewer suggestions, focus goes straight to the question. */
+  /** The panel version: tighter spacing, focus goes straight to the question. */
   compact?: boolean;
   /** Shown before the first message, e.g. "1 job is overdue". */
   nudge?: { text: string; href: string; label: string };
@@ -76,7 +75,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
           setAsking(true);
           answer = await askModel(text).then(
             (reply) => ({ text: reply, source: 'Written by an AI model · can be wrong, not a diagnosis' }),
-            (cause: unknown) => ({ ...answer, text: `${cause instanceof Error ? cause.message : 'The AI model didn’t reply.'} ${answer.text}` }),
+            (cause: unknown) => ({ ...answer, text: `${cause instanceof Error ? cause.message : 'The AI model didn’t reply.'} If anyone could be in danger, leave the home and call 911.` }),
           );
         } else {
           answer = { ...answer, actions: [{ label: 'Turn on AI answers', href: '/settings#ai' }] };
@@ -104,7 +103,6 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
     navigate(href);
   };
   const lastQuestionId = messages.filter((m) => m.role === 'user').at(-1)?.id;
-  const suggestions = SUGGESTED_QUESTIONS.slice(0, 4);
 
   return (
     <div className={`assistant ${compact ? 'is-compact' : ''}`}>
@@ -112,7 +110,6 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
         {messages.length === 0 && (
           <div className="assistant-welcome">
             <h2 className="assistant-hello">What’s going on?</h2>
-            <p>Pick the closest one, or describe it below.</p>
             {nudge && (
               <p className="bubble-nudge">
                 {nudge.text}{' '}
@@ -122,19 +119,10 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
               </p>
             )}
             <div className="group suggestions">
-              {suggestions.map((q) => (
+              {suggestionsFor(data, now).map((q) => (
                 <Row key={q} title={q} chevron onClick={() => void ask(q)} />
               ))}
             </div>
-            {!compact && (
-              <div className="chips lookup-chips" role="group" aria-label="More to ask">
-                {LOOKUP_QUESTIONS.map((q) => (
-                  <button key={q} type="button" className="chip" onClick={() => void ask(q)}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
@@ -209,7 +197,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
           className="input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ask about a fix or a plan"
+          placeholder="Ask a question"
           autoComplete="off"
           data-autofocus={compact ? '' : undefined}
         />

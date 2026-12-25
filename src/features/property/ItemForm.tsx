@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useData } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { Item, ItemKind } from '../../data/types';
-import { isRealDate, toDateInput } from '../../lib/dates';
+import { isRealDate, MONEY_ERROR, parseCurrency, toDateInput } from '../../lib/dates';
 import { compressPhoto } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Section } from '../../ui/layout';
@@ -43,12 +43,12 @@ export function ItemForm({ item, draft, onClose, onSave }: { item?: Item; draft?
 
   function save() {
     const next: Record<string, string> = {};
-    const price = value.trim() ? Number(value) : undefined;
+    const price = parseCurrency(value);
     if (!name.trim()) next.name = 'Give it a name.';
-    if (price !== undefined && !(price >= 0)) next.value = 'Use a positive amount.';
+    if (price === null) next.value = MONEY_ERROR;
     if (purchaseDate && !isRealDate(purchaseDate)) next.purchaseDate = 'Pick a real date.';
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (price === null || Object.keys(next).length) return;
     const now = new Date().toISOString();
     onSave({
       id: item?.id ?? uid(),

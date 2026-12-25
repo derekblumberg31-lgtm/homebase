@@ -15,7 +15,7 @@ Homeowners (and renters) who want one calm place for their home: what needs doin
 Homebase is "Your intelligent homeowner assistant". It brings together two earlier apps: Replacely (recurring maintenance countdowns) and KeyFinder (identifying house keys from photos). It adds a property profile, Home Inventory, Warranty Vault, Service History and offline guided help. Success means the homeowner trusts Home to tell them what needs attention, and finds any record in seconds.
 
 ## Positioning
-A local-first home manager: no account, no server, everything on the device, with one backup file covering all of it. It is proactive (alerts, seasonal recommendations, a Home Health Check) without turning into a dashboard.
+A local-first home manager: no account needed, everything on the device, with one backup file covering all of it. Signing in is optional and keeps a copy in the owner's account. It is proactive (alerts, seasonal recommendations, a Home Health Check) without turning into a dashboard.
 
 ## Operating Context
 - Opened briefly and often: checking Home, marking a job done, photographing a key, filing a receipt.
@@ -24,15 +24,16 @@ A local-first home manager: no account, no server, everything on the device, wit
 
 ## Capabilities and Constraints
 - Areas:
-  - Home: dashboard
-  - Property: details, rooms, systems, Home Inventory, Keys and locks, Identify a key
-  - Tasks: Maintenance Planner, Schedule, Costs
-  - Assistant: offline guides
-  - Records: Warranty Vault, documents, Service History
+  - Home: the next jobs, and what needs a look
+  - Property: details, rooms, systems, Home Inventory, Keys and locks with Scan a key, a replacement planner, a house-sitter sheet, a belongings list for insurance
+  - Tasks: Maintenance Planner, Calendar, Costs
+  - Homie, the assistant: offline guides
+  - Records: warranties and claims, documents, Service History
+  - Search across everything
   - Settings
 - Data is in IndexedDB (`homebase`, versioned migrations). Files are kept as blobs. JSON backup and restore of a Homebase backup.
-- The key engine (OpenCV + Tesseract, about 21 MB) loads only on Identify a key and is cached after first use.
-- Stack: React 19, TypeScript, Vite 7, react-router 7, vite-plugin-pwa. Deployed to Netlify via `deploy.sh`.
+- The key engine (OpenCV + Tesseract, about 21 MB) loads only on Scan a key and is cached after first use.
+- Stack: React 19, TypeScript, Vite 7, react-router 7, vite-plugin-pwa. Deployed to GitHub Pages on every push to `main`.
 
 ## Brand Commitments
 - Name: Homebase. Tagline: "Your intelligent homeowner assistant".

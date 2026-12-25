@@ -21,7 +21,7 @@ export function AssistantPanel({ nudge, onClose }: { nudge?: { text: string; hre
   return createPortal(
     <div ref={ref} className="assistant-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="assistant-panel-head">
-        <h2 id={titleId}>Ask Homebase</h2>
+        <h2 id={titleId}>Ask Homie</h2>
         <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
           <X size={18} />
         </button>

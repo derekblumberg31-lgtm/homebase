@@ -1,11 +1,13 @@
 import type { HomeData } from '../../data/store';
-import { addDays, formatCurrency, formatDate, toDateInput } from '../../lib/dates';
+import { formatCurrency, formatDate } from '../../lib/dates';
 import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from '../property/labels';
+import { coversFor, endingWithin, endsText } from '../records/coverage';
 import { RECORD_KIND_LABEL } from '../records/labels';
 import { recommendationsFor } from '../home/insights';
+import { shutoffLocation } from '../safety/safety';
 import { annualCost, compareUrgency, countdownText, withInfo } from '../tasks/taskMath';
 import { GUIDES, type Guide, type GuideAction } from './guides';
-import { commonReply, homeReply } from './phrases';
+import { commonReply, dangerReply, homeReply } from './phrases';
 import { findSubject, issueContextFor, type IssueContext } from './issueContext';
 import { plural } from '../../lib/plural';
 
@@ -17,9 +19,9 @@ export interface Answer {
   actions?: GuideAction[];
   /** Where the answer came from, shown under it. */
   source: string;
-  /** A homeowner problem: the guide, plus what this home already knows about it. */
   /** Nothing built in matched, so an AI model may be asked if the person turned that on. */
   unmatched?: boolean;
+  /** A homeowner problem: the guide, plus what this home already knows about it. */
   issue?: { guide: Guide; question: string; context: IssueContext };
 }
 
@@ -34,12 +36,19 @@ export interface AssistantProvider {
 
 const words = (s: string) => s.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9/]+/).filter(Boolean);
 
+/** "How do I clean the oven?" names a thing, not a fault, so one matching word isn't enough to open a trouble guide. */
+const CHORE = /^(how|what|which|when|where|can|could|should|is|do|does)\b.*\b(add|adjust|buy|change|choose|clean|cover|flush|hang|hide|install|insulate|loose|move|organize|paint|pick|refinish|remove|replace|sand|seal|set|stain|store|use|wash)\b|^(what (temperature|size|kind|type|color)|how (long|many)|is it (safe|ok|okay|normal))\b/;
+
+/** Says something quit without saying what kind of thing it is. Only used when no guide matches, so "the heat stopped working" stays about heat. */
+const QUIT = /\b(stopped|not working|(isn|doesn|don|won)[’']?t (work(ing)?|start|turn on|run))\b/;
+
 function scoreGuide(guide: Guide, question: string): number {
   const q = question.toLowerCase();
   const tokens = new Set(words(question));
   let score = 0;
   for (const keyword of guide.keywords) {
-    if (keyword.includes(' ') ? q.includes(keyword) : tokens.has(keyword)) score += keyword.includes(' ') ? 3 : 2;
+    const word = typeof keyword === 'string' && !keyword.includes(' ');
+    if (typeof keyword !== 'string' ? keyword.test(q) : word ? tokens.has(keyword) : q.includes(keyword)) score += word ? 2 : 3;
   }
   return score;
 }
@@ -123,6 +132,9 @@ function answerFromData(question: string, data: HomeData, now: number): Answer |
       };
     }
     const system = data.systems.find((s) => mentions([s.name, SYSTEM_LABEL[s.kind], s.brand], subjectWords(question)) > 0);
+    // The end date may be kept on the system itself, with no record.
+    const cover = kindAsked === 'warranty' && system && coversFor(data, now).find((c) => c.system?.id === system.id);
+    if (cover) return { title: cover.title, text: `${endsText(cover)}.`, source: 'Home Systems', actions: [{ label: `Open ${system.name}`, href: cover.to }] };
     return {
       text: `I couldn’t find a ${label} that mentions “${subject}”.${system ? ` You have ${system.name}${system.installYear ? `, installed ${system.installYear}` : ''} in Home Systems; save its ${label} so it’s here next time.` : ' If you have it on paper, snap a photo and save it in Records.'}`,
       source: 'Your records',
@@ -184,18 +196,16 @@ function answerFromData(question: string, data: HomeData, now: number): Answer |
   }
 
   if (/warrant|expir|insurance/.test(q)) {
-    const today = toDateInput(new Date(now));
-    const soon = toDateInput(addDays(new Date(now), 90));
-    const ending = data.records.filter((r) => r.expiresAt && r.expiresAt >= today && r.expiresAt <= soon);
-    if (data.records.filter((r) => r.kind === 'warranty').length === 0) {
+    const ending = endingWithin(data, now, 90);
+    if (coversFor(data, now).length === 0) {
       return { text: 'You haven’t saved any warranties yet. Add one with its end date and Homebase reminds you two months before it runs out.', source: 'Your records', actions: [{ label: 'Add a warranty', href: '/records?new=warranty' }] };
     }
     return ending.length
-      ? { title: `${ending.length} ending in the next 90 days`, text: 'Check what’s covered before they end:', steps: ending.map((r) => `${r.title}: ends ${formatDate(r.expiresAt!)}`), source: 'Your records', actions: [{ label: 'Open the warranty vault', href: '/records' }] }
-      : { text: 'No warranties end in the next 90 days.', source: 'Your records', actions: [{ label: 'Open the warranty vault', href: '/records' }] };
+      ? { title: `${ending.length} ending in the next 90 days`, text: 'Check what’s covered before they end:', steps: ending.map((c) => `${c.title}: ends ${formatDate(c.ends)}`), source: 'Your records', actions: [{ label: 'Open the warranty vault', href: '/records?show=warranties' }] }
+      : { text: 'No warranties end in the next 90 days.', source: 'Your records', actions: [{ label: 'Open the warranty vault', href: '/records?show=warranties' }] };
   }
 
-  if (/(how much|spend|spending|upkeep cost|yearly cost|budget for upkeep)/.test(q)) {
+  if (/how much .*\b(i|we|upkeep|maintenance)\b|spend|upkeep cost|yearly cost|budget for upkeep/.test(q)) {
     const yearly = open.reduce((sum, i) => sum + annualCost(i.task), 0);
     return { text: yearly ? `Based on the costs you’ve entered, recurring upkeep runs about ${formatCurrency(Math.round(yearly))} a year.` : 'Add costs to your tasks and Homebase will estimate your yearly upkeep.', source: 'Your tasks', actions: [{ label: 'See costs', href: '/tasks?view=costs' }] };
   }
@@ -213,6 +223,16 @@ const guideAnswer = (guide: Guide, question: string, data: HomeData, now: number
   issue: { guide, question, context: issueContextFor(guide, question, data, now) },
 });
 
+/** The first screen's questions: common problems, with up to two of the last ones traded for a look-up this home has an answer to. */
+export function suggestionsFor(data: HomeData, now: number): string[] {
+  const lookups: string[] = [];
+  if (withInfo(data.tasks.filter((t) => t.status === 'open'), now).some((i) => i.info.daysLeft <= 7)) lookups.push('What’s due this week?');
+  if (coversFor(data, now).some((c) => c.record?.kind !== 'insurance')) lookups.push('Which warranties are ending soon?');
+  if (shutoffLocation(data, 'water-shutoff')) lookups.push('Where is my water shutoff?');
+  const problems = ['There’s water leaking under the sink', 'The heat isn’t working', 'My smoke alarm keeps chirping', 'The power is out in part of the house'];
+  return [...problems.slice(0, 4 - Math.min(2, lookups.length)), ...lookups.slice(0, 2)];
+}
+
 export const LocalGuideProvider: AssistantProvider = {
   name: 'Homebase guides',
   async answer(question, data, now) {
@@ -220,6 +240,8 @@ export const LocalGuideProvider: AssistantProvider = {
     const q = question.toLowerCase();
     const urgent = GUIDES.find((guide) => guide.urgentWhen?.test(q));
     if (urgent) return guideAnswer(urgent, question, data, now);
+    const danger = dangerReply(question);
+    if (danger) return danger;
     const common = commonReply(question, data);
     if (common) return common;
     const fromData = answerFromData(question, data, now);
@@ -228,13 +250,13 @@ export const LocalGuideProvider: AssistantProvider = {
     if (home) return home;
     const { system, item } = findSubject(question, data);
     const ranked = GUIDES.map((g) => ({ g, score: scoreGuide(g, question) + (system && g.systemKinds?.includes(system.kind) ? 3 : 0) }))
-      .filter((r) => r.score > 0)
+      .filter((r) => r.score >= (CHORE.test(q) ? 4 : 1))
       .sort((a, b) => b.score - a.score);
-    // "Problem with my dishwasher": a named appliance or system with no other clue gets the appliance guide.
-    const best = ranked[0]?.g ?? (system || item ? GUIDES.find((g) => g.id === (system ? kindGuide(system.kind) : 'appliance')) : undefined);
+    // "Problem with my dishwasher" and "the doorbell stopped": a named thing, or anything that quit, gets the appliance guide.
+    const best = ranked[0]?.g ?? (system || item || (QUIT.test(q) && !CHORE.test(q)) ? GUIDES.find((g) => g.id === (system ? kindGuide(system.kind) : 'appliance')) : undefined);
     if (!best) {
       return {
-        text: 'I don’t have a guide for that yet. If anyone could be in danger, leave the home and call 911. I can help with gas smells, fire and smoke, leaks, no heat or hot water, power outages, alarms, broken appliances, frozen pipes, clogs, air conditioning, keys and lockouts, and planning projects. I can also look things up in your home: what to maintain this month, a warranty or manual, when a job was last done, or how old a system is.',
+        text: 'I don’t have a guide for that yet. If anyone could be in danger, leave the home and call 911. If something’s broken, name it and say what it’s doing, like “dryer won’t start”.',
         source: 'Homebase guides',
         unmatched: true,
       };

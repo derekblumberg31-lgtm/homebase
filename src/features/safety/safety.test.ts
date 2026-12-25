@@ -4,7 +4,7 @@ import { emptyData, type HomeData } from '../../data/store';
 import type { HomeRecord } from '../../data/types';
 import { freshStore } from '../../test/freshStore';
 import { saveLocation } from '../home/starterActions';
-import { CONTACT_ROLES, contactsFor, noGas, SHUTOFFS, shutoffLocation, shutoffProgress, shutoffRecord, telHref } from './safety';
+import { CONTACT_ROLES, contactsFor, noGas, otherContacts, saveShutoff, SHUTOFFS, shutoffLocation, shutoffProgress, shutoffRecord, telHref } from './safety';
 
 const note = (over: Partial<HomeRecord> = {}): HomeRecord => ({
   id: 'n1',
@@ -42,6 +42,14 @@ describe('shutoffLocation', () => {
     };
     expect(shutoffLocation(data, 'water-shutoff')).toBe('Garage');
   });
+
+  it('finds a note titled by hand in another spelling, but never a different valve', () => {
+    const at = (...records: HomeRecord[]) => shutoffLocation({ ...emptyData(), records }, 'water-shutoff');
+    expect(at(note({ title: 'Main water shut-off' }))).toBe('Basement');
+    expect(at(note({ title: 'Water shut off valve' }))).toBe('Basement');
+    expect(at(note({ title: 'Water shutoff for the garden hose' }))).toBeUndefined();
+    expect(at(note({ id: 'n2', title: 'Water shut-off', notes: 'Old' }), note())).toBe('Basement');
+  });
 });
 
 describe('saveLocation with photos', () => {
@@ -65,6 +73,17 @@ describe('saveLocation with photos', () => {
     await saveLocation(store, 'gas-shutoff', 'Side of house', { fileIds: [file.id] });
     await saveLocation(store, 'gas-shutoff', 'Side of house, left');
     expect(store.getSnapshot().records[0].fileIds).toEqual([file.id]);
+  });
+
+  it('saving over a note in another spelling keeps one note, and Undo keeps its photo', async () => {
+    const store = await freshStore();
+    const file = await store.saveFile(new Blob(['x'], { type: 'image/jpeg' }), 'x.jpg');
+    await store.put('records', note({ title: 'Main water shut-off', fileIds: [file.id] }));
+    const undo = await saveShutoff(store, 'water-shutoff', 'Garage', [file.id]);
+    expect(store.getSnapshot().records).toHaveLength(1);
+    await undo();
+    expect(store.getSnapshot().records).toMatchObject([{ notes: 'Basement', fileIds: [file.id] }]);
+    expect(await store.getFile(file.id)).toBeDefined();
   });
 });
 
@@ -170,6 +189,14 @@ describe('contacts', () => {
       records: [contact({ id: 'a', phone: undefined, updatedAt: '2026-11-09T00:00:00.000Z' }), contact({ id: 'b', updatedAt: '2026-10-01T00:00:00.000Z' }), contact({ id: 'c', updatedAt: '2026-11-02T00:00:00.000Z' })],
     };
     expect(contactsFor(data, 'plumber').map((r) => r.id)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('lists a neighbor with a number after the roles, and nobody twice', () => {
+    const data: HomeData = {
+      ...emptyData(),
+      records: [contact(), contact({ id: 'n', title: 'Maria next door', vendor: 'Neighbor' }), contact({ id: 'x', title: 'Ace Locks', vendor: 'Locksmith', phone: undefined })],
+    };
+    expect(otherContacts(data).map((r) => r.id)).toEqual(['n']);
   });
 });
 

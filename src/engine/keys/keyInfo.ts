@@ -73,14 +73,14 @@ export function whereToCut(type?: string): string {
   switch (type) {
     case 'house':
     case 'padlock':
-      return 'A hardware-store key counter, a key kiosk, or a locksmith. Bring the original so they can confirm the blank.';
+      return 'Get it cut at a hardware-store key counter, a key kiosk or a locksmith.';
     case 'mailbox':
-      return 'Cluster and apartment boxes: ask the property manager or post office, since they usually own the lock. A private mailbox lock: a locksmith can cut one if the blank or key code is known.';
+      return 'For a shared or apartment mailbox, ask the property manager or post office, since they usually own the lock. For your own mailbox, a locksmith can cut one.';
     case 'car':
-      return 'An automotive locksmith or the dealer. Older keys without a chip can be cut at many hardware stores; chipped keys and remotes also need programming. Have your VIN and proof of ownership ready.';
+      return 'Ask an automotive locksmith or the dealer, and have your VIN and proof of ownership ready. Many hardware stores can cut older keys that have no chip.';
     case 'high security':
-      return 'An authorized dealer for that brand, usually with the key’s ID card or the owner’s authorization.';
+      return 'Only an authorized dealer for that brand can cut it, usually with the key’s ID card or the owner’s permission.';
     default:
-      return 'A locksmith. Bring the key so they can identify the blank.';
+      return 'A locksmith can identify the blank and cut it.';
   }
 }

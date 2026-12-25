@@ -4,24 +4,25 @@ Your intelligent homeowner assistant. One local-first app for what needs doing, 
 
 Homebase replaces two earlier apps and keeps everything they did:
 
-- **Replacely** became the **Maintenance Planner**, which lives in Tasks: countdowns, the day strip, presets, Schedule, Costs and completion history.
-- **KeyFinder** became **Keys and locks** inside Property: identify a key from a photo, match it against saved keys, train it with more photos, and see the replacement blank and where to get it cut.
+- **Replacely** became the **Maintenance Planner**, which lives in Tasks: countdowns, the day strip, presets, Calendar, Costs and completion history.
+- **KeyFinder** became **Keys and locks** inside Property: scan a key to find out which one it is, add photos so it's recognised more easily, and see which blank to ask for and where to get a copy cut.
 
 ## Areas
 
 | Area | What's there |
 |---|---|
-| Home | Needs attention (overdue, urgent, ending warranties, aging systems), Due this month, the starter Home Health Check, quick actions, your home's records, backup reminder, recent activity |
-| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Keys and locks, Identify a key |
-| Tasks | Maintenance Planner, Schedule and Costs; maintenance, repairs and projects |
-| Assistant | Offline guided help: emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
-| Records | Warranty Vault, receipts, manuals and other documents with attached files, Service History |
-| Settings | Household members, property, appearance, notifications, integrations, data and privacy, backup and restore, privacy policy, terms of use and licences |
+| Home | The next three jobs, what needs a look (ending warranties, aging systems, a backup that's due), and pages for Coming up, This season, the Home Health Check and Activity |
+| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Keys and locks with Scan a key, a replacement planner, a house-sitter sheet and a belongings list for insurance |
+| Tasks | Maintenance Planner, Calendar and Costs; maintenance, repairs and projects |
+| Homie (the assistant) | Offline guided help: emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
+| Records | Warranties by what ends next, with a claim message written from what's saved; receipts, manuals and other documents with attached files; Service History |
+| Search | One box that finds any job, record, item, system, key or room |
+| Settings | Household members, appearance, reminders and calendars, optional sign-in and sync, backup and restore, privacy policy, terms of use and licenses |
 
 ## Data
 
 - Everything is stored on the device in IndexedDB (`homebase`). There's no account and no server unless you turn on optional sign-in and sync (below).
-- **Settings → Data and privacy → Save a backup** saves one JSON file, including attached files.
+- **Settings → Your data and privacy → Save a backup** saves one JSON file, including attached files.
 - **Restore from a backup** (in Settings, or on the welcome screen when moving to a new device) restores a Homebase backup.
 
 ## Development
@@ -44,7 +45,7 @@ npm test
 npm run build
 ```
 
-`npm run build` type-checks, then builds to `dist/`. The key engine in `public/engine/` (OpenCV + Tesseract, about 21 MB) is left out of the precache. It loads on first use of Identify a key and is cached after that.
+`npm run build` type-checks, then builds to `dist/`. The key engine in `public/engine/` (OpenCV + Tesseract, about 21 MB) is left out of the precache. It loads on first use of Scan a key and is cached after that. The scanner's own scripts are checked for a newer version when online, so a fix reaches people who already used it.
 
 ## Deploy
 

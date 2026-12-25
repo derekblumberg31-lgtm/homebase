@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useData, useStore } from '../../data/DataProvider';
+import { useData, useNow, useStore } from '../../data/DataProvider';
 import type { StoredFile } from '../../data/types';
 import { formatCurrency, formatDate, toDateInput } from '../../lib/dates';
 import { formatBytes } from '../../lib/images';
@@ -10,6 +10,9 @@ import { EmptyState, Group, Page, Row, Section, Skeleton } from '../../ui/layout
 import { Mail, Phone } from '../../ui/Icons';
 import { Confirm, useToast } from '../../ui/overlays';
 import { telHref } from '../safety/safety';
+import { CoverActions, CoverHero } from './CoverParts';
+import { claimFacts, coversFor } from './coverage';
+import { damageReportHref } from './damageReport';
 import { RECORD_KIND_LABEL } from './labels';
 import { RecordForm } from './RecordForm';
 
@@ -34,6 +37,7 @@ export function RecordPage() {
   const store = useStore();
   const toast = useToast();
   const navigate = useNavigate();
+  const now = useNow();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const record = data.records.find((r) => r.id === recordId);
@@ -51,6 +55,10 @@ export function RecordPage() {
 
   const item = data.items.find((i) => i.id === record.itemId);
   const system = data.systems.find((s) => s.id === record.systemId);
+  const thing = system ?? item;
+  const thingTo = system ? `/property/systems/${system.id}` : `/property/items/${item?.id}`;
+  const cover = coversFor(data, now).find((c) => c.record?.id === record.id);
+  const facts = cover && record.kind === 'warranty' ? claimFacts(data, cover) : [];
   const today = toDateInput();
 
   function open(file: StoredFile) {
@@ -60,17 +68,39 @@ export function RecordPage() {
 
   return (
     <Page title={record.title} subtitle={RECORD_KIND_LABEL[record.kind]} back={{ to: '/records', label: 'Records' }} actions={<button type="button" className="button is-quiet" onClick={() => setEditing(true)}>Edit</button>}>
-      <Section>
-        <Group>
-          {record.date && <Row title={record.kind === 'warranty' ? 'Starts' : 'Date'} value={formatDate(record.date)} />}
-          {record.expiresAt && <Row title={record.expiresAt < today ? 'Ended' : 'Ends'} value={formatDate(record.expiresAt)} />}
-          {record.vendor && <Row title={record.kind === 'contractor' ? 'Trade' : 'From'} value={record.vendor} />}
-          {record.amount != null && <Row title="Amount" value={formatCurrency(record.amount)} />}
-          {!record.date && !record.expiresAt && !record.vendor && record.amount == null && !record.phone && !record.email && record.kind !== 'note' && (
-            <Row title="No details yet" sub={record.kind === 'contractor' ? 'Add their trade, phone and email with Edit.' : 'Add dates, the seller and the amount with Edit.'} wrap />
-          )}
-        </Group>
-      </Section>
+      {cover && <CoverHero cover={cover} now={now} />}
+      {cover && <CoverActions cover={cover} primary />}
+      {record.kind === 'insurance' && (
+        <div className="button-stack task-actions">
+          <Link className="button is-secondary is-block" to={damageReportHref()}>
+            Write a damage report
+          </Link>
+        </div>
+      )}
+
+      {thing && (
+        <Section title={facts.length ? 'What they’ll ask for' : 'For'}>
+          <Group>
+            <Row title={thing.name} sub={facts.length ? undefined : [thing.brand, thing.model].filter(Boolean).join(' ') || undefined} to={thingTo} />
+            {facts.map((f) => (
+              <Row
+                key={f.label}
+                title={f.label}
+                value={f.value ?? 'Add'}
+                label={f.value ? undefined : `Add the ${f.label.toLowerCase()}`}
+                to={f.value && f.label !== 'Receipt' ? undefined : f.to}
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+      {record.kind === 'warranty' && !thing && (
+        <Section>
+          <Group>
+            <Row title="Say what it covers" sub="Link the appliance or system, and its model and serial number are ready for a claim." wrap onClick={() => setEditing(true)} chevron />
+          </Group>
+        </Section>
+      )}
 
       {(record.phone || record.email) && (
         <Section title="Contact">
@@ -103,24 +133,18 @@ export function RecordPage() {
         </Section>
       )}
 
-      {item && (
-        <Section title="Covers" aside={<Link to={`/property/items/${item.id}`}>Open item</Link>}>
-          <Group>
-            <Row title={item.name} sub={[item.brand, item.model].filter(Boolean).join(' ') || 'Add the brand and model in Home Inventory'} wrap to={`/property/items/${item.id}`} />
-            {item.serial && <Row title="Serial number" value={item.serial} />}
-            {item.purchaseDate && <Row title="Bought" value={formatDate(item.purchaseDate)} />}
-          </Group>
-        </Section>
-      )}
-
-      {system && (
-        <Section title="Covers" aside={<Link to={`/property/systems/${system.id}`}>Open system</Link>}>
-          <Group>
-            <Row title={system.name} sub={[system.brand, system.model].filter(Boolean).join(' ') || 'Add the brand and model in Home Systems'} wrap to={`/property/systems/${system.id}`} />
-            {system.serial && <Row title="Serial number" value={system.serial} />}
-          </Group>
-        </Section>
-      )}
+      <Section>
+        <Group>
+          {cover && !cover.ends && <Row title="Ends" value="Add" label="Add an end date" onClick={() => setEditing(true)} chevron />}
+          {record.date && <Row title={record.kind === 'warranty' ? 'Started' : 'Date'} value={formatDate(record.date)} />}
+          {!cover && record.expiresAt && <Row title={record.expiresAt < today ? 'Ended' : 'Ends'} value={formatDate(record.expiresAt)} />}
+          {record.vendor && <Row title={record.kind === 'contractor' ? 'Trade' : 'From'} value={record.vendor} />}
+          {record.amount != null && <Row title="Amount" value={formatCurrency(record.amount)} />}
+          {!cover && !record.date && !record.expiresAt && !record.vendor && record.amount == null && !record.phone && !record.email && record.kind !== 'note' && (
+            <Row title="No details yet" sub={record.kind === 'contractor' ? 'Add their trade, phone and email with Edit.' : 'Add dates, the seller and the amount with Edit.'} wrap />
+          )}
+        </Group>
+      </Section>
 
       {record.notes && (
         <Section title={record.kind === 'note' ? 'Note' : 'Notes'}>
@@ -179,8 +203,8 @@ export function RecordPage() {
           destructive
           onCancel={() => setDeleting(false)}
           onConfirm={async () => {
-            for (const id of record.fileIds) await store.removeFile(id);
             await store.remove('records', record.id);
+            for (const id of record.fileIds) await store.removeFile(id).catch(() => {});
             navigate('/records', { replace: true });
             toast(`${record.title} deleted`);
           }}

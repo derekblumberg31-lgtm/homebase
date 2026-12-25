@@ -57,7 +57,8 @@ export interface GuideQuestion {
 export interface Guide {
   id: string;
   title: string;
-  keywords: string[];
+  /** Whole words, or a phrase or pattern anywhere in the question, which counts for more. */
+  keywords: (string | RegExp)[];
   /** Shown first, in plain words. */
   summary: string;
   /** Call 911, the gas company or the utility, now, if any of this is true. */
@@ -101,7 +102,7 @@ export const GUIDES: Guide[] = [
     id: 'gas-smell',
     title: 'If you smell gas',
     keywords: [],
-    urgentWhen: /\bsmell.*\bgas\b|\bgas (line |pipe |meter |stove |oven )?(is |might be |may be |could be )?(smell|odou?r|leak|hiss)|\b(leak|leaking) (of )?gas\b|rotten eggs?/,
+    urgentWhen: /\bsmell.*\bgas\b|\bgas (line |pipe |meter |stove |oven )?(is |might be |may be |could be )?(smell|odou?r|leak|hiss)|\b(leak|leaking) (of )?gas\b|\bhiss\w*\b.*\bgas (meter|line|pipe|valve|main|tank)\b|rotten eggs?/,
     summary: 'Leave now. Don’t stop to look for the source.',
     steps: [
       'Get everyone out of the home, including pets.',
@@ -114,9 +115,11 @@ export const GUIDES: Guide[] = [
   },
   {
     id: 'co-alarm',
-    title: 'If your carbon monoxide alarm is going off',
+    title: 'This could be carbon monoxide',
     keywords: [],
-    urgentWhen: /^(?!.*chirp).*((carbon monoxide|\bco\b).*(going off|goes off|gone off|sounding|beeping|ringing|won[’']?t stop|leak|poison)|(going off|sounding).*(carbon monoxide|\bco\b))/,
+    // The second half is poisoning with no alarm: feeling ill near something that burns fuel, or everyone at once.
+    urgentWhen:
+      /^(?!.*chirp).*((carbon monoxide|\bco\b).*(going off|goes off|gone off|sounding|beeping|ringing|won[’']?t stop|leak|poison|[1-9]\d* ?ppm|\b(says|shows|showing|reads|reading) (a number|high|[1-9]\d{0,2}\b))|(going off|sounding).*(carbon monoxide|\bco\b)|\b(there( is|[’']?s)|i think|might be|could be) (\w+ ){0,3}(carbon monoxide|co)\b(?! (alarm|detector|sensor)))|^(?!.*\b(is|was|been|being|such) a[a-z ]{0,12} headache)(?=.*\b(headaches?|dizz(y|iness)|light-?headed|nause(a|ous|ated)|feel(s|ing)? (sick|ill|faint)|faint(ed|ing)|passed out|throwing up|sleepy|drowsy)\b).*\b(furnace|boiler|heat(er|ing)|heat (is |was |comes |kicks )?on|stove|fireplace|generator|grill|exhaust|(car|engine) (is |was )?(running|idling)|every(one|body)|we all|all of us|whole (family|house))\b/,
     summary: 'Treat it as real. Get everyone outside into fresh air now.',
     steps: [
       'Get everyone out of the home, including pets. Don’t stop to open windows or look for the source.',
@@ -131,7 +134,9 @@ export const GUIDES: Guide[] = [
     id: 'fire-smoke',
     title: 'Fire, smoke or sparks',
     keywords: [],
-    urgentWhen: /\bfire\b(?! (extinguisher|insurance|pit|blanket|door|escape))|\bflames\b|burning smell|smell(s|ing)?( of| like)? (something )?(burning|smoke)|smoke (is )?(coming|pouring|filling)|smoke from|smoke (alarm|detector).*(going off|goes off|sounding|won[’']?t stop)|\bspark(s|ing)?\b(?! plug)/,
+    // People smoke too, so "is smoking" counts only when it's a thing.
+    urgentWhen:
+      /\bfire\b(?! (extinguisher|insurance|pit|blanket|door|escape))|\bflames\b|burning (\w+ )?smell|\b(burnt (plastic|rubber|wir(e|ing))|electrical) smell|smell(s|ing)?( of| like)? (something )?(burning|burnt|smoke|electrical)|\b(house|home|kitchen|garage|roof|wall|outlet|something)( is|[’']s) burning\b|smoke (is )?(coming|pouring|filling)|smoke (from|in (the|my|our))\b|\b(see(ing)?|there( is|[’']?s)|black|gr[ae]y|white|thick|full of)( \w+)? smoke\b(?! (alarm|detector|point|damage|stain))|\b(?!(neighbou?r|tenant|owner|renter|husband|wife|guest|someone|he|she|who|what|why|where)s?\b)\w+ (is|are|started|keeps) smoking\b|smoke (alarm|detector).*(going off|goes off|sounding|won[’']?t stop)|\bspark(s|ed|ing)?\b(?! plug)/,
     summary: 'If you can see or smell smoke or fire, get out first and call 911 from outside.',
     steps: [
       'Get everyone out and close doors behind you if you can. Don’t go back for belongings.',
@@ -145,8 +150,8 @@ export const GUIDES: Guide[] = [
   {
     id: 'water-leak',
     title: 'Water leak',
-    keywords: ['leak', 'leaking', 'drip', 'dripping', 'flood', 'flooding', 'burst', 'pipe', 'ceiling', 'wet', 'puddle', 'water on', 'water under', 'water coming'],
-    urgentWhen: /^(?!.*(insur|warrant)).*(\b(pouring|gushing|burst)\b|\bflood(ed|ing)?\b|\bwater\b.*\b(ceiling|outlets?|panel|electric\w*)\b|\bceiling\b.*\b(water|leak\w*|sag\w*)\b)/,
+    keywords: [/\b(leak|drip)(s|y|ed|ing|ping)?\b/, 'flood', 'flooding', 'burst', 'pipe', 'wet', 'puddle', 'water on', 'water under', 'water coming', /\b(heater|tank)\b.*\bleak/, /\bceiling (is|has|paint)\b|\b(stain|spot|bubble)s? (on|in) (the |my |our )?ceiling\b/],
+    urgentWhen: /^(?!.*(insur|warrant)).*(\b(pouring|gushing|burst)\b|\bflood(ed|ing)?\b|\bwater\b.*\b(ceiling|outlets?|panel|electric\w*)\b|\bceiling\b(?! (fan|light|tile)).*\b(water|leak\w*|sag\w*|bulg\w*|collaps\w*|falling|caving|cav(e|ed) in)\b)/,
     summary: 'Stop the water first, keep away from electricity, then deal with the damage.',
     emergency: 'Water near outlets, cords or the electrical panel that you can’t reach from a dry spot, or a ceiling that’s sagging or bulging: get everyone out of that area and call 911 or your utility. Don’t walk through standing water near electricity.',
     now: [
@@ -203,7 +208,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'no-heat',
     title: 'No heat',
-    keywords: ['heat', 'heating', 'furnace', 'cold', 'boiler', 'radiator', 'thermostat', 'pilot', 'no heat'],
+    keywords: ['heat', 'heating', 'heater', 'furnace', 'boiler', 'radiator', 'thermostat', 'pilot', 'no heat', /^(?!.*\b(shower|water|fridge|refrigerator|freezer)\b).*\b(is|its|it[’']s|so|too|always) cold\b|\bcold in (here|the|my|our)\b|\bvents?\b.*\bblowing cold\b/],
     summary: 'Most no-heat calls come down to the thermostat, power or a clogged filter.',
     emergency: 'If you smell gas (rotten eggs), don’t touch switches or the thermostat. Leave the home now and call the gas company or 911 from outside. If a CO alarm is sounding, get everyone outside and call 911.',
     now: ['If it’s very cold, keep everyone in one warm room and open cabinet doors under sinks on outside walls so pipes don’t freeze.', 'Use space heaters only if they’re plugged straight into the wall and kept a meter from anything that burns. Never use an oven, grill or generator for heat indoors.'],
@@ -254,7 +259,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'no-hot-water',
     title: 'No hot water',
-    keywords: ['hot water', 'water heater', 'shower', 'cold water', 'tank', 'tankless', 'lukewarm'],
+    keywords: ['hot water', 'water heater', 'water tank', 'cold water', 'cold shower', 'heater', 'tankless', 'lukewarm', /\b(shower|water)\b.*\b(hot|warm|cold|freezing)\b/],
     summary: 'Check power or gas to the water heater, then its settings.',
     emergency: 'If you smell gas near the water heater, leave and call the gas company from outside.',
     steps: [
@@ -277,7 +282,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'power-out',
     title: 'Power outage',
-    keywords: ['breaker', 'power', 'outlet', 'electric', 'electricity', 'tripped', 'fuse', 'gfci', 'lights out', 'no power', 'outage', 'blackout'],
+    keywords: ['breaker', 'power', 'power is out', 'power went out', 'outlet', 'outlets', 'outlet stopped', 'outlets stopped', 'electric', 'electricity', 'tripped', 'fuse', 'gfci', 'lights out', 'no power', 'outage', 'blackout'],
     summary: 'First work out whether it’s your home or the whole street.',
     emergency: 'Downed power lines: stay at least 10 meters (35 feet) away and call 911 and your utility. Sparks, smoke or a burning smell from an outlet or the panel: leave the area and call 911.',
     now: ['Unplug sensitive electronics so a power surge doesn’t damage them when it comes back.', 'Use flashlights, not candles.', 'Keep the fridge and freezer closed. Food stays cold about 4 hours in a fridge, 24–48 in a full freezer.'],
@@ -317,7 +322,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'smoke-alarm',
     title: 'Smoke or CO alarm chirping',
-    keywords: ['smoke', 'alarm', 'chirp', 'chirping', 'beep', 'beeping', 'carbon monoxide', 'co detector', 'detector'],
+    keywords: ['alarm', 'chirp', 'chirping', 'beep', 'beeping', 'co detector', 'detector'],
     summary: 'A single chirp every minute or so almost always means a low battery or an alarm at the end of its life.',
     emergency: 'A continuous alarm (not a chirp) means get everyone outside now. For a CO alarm, call 911 from outside and don’t go back in until responders say it’s safe.',
     questions: [
@@ -355,7 +360,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'appliance',
     title: 'Appliance not working',
-    keywords: ['fridge', 'refrigerator', 'freezer', 'dishwasher', 'washer', 'washing', 'dryer', 'oven', 'stove', 'range', 'microwave', 'disposal', 'appliance', 'broken', 'stopped', 'not working', 'won’t start', 'wont start'],
+    keywords: ['fridge', 'refrigerator', 'freezer', 'dishwasher', 'washer', 'washing', 'dryer', 'oven', 'stove', 'range', 'microwave', 'disposal', 'appliance', 'ice maker', /\b(dryer|oven|stove|range|microwave|dishwasher)\b.*\bheat/],
     summary: 'Check power and the simple stuff first, then whether it’s still under warranty before paying for a repair.',
     emergency: 'Smoke, sparks or a burning smell: unplug it if you can do so safely, or switch off its breaker. A gas range or dryer that smells of gas: leave and call the gas company from outside.',
     now: ['Unplug it, or switch off its breaker, before you look inside or move it.'],
@@ -396,7 +401,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'frozen-pipes',
     title: 'Frozen pipes',
-    keywords: ['frozen', 'freeze', 'freezing', 'ice', 'winter', 'no water'],
+    keywords: ['frozen', 'froze', 'freeze', 'freezing', 'ice', 'winter', 'no water'],
     summary: 'Thaw slowly, with the tap open, and never with an open flame.',
     now: ['Open the tap the pipe feeds so melting water can flow out.'],
     steps: [
@@ -427,13 +432,13 @@ export const GUIDES: Guide[] = [
     trade: 'locksmith',
     actions: [
       { label: 'Open Keys and Locks', href: '/property/keys' },
-      { label: 'Identify a key', href: '/property/identify-key' },
+      { label: 'Scan a key', href: '/property/identify-key' },
     ],
   },
   {
     id: 'clogged-drain',
     title: 'Clogged drain or toilet',
-    keywords: ['clog', 'clogged', 'drain', 'blocked', 'toilet', 'sink', 'slow drain', 'overflow', 'backup'],
+    keywords: ['toilet', 'sink', 'clog', 'clogs', 'clogged', 'unclog', 'drain', 'draining', 'blocked', 'slow drain', 'overflow', /\b(toilet|sink|tub|shower)\b.*\b(overflow|drain|back(s|ed|ing)? up)/, 'backup', 'backs up', 'backed up', 'backing up', 'flush'],
     summary: 'A plunger and a drain snake fix most clogs.',
     now: ['Toilet about to overflow: lift the tank lid and push the flapper down to stop the water, then close the valve behind the toilet.'],
     steps: [
@@ -451,7 +456,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'ac-not-cooling',
     title: 'Air conditioning not cooling',
-    keywords: ['ac', 'a/c', 'air conditioning', 'air conditioner', 'cooling', 'hot', 'not cold', 'heat pump'],
+    keywords: ['ac', 'a/c', 'air conditioning', 'air conditioner', 'central air', 'cooling', 'hot', 'blowing warm', 'warm air', 'no cold air', 'heat pump'],
     summary: 'Start with the thermostat, the filter and the outdoor unit.',
     steps: [
       'Set the thermostat to Cool and below room temperature, with the fan on Auto.',
@@ -470,7 +475,7 @@ export const GUIDES: Guide[] = [
   {
     id: 'project-estimate',
     title: 'Planning and estimating a project',
-    keywords: ['estimate', 'budget', 'cost', 'project', 'renovate', 'renovation', 'remodel', 'quote', 'plan', 'paint', 'improve'],
+    keywords: ['estimate', 'budget', 'cost', 'project', 'renovate', 'renovation', 'remodel', 'quote', 'plan', 'how much', 'improve'],
     summary: 'A clear scope and three quotes make most projects go smoothly.',
     steps: [
       'Write down what “done” looks like: rooms, materials, and what stays the same.',
@@ -484,18 +489,4 @@ export const GUIDES: Guide[] = [
       { label: 'See upkeep costs', href: '/tasks?view=costs' },
     ],
   },
-];
-
-/** Shown under the problems on the Assistant page: things to look up rather than fix. */
-export const LOOKUP_QUESTIONS = ['What’s due this week?', 'How often should I change my HVAC filter?', 'Where is my water shutoff?', 'My toilet keeps running', 'What can you do?'];
-
-export const SUGGESTED_QUESTIONS = [
-  'There’s water leaking under the sink',
-  'The heat isn’t working',
-  'My smoke alarm keeps chirping',
-  'The power is out in part of the house',
-  'My dishwasher stopped working',
-  'What should I maintain this month?',
-  'Find the warranty for my water heater',
-  'Which warranties are ending soon?',
 ];

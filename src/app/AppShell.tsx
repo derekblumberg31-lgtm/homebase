@@ -1,10 +1,9 @@
 import { Suspense, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
-import { EXPIRY_WARNING_DAYS } from '../features/records/labels';
 import { TermsGate } from '../features/legal/agreement';
+import { endingWithin } from '../features/records/coverage';
 import { getTaskInfo } from '../features/tasks/taskMath';
-import { addDays, toDateInput } from '../lib/dates';
 import { AREAS, type Area } from './areas';
 import { AssistantLauncher } from './AssistantLauncher';
 import { BrandLink } from './BrandLink';
@@ -20,18 +19,16 @@ export interface Badge {
 
 /** Overdue tasks on Tasks, warranties ending soon on Records. Nothing else gets a badge. */
 function useBadges(): Partial<Record<Area['id'], Badge>> {
-  const { tasks, records } = useData();
+  const { tasks, records, systems, items } = useData();
   const now = useNow();
   return useMemo(() => {
     const overdue = tasks.filter((t) => t.status === 'open' && getTaskInfo(t, now).status === 'overdue').length;
-    const today = toDateInput(new Date(now));
-    const soon = toDateInput(addDays(new Date(now), EXPIRY_WARNING_DAYS));
-    const ending = records.filter((r) => r.expiresAt && r.expiresAt >= today && r.expiresAt <= soon).length;
+    const ending = endingWithin({ records, systems, items }, now).length;
     return {
       ...(overdue ? { tasks: { count: overdue, tone: 'overdue', label: `${overdue} overdue` } } : {}),
       ...(ending ? { records: { count: ending, tone: 'soon', label: `${ending} ending soon` } } : {}),
     };
-  }, [tasks, records, now]);
+  }, [tasks, records, systems, items, now]);
 }
 
 /**
@@ -87,8 +84,8 @@ export function AppShell() {
       <AssistantLauncher />
       <TermsGate />
 
-      {/* Phones: the add control sits in the thumb zone, above the tab bar. Not on Assistant, where the message box lives there, or in Settings, where there is nothing to add. */}
-      {pathname !== '/assistant' && !pathname.startsWith('/settings') && (
+      {/* Phones: the add control sits in the thumb zone, above the tab bar, on the four main pages only. On pages inside them it covered values and Save buttons, and each list there has its own way to add. */}
+      {['/home', '/property', '/tasks', '/records'].includes(pathname) && (
         <div className="add-fab">
           <QuickAdd variant="fab" />
         </div>

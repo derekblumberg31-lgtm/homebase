@@ -238,7 +238,7 @@ export function healthPageSummary(check: StarterCheck): string {
   return `${healthDoneText(check)}. ${left} ${left === 1 ? 'step' : 'steps'} left, about ${check.minutesLeft} minutes. Safety steps come first.`;
 }
 
-/** Where the homeowner said a shutoff or panel is, for the Assistant. The note in Records wins over the step's copy. */
+/** Where the homeowner said a shutoff or panel is, for Homie. The note in Records wins over the step's copy. */
 export function savedLocation(data: HomeData, id: StarterStepId): string | undefined {
   return shutoffLocation(data, id);
 }

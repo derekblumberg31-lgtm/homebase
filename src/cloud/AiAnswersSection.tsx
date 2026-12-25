@@ -10,13 +10,13 @@ export function AiAnswersSection() {
   const [on, setOn] = useState(aiTurnedOn);
   if (!AI_ANSWERS || !cloud) return null;
   return (
-    <Section title="AI answers" id="ai" foot="Off by default. Only the question you type is sent, never your home’s details, and it isn’t saved. AI replies can be wrong. Emergencies are always answered by the built-in guides.">
+    <Section title="AI answers" id="ai" foot="Only the question you type is sent, never your home’s details, and it isn’t saved. Replies can be wrong. In an emergency, call 911.">
       <Group>
         {cloud.phase === 'signed-in' ? (
           <div className="row">
             <span className="row-main">
               <span className="row-title is-wrap">Use AI when the guides have no answer</span>
-              <span className="row-sub is-wrap">An open-source model on our server. Replies can take a minute.</span>
+              <span className="row-sub is-wrap">An open-source model hosted by Cloudflare.</span>
             </span>
             <Switch
               checked={on}

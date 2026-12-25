@@ -174,8 +174,9 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     timer.current = window.setTimeout(() => void commit(), timeline.commitMs);
   }
 
+  // One finger at a time: a second one landing on the row neither moves it nor ends the swipe.
   function down(event: PointerEvent<HTMLDivElement>) {
-    if (finish || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!event.isPrimary || finish || (event.pointerType === 'mouse' && event.button !== 0)) return;
     // Grabbing a row that is still settling picks it up where it is, not where it was headed.
     const live = spring.current ? spring.current.state().x : offset.current;
     spring.current?.stop();
@@ -184,7 +185,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     tracker.current.reset();
   }
   function move(event: PointerEvent<HTMLDivElement>) {
-    if (!start.current) return;
+    if (!event.isPrimary || !start.current) return;
     const dx = event.clientX - start.current.x;
     const dy = event.clientY - start.current.y;
     if (start.current.horizontal === null) {
@@ -207,8 +208,8 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
     // Follows the finger 1:1 between closed and open, and resists past either edge.
     place(raw > 0 ? rubberband(raw, ACTION_WIDTH) : raw < -ACTION_WIDTH ? -ACTION_WIDTH + rubberband(raw + ACTION_WIDTH, ACTION_WIDTH) : raw);
   }
-  function up() {
-    if (!start.current) return;
+  function up(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || !start.current) return;
     const wasHorizontal = start.current.horizontal;
     start.current = null;
     window.setTimeout(() => (moved.current = false), 0);

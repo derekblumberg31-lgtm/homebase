@@ -89,8 +89,8 @@ export function GoogleCalendarSection() {
         </p>
       )}
       <p className="section-foot">
-        Homebase adds its own calendar to your Google account and can’t see your other calendars. Move or rename a job in either place and it changes in both. An event you add to the Homebase calendar becomes a job. Deleting one there
-        leaves the job in Homebase. Changes sync while Homebase is open.
+        Homebase adds its own calendar and can’t see your others. While Homebase is open, a job you move or rename in either place changes in both, and an event you add to the Homebase calendar becomes a job. Deleting one there leaves the job
+        here.
       </p>
       {confirm && (
         <Confirm title="Disconnect Google Calendar?" message="Your jobs stay in Homebase. The Homebase calendar stays in Google, but stops updating." confirmLabel="Disconnect" onCancel={() => setConfirm(false)} onConfirm={() => void disconnect()} />

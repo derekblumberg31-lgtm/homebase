@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useStore } from '../../data/DataProvider';
+import { MONEY_ERROR, parseCurrency } from '../../lib/dates';
 import { TextField } from '../../ui/controls';
 import { AlertTriangle, Camera, Check, ChevronRight, CircleCheck, Clock, FileText, MoreHorizontal, NotePad, Phone, Receipt, Wrench } from '../../ui/Icons';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
@@ -383,13 +384,21 @@ function ResolveSheet({ title, onClose, onSave }: { title: string; onClose: () =
   const [provider, setProvider] = useState('');
   const [notes, setNotes] = useState('');
   const [cost, setCost] = useState('');
+  const [error, setError] = useState('');
+
+  function save() {
+    const price = parseCurrency(cost);
+    if (price === null) return setError(MONEY_ERROR);
+    onSave({ provider, notes, cost: price });
+  }
+
   return (
     <Sheet
       title={`${title}: fixed`}
       onClose={onClose}
       leading={<SheetCancel />}
       trailing={
-        <button type="button" className="sheet-action is-strong" onClick={() => onSave({ provider, notes, cost: cost.trim() && Number(cost) >= 0 ? Number(cost) : undefined })}>
+        <button type="button" className="sheet-action is-strong" onClick={save}>
           Save
         </button>
       }
@@ -398,7 +407,7 @@ function ResolveSheet({ title, onClose, onSave }: { title: string; onClose: () =
       <div className="form-group form-gap">
         <TextField label="Who fixed it?" optional value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Me, or Rivera Plumbing" />
         <TextField label="What was the fix?" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Replaced the supply line under the sink" />
-        <TextField label="Cost" optional inputMode="decimal" prefix="$" value={cost} onChange={(e) => setCost(e.target.value)} />
+        <TextField label="Cost" optional inputMode="decimal" prefix="$" value={cost} onChange={(e) => setCost(e.target.value)} error={error} />
       </div>
     </Sheet>
   );

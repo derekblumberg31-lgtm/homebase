@@ -3,7 +3,7 @@
  *  2. Cut-by-cut depth comparison: finds each cut bottom on each edge and compares depths of
  *     matching cuts. This is what tells apart keys that differ by a single cut, which a
  *     whole-profile average hides.
- * The final score is the lower of the two. Tuning constants live at the top of app.js. */
+ * The final score is the lower of the two. Tuning constants live in engine-config.js. */
 const Matcher = (() => {
   // Sakoe–Chiba banded DTW; mean absolute depth difference along the warp path.
   function dtw(a, b, band = DTW_BAND) {
@@ -68,34 +68,42 @@ const Matcher = (() => {
     return { worst, at };
   }
 
+  // Worst depth difference over any stretch of the edge about as wide as a cut. A cut lying between
+  // two deeper ones is only a step in a slope, so the cut finder can miss it on both keys and two
+  // different keys would pass as one. Small shifts along the blade are allowed for.
+  function stretchDiff(q, c) {
+    const n = q.length, near = 4, wide = 10, from = Math.round(n * 0.12), to = Math.round(n * 0.88), off = [];
+    let worst = 0, at = null, sum = 0;
+    for (let i = from; i < to; i++) {
+      let d = Infinity;
+      for (let j = i - near; j <= i + near; j++) d = Math.min(d, Math.abs(q[i] - c[j]));
+      off.push(d); sum += d;
+      if (off.length > wide) sum -= off[off.length - 1 - wide];
+      if (off.length >= wide && sum / wide > worst) { worst = sum / wide; at = i - wide / 2; }
+    }
+    return { worst, at };
+  }
+
   const sim = (d, scale) => Math.max(0, Math.min(100, 100 * (1 - d / scale)));
 
-  // Best mapping p' = s·p + off of query cut positions onto saved ones (offset up to ~15% of the
-  // blade, stretch up to ±8%). Scored by depth agreement of the cuts it pairs up.
-  function align(qc, cc) {
-    const none = { s: 1, off: 0 };
-    if (!qc.length || !cc.length) return none;
-    const cost = (s, off) => {
-      let c = 0; const used = new Set();
-      for (const p of qc) {
-        const x = s * p.pos + off; let bi = -1, bd = 1e9;
-        cc.forEach((t, k) => { const d = Math.abs(t.pos - x); if (!used.has(k) && d < bd) { bd = d; bi = k; } });
-        if (bi >= 0 && bd <= CUT_POS_TOLERANCE * 0.75) { used.add(bi); c += Math.abs(cc[bi].depth - p.depth) + bd * 0.004; }
-        else c += p.depth + 0.05;
-      }
-      cc.forEach((t, k) => { if (!used.has(k)) c += t.depth + 0.05; });
-      return c;
+  // Best mapping p' = s·p + off of this photo's edge onto the saved one (offset up to ~15% of the
+  // blade, stretch up to ±8%). Pairing up cuts suggests where to try, and the overlay that lays the
+  // two whole edges closest wins, so one misread cut can't slide the right key out of place.
+  function align(q, c) {
+    const qc = cutsOf(q.top).concat(cutsOf(q.bot)), cc = cutsOf(c.top).concat(cutsOf(c.bot));
+    const gap = m => { // mean depth difference, plus a small preference for small corrections
+      const w = warp(q.sig, m);
+      return w.reduce((sum, d, i) => sum + Math.abs(d - c.sig[i]), 0) / w.length + Math.abs(m.s - 1) * 0.1 + Math.abs(m.off) * 0.0002;
     };
-    let best = { ...none, c: cost(1, 0) - 0.02 }; // small preference for no change
-    const maxOff = SIG_N_MATCH * 0.15;
+    let best = { s: 1, off: 0 }, least = gap(best);
     for (const s of [0.92, 0.96, 1, 1.04, 1.08])
       for (const p of qc) for (const t of cc) {
-        const off = t.pos - s * p.pos;
-        if (Math.abs(off) > maxOff) continue;
-        const c = cost(s, off) + Math.abs(s - 1) * 0.6 + Math.abs(off) * 0.0008; // prefer small corrections
-        if (c < best.c) best = { s, off, c };
+        const m = { s, off: t.pos - s * p.pos };
+        if (Math.abs(m.off) > SIG_N_MATCH * 0.15) continue;
+        const g = gap(m);
+        if (g < least) { least = g; best = m; }
       }
-    return { s: best.s, off: best.off };
+    return best;
   }
   // Resample a profile under p' = s·p + off (values outside the blade are clamped to the ends).
   function warp(a, { s, off }) {
@@ -130,9 +138,8 @@ const Matcher = (() => {
     if (rd > RATIO_TOLERANCE) return { score: 0, filtered: `blade ratio ${q.ratio.toFixed(2)} vs ${c.ratio.toFixed(2)}` };
 
     // Line the two blades up first: where the shoulder is detected (and a tilted camera) shifts
-    // and stretches positions a little from photo to photo. Find the offset/stretch that best
-    // overlays the cut bottoms, then warp this photo's profiles onto the saved one.
-    const al = align(cutsOf(q.top).concat(cutsOf(q.bot)), cutsOf(c.top).concat(cutsOf(c.bot)));
+    // and stretches positions a little from photo to photo.
+    const al = align(q, c);
     if (al.s !== 1 || al.off !== 0) q = { ...q, sig: warp(q.sig, al), top: warp(q.top, al), bot: warp(q.bot, al) };
 
     const width = sim(dtw(q.sig, c.sig), DTW_SCALE);                                          // mirror-invariant
@@ -144,7 +151,8 @@ const Matcher = (() => {
     const qT = cutsOf(q.top), qB = cutsOf(q.bot);
     const cT = cutsOf(mirrored ? c.bot : c.top), cB = cutsOf(mirrored ? c.top : c.bot);
     const dT = cutDiff(qT, cT, q.top, mirrored ? c.bot : c.top), dB = cutDiff(qB, cB, q.bot, mirrored ? c.top : c.bot);
-    const worst = dT.worst >= dB.worst ? dT : dB;
+    const sides = [dT, dB, stretchDiff(q.top, mirrored ? c.bot : c.top), stretchDiff(q.bot, mirrored ? c.top : c.bot)];
+    const worst = sides.reduce((a, b) => (b.worst > a.worst ? b : a));
     const cuts = sim(worst.worst, CUT_SCALE);
 
     let score = Math.min(profile, cuts);
@@ -168,7 +176,7 @@ const Matcher = (() => {
     const aligned = caps.map((c, i) => {
       let cc = c.sig.length === n ? c : { ...c, sig: resample(c.sig, n), top: resample(c.top, n), bot: resample(c.bot, n) };
       if (i === 0) return cc;
-      const al = align(cutsOf(cc.top).concat(cutsOf(cc.bot)), cutsOf(ref.top).concat(cutsOf(ref.bot)));
+      const al = align(cc, ref);
       return al.s === 1 && al.off === 0 ? cc : { ...cc, sig: warp(cc.sig, al), top: warp(cc.top, al), bot: warp(cc.bot, al) };
     });
     const comb = key => Array.from({ length: n }, (_, i) => {

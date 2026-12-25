@@ -81,7 +81,7 @@ function HealthStepRow({ step, onStart }: { step: StarterStep; onStart: () => vo
           <span className="health-minutes">{done ? 'Done' : na ? 'Doesn’t apply' : `About ${step.minutes} min`}</span>
         </div>
         {done && step.saved?.note ? <p className="health-why">Saved: {step.saved.note}</p> : !done && !na && <p className="health-why">{step.why}</p>}
-        {done && step.auto && <p className="health-why">Done because it’s already in Homebase.</p>}
+        {done && step.auto && <p className="health-why">Already in Homebase.</p>}
         <div className="health-actions">
           {!done && !na && (
             <button type="button" className="text-button is-strong" onClick={onStart}>
@@ -156,7 +156,7 @@ function StepSheet({ step, onClose }: { step: StarterStep; onClose: () => void }
               try {
                 const undo = await saveLocation(store, step.id, where.trim());
                 onClose();
-                toast(`Saved. The Assistant will remind you where it is.`, { action: { label: 'Undo', run: () => void undo() } });
+                toast(`Saved. Homie will remind you where it is.`, { action: { label: 'Undo', run: () => void undo() } });
               } catch {
                 setError('That wasn’t saved. Try again.');
               }

@@ -1,7 +1,8 @@
 import type { HomeData } from '../../data/store';
 import type { HomeRecord, HomeSystem, Item } from '../../data/types';
-import { formatDate, toDateInput } from '../../lib/dates';
+import { formatDate } from '../../lib/dates';
 import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from '../property/labels';
+import { coversFor, coversOf, type Cover } from '../records/coverage';
 import { contactsFor, noGas, shutoffLocation, shutoffRecord, telHref } from '../safety/safety';
 import { TRADE_LABEL, TRADE_WORDS, type Guide } from './guides';
 import { plural } from '../../lib/plural';
@@ -74,9 +75,16 @@ const photoOf = (data: HomeData, id: 'water-shutoff' | 'electrical-panel' | 'gas
   return record?.fileIds.length ? record.id : undefined;
 };
 
+/** Adds what the warranty says to the facts, and gives the action that goes with it. */
+function coverFact(facts: ContextFact[], cover: Cover | undefined, addHref: string): IssueContext['warranty'] {
+  if (!cover) return { label: 'Add its warranty', href: addHref, found: false };
+  const text = !cover.ends ? 'On file, no end date' : cover.state === 'ended' ? `Ended ${formatDate(cover.ends)}` : `Covered until ${formatDate(cover.ends)}. Call the warranty line before paying for a repair.`;
+  facts.push({ label: 'Warranty', text, href: cover.to });
+  return { label: 'Open the warranty', href: cover.to, found: true };
+}
+
 export function issueContextFor(guide: Guide, question: string, data: HomeData, now: number): IssueContext {
   const facts: ContextFact[] = [];
-  const today = toDateInput(new Date(now));
   const year = new Date(now).getFullYear();
 
   // Where the shutoffs and panel are, for the problems that need them.
@@ -111,6 +119,8 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
   const { system, item } = findSubject(question, data, guide);
   let subject: IssueSubject | undefined;
   let warranty: IssueContext['warranty'];
+  // Its own warranty. A policy that covers it is shown as insurance, above.
+  const warrantyOn = (on: { systemId?: string; itemId?: string }) => coversOf(coversFor(data, now), on).find((c) => c.record?.kind !== 'insurance');
 
   if (system) {
     subject = { kind: 'system', id: system.id, name: system.name };
@@ -124,14 +134,7 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
       href: `/property/systems/${system.id}`,
       warn: age !== undefined && life !== undefined && age >= life,
     });
-    const record = data.records.find((r) => r.systemId === system.id && (r.kind === 'warranty' || r.kind === 'insurance'));
-    const ends = record?.expiresAt ?? system.warrantyExpires;
-    if (record || system.warrantyExpires) {
-      facts.push({ label: 'Warranty', text: ends ? `${ends < today ? 'Ended' : 'Covered until'} ${formatDate(ends)}${ends >= today ? '. Call the warranty line before paying for a repair.' : ''}` : 'On file, no end date', href: record ? `/records/${record.id}` : `/property/systems/${system.id}` });
-      warranty = { label: 'Open the warranty', href: record ? `/records/${record.id}` : `/property/systems/${system.id}`, found: true };
-    } else {
-      warranty = { label: 'Add its warranty', href: `/records?new=warranty&systemId=${system.id}`, found: false };
-    }
+    warranty = coverFact(facts, warrantyOn({ systemId: system.id }), `/records?new=warranty&systemId=${system.id}`);
     const manual = data.records.find((r) => r.systemId === system.id && r.kind === 'manual');
     if (manual) facts.push({ label: 'Manual', text: manual.title, href: `/records/${manual.id}` });
   } else if (item) {
@@ -141,13 +144,7 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
       text: [[item.brand, item.model].filter(Boolean).join(' ') || 'Brand and model not added', item.serial ? `serial ${item.serial}` : null, item.purchaseDate ? `bought ${formatDate(item.purchaseDate)}` : null].filter(Boolean).join(' · '),
       href: `/property/items/${item.id}`,
     });
-    const record = data.records.find((r) => r.itemId === item.id && (r.kind === 'warranty' || r.kind === 'insurance'));
-    if (record) {
-      facts.push({ label: 'Warranty', text: record.expiresAt ? `${record.expiresAt < today ? 'Ended' : 'Covered until'} ${formatDate(record.expiresAt)}` : 'On file', href: `/records/${record.id}` });
-      warranty = { label: 'Open the warranty', href: `/records/${record.id}`, found: true };
-    } else {
-      warranty = { label: 'Add its warranty', href: `/records?new=warranty&itemId=${item.id}`, found: false };
-    }
+    warranty = coverFact(facts, warrantyOn({ itemId: item.id }), `/records?new=warranty&itemId=${item.id}`);
     const manual = data.records.find((r) => r.itemId === item.id && r.kind === 'manual');
     if (manual) facts.push({ label: 'Manual', text: manual.title, href: `/records/${manual.id}` });
   } else if (guide.systemKinds?.length && ['heating', 'cooling', 'water-heater'].includes(guide.systemKinds[0])) {

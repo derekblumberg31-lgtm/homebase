@@ -1,7 +1,8 @@
-import type { HomeData } from '../../data/store';
+import type { HomeData, HomeStore } from '../../data/store';
 import type { HomeRecord } from '../../data/types';
 import { TRADE_WORDS, type Trade } from '../assistant/guides';
 import { STARTER_STEPS, type StarterStepId } from '../home/starter';
+import { saveLocation } from '../home/starterActions';
 
 /** The three places to turn something off, using the Health Check step ids. */
 export const SHUTOFFS: { id: StarterStepId; label: string }[] = [
@@ -10,17 +11,34 @@ export const SHUTOFFS: { id: StarterStepId; label: string }[] = [
   { id: 'electrical-panel', label: 'Electrical panel' },
 ];
 
-/** The household note that holds a shutoff or panel location, matched the way saveLocation writes it. */
+/** "Main water shut-off" and "Water shutoff valve" are the same place. "Water shutoff for the hose" is not. */
+const placeName = (title: string) => title.toLowerCase().replace(/[^a-z]/g, '').replace(/^main|valve$/g, '');
+
+/** The household note that holds a shutoff or panel location: the one saveLocation writes, else one titled by hand. */
 export function shutoffRecord(data: HomeData, id: StarterStepId): HomeRecord | undefined {
   const def = STARTER_STEPS.find((s) => s.id === id);
   if (def?.action.type !== 'locate') return undefined;
-  const title = def.action.noteTitle.toLowerCase();
-  return data.records.find((r) => r.kind === 'note' && r.title.toLowerCase().startsWith(title));
+  const title = def.action.noteTitle;
+  const notes = data.records.filter((r) => r.kind === 'note');
+  return notes.find((r) => r.title.toLowerCase().startsWith(title.toLowerCase())) ?? notes.find((r) => placeName(r.title) === placeName(title));
+}
+
+/**
+ * Saves where a shutoff or the panel is, with its photos. Returns undo. saveLocation only knows its own title, so a
+ * note titled by hand gets that title first: a second note would share its photos, and Undo would delete them.
+ */
+export async function saveShutoff(store: HomeStore, id: StarterStepId, where: string, fileIds: string[]) {
+  const record = shutoffRecord(store.getSnapshot(), id);
+  const def = STARTER_STEPS.find((s) => s.id === id);
+  if (record && def?.action.type === 'locate' && !record.title.toLowerCase().startsWith(def.action.noteTitle.toLowerCase())) {
+    await store.put('records', { ...record, title: def.action.noteTitle });
+  }
+  return saveLocation(store, id, where, { fileIds });
 }
 
 /**
  * Where the homeowner said a shutoff or panel is. The note in Records wins when it exists, so an
- * edit made there is what the Assistant shows; the Health Check step's copy is only the fallback.
+ * edit made there is what Homie shows; the Health Check step's copy is only the fallback.
  */
 export function shutoffLocation(data: HomeData, id: StarterStepId): string | undefined {
   return shutoffRecord(data, id)?.notes || data.settings.healthSteps?.[id]?.note || undefined;
@@ -48,6 +66,12 @@ export function contactsFor(data: HomeData, role: ContactRole): HomeRecord[] {
   return [...matches].sort((a, b) => Number(Boolean(telHref(b.phone))) - Number(Boolean(telHref(a.phone))) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/** Anyone else saved with a number: a neighbor, a locksmith. */
+export function otherContacts(data: HomeData): HomeRecord[] {
+  const placed = new Set(CONTACT_ROLES.flatMap(({ role }) => contactsFor(data, role).map((c) => c.id)));
+  return data.records.filter((r) => r.kind === 'contractor' && r.phone && !placed.has(r.id)).sort((a, b) => a.title.localeCompare(b.title));
+}
+
 /**
  * `tel:` plus the digits (and a leading +) of the main number, or nothing when it can't be dialled safely.
  * An extension (ext, x, #) or anything after a comma or semicolon is dropped, never joined onto the number.
@@ -65,6 +89,10 @@ export function telHref(phone: string | undefined): string | undefined {
 /** True when this home has no gas, so there is no gas shutoff to save. */
 export function noGas(data: HomeData): boolean {
   return data.settings.hasGas === false || data.settings.healthSteps?.['gas-shutoff']?.state === 'not-applicable';
+}
+
+export function emergencyLine(data: HomeData): string {
+  return `In an emergency, call 911 first.${noGas(data) ? '' : ' If you smell gas, leave the home and call from outside.'}`;
 }
 
 /** How many of the shutoffs that apply to this home have a saved location. */

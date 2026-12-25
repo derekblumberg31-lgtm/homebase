@@ -16,7 +16,7 @@ interface DrawOptions {
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-/** Draws a key photo with KeyFinder's overlays: candidate outlines, head/blade regions, a drag box. */
+/** Draws a key photo with what was found on it: numbered outlines to choose from, the key's own outline, a drag box. */
 function drawPhoto(canvas: HTMLCanvasElement, photo: HTMLCanvasElement, o: DrawOptions) {
   const k = Math.min(1, 1000 / photo.width);
   canvas.width = Math.round(photo.width * k);
@@ -24,8 +24,7 @@ function drawPhoto(canvas: HTMLCanvasElement, photo: HTMLCanvasElement, o: DrawO
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
   const lw = Math.max(2, canvas.width / 300);
-  const accent = css('--accent') || '#9e4f34';
-  const poly = (pts: [number, number][], stroke: string, dash?: number[], fill?: string) => {
+  const poly = (pts: [number, number][], stroke: string, fill?: string) => {
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)));
     ctx.closePath();
@@ -35,9 +34,7 @@ function drawPhoto(canvas: HTMLCanvasElement, photo: HTMLCanvasElement, o: DrawO
     }
     ctx.lineWidth = lw;
     ctx.strokeStyle = stroke;
-    ctx.setLineDash(dash ?? []);
     ctx.stroke();
-    ctx.setLineDash([]);
   };
   const label = (text: string, x: number, y: number) => {
     ctx.font = `600 ${Math.round(canvas.width / 34)}px -apple-system, system-ui, sans-serif`;
@@ -55,19 +52,10 @@ function drawPhoto(canvas: HTMLCanvasElement, photo: HTMLCanvasElement, o: DrawO
     const pts: [number, number][] = [];
     const step = Math.max(2, Math.floor(c.pts.length / 2 / 300) * 2);
     for (let j = 0; j < c.pts.length; j += step) pts.push([c.pts[j], c.pts[j + 1]]);
-    poly(pts, '#ffffff', undefined, 'rgba(255,255,255,.22)');
+    poly(pts, '#ffffff', 'rgba(255,255,255,.22)');
     label(String(i + 1), c.bbox[0] * k, Math.max(c.bbox[1] * k, canvas.width / 24));
   });
-  if (o.overlay) {
-    const ov = o.overlay;
-    poly(ov.blade, 'rgba(255,255,255,.9)', [8, 6], 'rgba(255,255,255,.08)');
-    poly(ov.head, 'rgba(255,255,255,.9)', [8, 6], 'rgba(255,255,255,.08)');
-    poly(ov.outline, accent);
-    const topOf = (pts: [number, number][]) => Math.min(...pts.map((p) => p[1]));
-    const leftOf = (pts: [number, number][]) => Math.min(...pts.map((p) => p[0]));
-    label('Head · stamp', Math.max(4, leftOf(ov.head) * k), Math.max(canvas.width / 24, topOf(ov.head) * k - 4));
-    label('Blade · cuts', Math.max(4, leftOf(ov.blade) * k), Math.min(canvas.height - 4, Math.max(...ov.blade.map((p) => p[1])) * k + canvas.width / 24 + 4));
-  }
+  if (o.overlay) poly(o.overlay.outline, css('--accent'));
   if (o.box) {
     ctx.lineWidth = lw;
     ctx.strokeStyle = '#fff';
@@ -118,6 +106,13 @@ export function PhotoCanvas({ photo, candidates, overlay, busy = false, onPick, 
   const handlers = onPick
     ? {
         onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => {
+          if (!event.isPrimary) {
+            // Two fingers are a pinch, not a box around the key.
+            start.current = null;
+            box.current = null;
+            if (ref.current) drawPhoto(ref.current, photo, { candidates });
+            return;
+          }
           event.currentTarget.setPointerCapture(event.pointerId);
           start.current = toPhoto(event);
           box.current = null;

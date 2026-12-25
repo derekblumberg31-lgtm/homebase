@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { loadKeyways, type KeywayRow } from '../../../engine/keys/keyInfo';
 
 /** The round tag from the hardware-store key wall: the code a clerk needs, or "?" until known. */
-export function CodeTag({ code, large = false, match = false }: { code: string; large?: boolean; match?: boolean }) {
+export function CodeTag({ code, large = false }: { code: string; large?: boolean }) {
   const text = code || '?';
-  const className = ['code-tag', large && 'is-large', text.length > 3 && 'is-wide', code ? 'is-known' : 'is-unknown', match && 'is-match']
+  const className = ['code-tag', large && 'is-large', text.length > 3 && 'is-wide', code ? 'is-known' : 'is-unknown']
     .filter(Boolean)
     .join(' ');
   return (

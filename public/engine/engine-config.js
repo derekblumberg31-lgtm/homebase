@@ -8,6 +8,6 @@ const DTW_SCALE = 0.15;         // mean depth difference (fraction of blade heig
 const CUT_SCALE = 0.13;         // depth difference of the worst-matching cut that scores 0
 const CUT_MIN_DEPTH = 0.06;     // a dip shallower than this isn't counted as a cut
 const CUT_POS_TOLERANCE = 12;   // samples (~5% of blade length) two cuts may differ in position
-const CLOSE_CALL_CUT = 0.035;   // above this, a match is flagged and the differing cut highlighted
+const CLOSE_CALL_CUT = 0.028;   // above this, a match is flagged: it may be a different key on the same blank
 const POSSIBLE_THRESHOLD = 55;  // between this and MATCH_THRESHOLD: "possible match", ask the user
 const SINGLE_PHOTO_HANDICAP = 5;// points a single saved photo gives up against the key's combined template

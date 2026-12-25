@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
-import { formatCurrency, formatDate, toDateInput } from '../../lib/dates';
+import { formatCurrency, formatDate } from '../../lib/dates';
+import { useCloseLink } from '../../lib/useCloseLink';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { Confirm, useToast } from '../../ui/overlays';
 import { TaskRow } from '../tasks/components';
 import { withInfo } from '../tasks/taskMath';
 import { useTaskActions } from '../tasks/useTaskActions';
+import { ThingCover } from '../records/CoverParts';
 import { RECORD_KIND_LABEL } from '../records/labels';
 import { ItemForm } from './ItemForm';
 import { ITEM_KIND_LABEL } from './labels';
@@ -19,7 +21,10 @@ export function ItemPage() {
   const navigate = useNavigate();
   const now = useNow();
   const { complete } = useTaskActions();
-  const [editing, setEditing] = useState(false);
+  const closeLink = useCloseLink();
+  // A claim links straight to the form when the serial number or purchase date is missing.
+  const linked = useSearchParams()[0].get('edit') === '1';
+  const [editing, setEditing] = useState(linked);
   const [deleting, setDeleting] = useState(false);
   const item = data.items.find((i) => i.id === itemId);
 
@@ -34,10 +39,14 @@ export function ItemPage() {
   }
 
   const room = data.rooms.find((r) => r.id === item.roomId);
-  const records = data.records.filter((r) => r.itemId === item.id);
+  const records = data.records.filter((r) => r.itemId === item.id && r.kind !== 'warranty' && r.kind !== 'insurance');
   const tasks = withInfo(data.tasks.filter((t) => t.itemId === item.id && t.status === 'open'), now);
   const history = data.serviceEvents.filter((e) => e.itemId === item.id).sort((a, b) => b.date.localeCompare(a.date));
-  const today = toDateInput();
+
+  function closeForm() {
+    setEditing(false);
+    if (linked) closeLink();
+  }
 
   return (
     <Page
@@ -56,6 +65,8 @@ export function ItemPage() {
         </Section>
       )}
 
+      <ThingCover itemId={item.id} />
+
       <Section title="Details">
         <Group>
           <Row title="Brand" value={item.brand ?? 'Not added'} />
@@ -73,10 +84,10 @@ export function ItemPage() {
         </Section>
       )}
 
-      <Section title="Warranty and paperwork" aside={<Link to={`/records?new=warranty&itemId=${item.id}`}>Add</Link>}>
+      <Section title="Receipts and manuals" aside={<Link to={`/records?new=receipt&itemId=${item.id}`}>Add</Link>}>
         {records.length === 0 ? (
           <div className="group">
-            <EmptyState inline title="No paperwork yet" body="Add the warranty, manual or receipt and Homebase reminds you before a warranty runs out." />
+            <EmptyState inline title="No paperwork yet" body="Keep the receipt and manual here. A warranty claim usually asks for the receipt." />
           </div>
         ) : (
           <Group>
@@ -84,7 +95,7 @@ export function ItemPage() {
               <Row
                 key={record.id}
                 title={record.title}
-                sub={record.expiresAt ? `${record.expiresAt < today ? 'Expired' : 'Expires'} ${formatDate(record.expiresAt)}` : RECORD_KIND_LABEL[record.kind]}
+                sub={RECORD_KIND_LABEL[record.kind]}
                 to={`/records/${record.id}`}
               />
             ))}
@@ -118,10 +129,10 @@ export function ItemPage() {
       {editing && (
         <ItemForm
           item={item}
-          onClose={() => setEditing(false)}
+          onClose={closeForm}
           onSave={async (next) => {
             await store.put('items', next);
-            setEditing(false);
+            closeForm();
             toast('Saved');
           }}
         />

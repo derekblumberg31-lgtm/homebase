@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useData, useStore } from '../../data/DataProvider';
 import type { PropertyType } from '../../data/types';
+import { useCloseLink } from '../../lib/useCloseLink';
 import { FormGroup, Segmented, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Page, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
+import { SaveFailed, useSave } from '../../ui/save';
 
 const asNumber = (value: string) => (value.trim() ? Number(value) : undefined);
 
@@ -12,7 +13,8 @@ export function PropertyDetailsPage() {
   const { property } = useData();
   const store = useStore();
   const toast = useToast();
-  const navigate = useNavigate();
+  const saver = useSave();
+  const goBack = useCloseLink();
   const [nickname, setNickname] = useState(property?.nickname ?? '');
   const [address, setAddress] = useState(property?.address ?? '');
   const [type, setType] = useState<PropertyType>(property?.type ?? 'house');
@@ -24,7 +26,7 @@ export function PropertyDetailsPage() {
   const [notes, setNotes] = useState(property?.notes ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  async function save() {
+  function save() {
     const next: Record<string, string> = {};
     const year = asNumber(yearBuilt);
     if (year !== undefined && !(Number.isInteger(year) && year >= 1700 && year <= new Date().getFullYear() + 1)) next.yearBuilt = 'Use a four-digit year, like 1998.';
@@ -34,24 +36,27 @@ export function PropertyDetailsPage() {
     }
     setErrors(next);
     if (Object.keys(next).length) return;
-    await store.saveProperty({
-      nickname: nickname.trim() || 'My home',
-      address: address.trim() || undefined,
-      type,
-      ownership,
-      yearBuilt: year,
-      squareFeet: asNumber(squareFeet),
-      bedrooms: asNumber(bedrooms),
-      bathrooms: asNumber(bathrooms),
-      notes: notes.trim() || undefined,
+    void saver.run(async () => {
+      await store.saveProperty({
+        nickname: nickname.trim() || 'My home',
+        address: address.trim() || undefined,
+        type,
+        ownership,
+        yearBuilt: year,
+        squareFeet: asNumber(squareFeet),
+        bedrooms: asNumber(bedrooms),
+        bathrooms: asNumber(bathrooms),
+        notes: notes.trim() || undefined,
+      });
+      // Activity is optional: the details are already saved.
+      await store.log('property-updated', 'Updated home details', '/property/details').catch(() => undefined);
+      toast('Saved');
+      goBack();
     });
-    await store.log('property-updated', 'Updated home details', '/property/details');
-    toast('Saved');
-    navigate('/property');
   }
 
   return (
-    <Page title="Home details" back={{ to: '/property', label: 'Property' }} actions={<button type="button" className="button is-quiet" onClick={save}>Save</button>}>
+    <Page title="Home details" back={{ to: '/property', label: 'Property' }}>
       <Section title="The basics">
         <FormGroup>
           <TextField label="What you call it" value={nickname} onChange={(e) => setNickname(e.target.value)} />
@@ -69,7 +74,7 @@ export function PropertyDetailsPage() {
         </div>
       </Section>
 
-      <Section title="Size and age" foot="Year built helps Homebase suggest checks for older systems.">
+      <Section title="Size and age" foot="Year built and square feet are printed on your home report.">
         <FormGroup>
           <TextField label="Year built" optional inputMode="numeric" value={yearBuilt} onChange={(e) => setYearBuilt(e.target.value)} error={errors.yearBuilt} />
           <TextField label="Square feet" optional inputMode="numeric" value={squareFeet} onChange={(e) => setSquareFeet(e.target.value)} error={errors.squareFeet} />
@@ -80,12 +85,13 @@ export function PropertyDetailsPage() {
 
       <Section title="Notes">
         <FormGroup>
-          <TextArea label="Anything to remember" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Water shut-off is behind the laundry panel" />
+          <TextArea label="Anything to remember" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="HOA rules, trash day, parking" />
         </FormGroup>
       </Section>
 
+      <SaveFailed show={saver.failed} />
       <div className="button-stack">
-        <button type="button" className="button is-primary is-block" onClick={save}>
+        <button type="button" className="button is-primary is-block" onClick={save} aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
           Save
         </button>
       </div>

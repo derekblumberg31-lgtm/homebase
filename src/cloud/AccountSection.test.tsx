@@ -78,8 +78,7 @@ describe('Account and sync section', () => {
     const html = decode(render(api()));
     expect(html).toContain('Account and sync');
     expect(html).toContain('Sign in to sync');
-    expect(html).toContain('Optional. Keeps a copy of your home in your account, so you can use it on another device.');
-    expect(html).toContain('Without signing in, everything stays on this device, as it does now.');
+    expect(html).toContain('Optional. Keeps a copy of your home in your account for your other devices. Until then, everything stays on this device.');
     expect(html).not.toContain('Sign out');
   });
 
@@ -110,18 +109,18 @@ describe('copy that changes when sync exists (exact strings)', () => {
   it('signed out', () => {
     expect(CLOUD_COPY.onboarding).toBe('Everything stays on this device unless you choose to sign in and sync. Save a backup file from Settings to keep a copy.');
     expect(pick('signed-out', today, CLOUD_COPY.householdFoot['signed-out'], CLOUD_COPY.householdFoot['signed-in'])).toBe(
-      'Everyone shares this device’s Homebase. To use it on another device, sign in to sync, or save a backup here and restore it there.',
+      'Everyone here shares this device. To use another one, sign in to sync, or save a backup and restore it there.',
     );
     expect(pick('signed-out', today, CLOUD_COPY.leaves['signed-out'], CLOUD_COPY.leaves['signed-in'])).toBe(
-      'Nothing, unless you save a backup or calendar file yourself, or sign in to sync. There’s no analytics. The Assistant runs on the device.',
+      'Nothing, unless you save a backup or calendar file yourself, or sign in to sync. There’s no analytics. Homie runs on the device.',
     );
   });
   it('signed in', () => {
     expect(pick('signed-in', today, CLOUD_COPY.householdFoot['signed-out'], CLOUD_COPY.householdFoot['signed-in'])).toBe(
-      'Everyone who uses this device shares it. Signing in on another device brings the same home there.',
+      'Everyone here shares this device. Sign in on another one to get the same home there.',
     );
     expect(pick('signed-in', today, CLOUD_COPY.leaves['signed-out'], CLOUD_COPY.leaves['signed-in'])).toBe(
-      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. The Assistant runs on the device.',
+      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. Homie runs on the device.',
     );
     expect(CLOUD_COPY.cleared).toBe('Sign in again to bring back your home from your account, or restore a backup file.');
     expect(CLOUD_COPY.recordFilesFoot).toContain('stored on this device, included in backups, and synced to your account.');

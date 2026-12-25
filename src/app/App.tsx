@@ -28,7 +28,12 @@ const PropertyPage = lazyPage(() => import('../features/property/PropertyPage'),
 const PropertyDetailsPage = lazyPage(() => import('../features/property/PropertyDetailsPage'), 'PropertyDetailsPage');
 const SafetyPage = lazyPage(() => import('../features/safety/SafetyPage'), 'SafetyPage');
 const BuyPage = lazyPage(() => import('../features/buy/BuyPage'), 'BuyPage');
+const SearchPage = lazyPage(() => import('../features/search/SearchPage'), 'SearchPage');
+const SitterPage = lazyPage(() => import('../features/sitter/SitterPage'), 'SitterPage');
+const BelongingsPage = lazyPage(() => import('../features/report/BelongingsPage'), 'BelongingsPage');
+const ReplacementsPage = lazyPage(() => import('../features/property/ReplacementsPage'), 'ReplacementsPage');
 const ReportPage = lazyPage(() => import('../features/report/ReportPage'), 'ReportPage');
+const RoomsPage = lazyPage(() => import('../features/property/RoomsPage'), 'RoomsPage');
 const RoomPage = lazyPage(() => import('../features/property/RoomPage'), 'RoomPage');
 const InventoryPage = lazyPage(() => import('../features/property/InventoryPage'), 'InventoryPage');
 const ItemPage = lazyPage(() => import('../features/property/ItemPage'), 'ItemPage');
@@ -166,6 +171,11 @@ export function App() {
                         <Route path="/property/safety" element={<SafetyPage />} />
                         <Route path="/property/buy" element={<BuyPage />} />
                         <Route path="/property/report" element={<ReportPage />} />
+                        <Route path="/property/belongings" element={<BelongingsPage />} />
+                        <Route path="/property/sitter" element={<SitterPage />} />
+                        <Route path="/property/replacements" element={<ReplacementsPage />} />
+                        <Route path="/search" element={<SearchPage />} />
+                        <Route path="/property/rooms" element={<RoomsPage />} />
                         <Route path="/property/rooms/:roomId" element={<RoomPage />} />
                         <Route path="/property/systems" element={<SystemsPage />} />
                         <Route path="/property/systems/:systemId" element={<SystemPage />} />

@@ -91,6 +91,7 @@ const ROW_CHECKS = {
   systems: (row: Row) =>
     hasStrings(row, ['name', 'kind']) &&
     optionalStrings(row, ['brand', 'model', 'notes', 'roomId', 'serial', 'location', 'contractorId']) &&
+    (row.replaceCost == null || typeof row.replaceCost === 'number') &&
     optionalDate(row.installDate) &&
     optionalDate(row.warrantyExpires) &&
     (row.photos == null || (Array.isArray(row.photos) && row.photos.every((p) => typeof p === 'string'))),

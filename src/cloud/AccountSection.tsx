@@ -24,13 +24,12 @@ export function AccountSection() {
         <Group>
           <Row
             title="Sign in to sync"
-            sub={cloud.phase === 'loading' ? 'Checking your account…' : 'Optional. Keeps a copy of your home in your account, so you can use it on another device.'}
+            sub={cloud.phase === 'loading' ? 'Checking your account…' : 'Optional. Keeps a copy of your home in your account for your other devices. Until then, everything stays on this device.'}
             onClick={() => setSignIn(true)}
             chevron
             wrap
           />
         </Group>
-        <p className="section-foot">Without signing in, everything stays on this device, as it does now.</p>
         {signIn && <SignInSheet cloud={cloud} onClose={() => setSignIn(false)} />}
       </Section>
     );

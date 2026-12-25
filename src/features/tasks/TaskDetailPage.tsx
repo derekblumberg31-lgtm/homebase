@@ -10,6 +10,7 @@ import { downloadCalendar } from '../../lib/calendar';
 import { TextField } from '../../ui/controls';
 import { Sheet, SheetCancel } from '../../ui/overlays';
 import { toDateInput, addDays } from '../../lib/dates';
+import { StillCovered } from '../records/CoverParts';
 import { CompleteSheet } from './CompleteSheet';
 import { Countdown, DayStrip } from './components';
 import { TaskForm } from './TaskForm';
@@ -71,6 +72,8 @@ export function TaskDetailPage() {
         <Countdown info={info} large />
         {task.recurring && task.status === 'open' && lastDoneKnown(task) && <DayStrip task={task} now={now} />}
       </div>
+
+      {task.kind === 'repair' && task.status === 'open' && <StillCovered systemId={task.systemId} itemId={task.itemId} />}
 
       {task.status === 'open' && (
         <div className="button-stack task-actions">

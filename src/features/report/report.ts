@@ -2,11 +2,14 @@ import type { HomeData } from '../../data/store';
 import type { SystemKind } from '../../data/types';
 import { formatCurrency, formatDate, toDateInput } from '../../lib/dates';
 import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from '../property/labels';
+import { coversFor, endsText } from '../records/coverage';
 
 /**
  * Pure builders for the printable Home report. They read only what the homeowner entered. Keys, contacts'
  * phone and email, notes, photos, the Health Check and shut-off locations are never read here.
  */
+
+export const longDate = (now: number) => new Date(now).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
 const NOT_RECORDED = 'Not recorded';
 const KIND_ORDER = Object.keys(SYSTEM_LABEL) as SystemKind[];
@@ -53,21 +56,10 @@ export interface ReportWarranty {
 }
 
 export function reportWarranties(data: HomeData, now: number): ReportWarranty[] {
-  const today = toDateInput(new Date(now));
-  const rows: ReportWarranty[] = [];
-  const nameOf = (r: { systemId?: string; itemId?: string }) =>
-    data.systems.find((s) => s.id === r.systemId)?.name ?? data.items.find((i) => i.id === r.itemId && i.kind !== 'key')?.name ?? 'Not linked';
-  for (const record of data.records) {
-    if ((record.kind !== 'warranty' && record.kind !== 'insurance') || !record.expiresAt) continue;
-    rows.push({ title: record.title, covers: nameOf(record), ends: record.expiresAt, endsText: warrantyText(record.expiresAt, today) });
-  }
-  for (const system of data.systems) {
-    if (!system.warrantyExpires) continue;
-    // The same warranty kept both on the system and as a record is listed once.
-    if (data.records.some((r) => r.kind === 'warranty' && r.systemId === system.id && r.expiresAt === system.warrantyExpires)) continue;
-    rows.push({ title: `${system.name} warranty`, covers: system.name, ends: system.warrantyExpires, endsText: warrantyText(system.warrantyExpires, today) });
-  }
-  return rows.sort((a, b) => a.ends.localeCompare(b.ends) || a.title.localeCompare(b.title));
+  return coversFor(data, now)
+    .filter((c) => c.ends)
+    .map((c) => ({ title: c.title, covers: c.system?.name ?? (c.item?.kind === 'key' ? undefined : c.item?.name) ?? 'Not linked', ends: c.ends!, endsText: endsText(c) }))
+    .sort((a, b) => a.ends.localeCompare(b.ends) || a.title.localeCompare(b.title));
 }
 
 export interface ReportJob {

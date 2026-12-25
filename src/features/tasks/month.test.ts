@@ -31,6 +31,11 @@ describe('jobsByDay', () => {
     const days = jobsByDay([task({ lastDoneAt: '2026-10-01', intervalDays: 10 })], [], '2026-10-01', '2026-12-31', '2026-12-20');
     expect([...days.keys()].sort()).toEqual(['2026-10-11', '2026-12-30']);
   });
+  it('gives Costs every run up to a date, overdue ones included', () => {
+    const tasks = [task({ id: 'filter', lastDoneAt: '2026-10-01' }), task({ id: 'tap', recurring: false, dueDate: '2026-12-01' }), task({ id: 'roof', recurring: false, dueDate: '2027-06-01' })];
+    const runs = [...jobsByDay(tasks, [], '1970-01-01', '2027-03-20', '2026-12-20').values()].flatMap((day) => [...day.due, ...day.repeats]);
+    expect(runs.map((t) => t.id).sort()).toEqual(['filter', 'filter', 'filter', 'filter', 'tap']);
+  });
   it('leaves out finished one-offs but shows what was done', () => {
     const event = { id: 'e', date: '2026-12-05', title: 'Fixed tap', createdAt: '' } as ServiceEvent;
     const days = jobsByDay([task({ recurring: false, status: 'done' })], [event], '2026-12-01', '2026-12-31', '2026-12-22');

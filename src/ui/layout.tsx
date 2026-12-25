@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Settings } from './Icons';
+import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Search, Settings } from './Icons';
 
 interface PageProps {
   title: string;
@@ -12,7 +12,7 @@ interface PageProps {
   wide?: boolean;
   /** A detail screen whose big line is something else (the countdown), so its title steps down. */
   compact?: boolean;
-  /** Top-level areas show a profile button that opens Settings on phones (the sidebar has it otherwise). */
+  /** Top-level areas show Search, and a button that opens Settings on phones (the sidebar has it otherwise). */
   profile?: boolean;
   children: ReactNode;
 }
@@ -27,6 +27,9 @@ export function Page({ title, docTitle, subtitle, actions, back, wide = false, c
   if (profile) {
     actions = (
       <>
+        <Link className="round-button" to="/search" aria-label="Search your home" title="Search">
+          <Search size={19} />
+        </Link>
         {actions}
         <Link className="round-button profile-button" to="/settings" aria-label="Settings" title="Settings">
           <Settings size={19} />

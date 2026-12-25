@@ -7,7 +7,7 @@ import { ConfirmWithBackup } from './ConfirmWithBackup';
 import { prepareRestore, type RestoreSummary } from './importing';
 
 /** Pick a Homebase backup, see what restoring it will do, then confirm. */
-export function ImportButton({ label = 'Restore from a backup', className = 'row is-action', onDone }: { label?: string; className?: string; onDone?: () => void }) {
+export function ImportButton({ label = 'Restore from a backup', sub, className = 'row is-action', onDone }: { label?: string; sub?: string; className?: string; onDone?: () => void }) {
   const store = useStore();
   const cloudState = useCloudState();
   const toast = useToast();
@@ -48,6 +48,7 @@ export function ImportButton({ label = 'Restore from a backup', className = 'row
       <button type="button" className={className} onClick={() => input.current?.click()} disabled={busy}>
         <span className="row-main">
           <span className="row-title">{busy ? 'Restoring…' : label}</span>
+          {sub && <span className="row-sub is-wrap">{sub}</span>}
         </span>
       </button>
       <input

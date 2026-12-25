@@ -25,7 +25,8 @@ export interface TaskGroup {
 }
 
 const PRIORITIES: TaskPriority[] = ['high', 'normal', 'low'];
-const byPriority = (a: TaskItem, b: TaskItem) => PRIORITIES.indexOf(taskPriority(a.task)) - PRIORITIES.indexOf(taskPriority(b.task));
+/** High is the only priority a row shows, so it's the only one that may break date order. */
+const highFirst = (a: TaskItem, b: TaskItem) => Number(taskPriority(b.task) === 'high') - Number(taskPriority(a.task) === 'high');
 const byDeadline = (a: TaskItem, b: TaskItem) => a.info.dueDate.getTime() - b.info.dueDate.getTime();
 
 /** Orders the open jobs and splits them under headings that say why they are in that order. Empty groups are left out. */
@@ -38,7 +39,7 @@ export function groupTasks(items: TaskItem[], sort: TaskSort, now: number, rooms
   const groups = (): TaskGroup[] => {
     switch (sort) {
       case 'urgency':
-        return OPEN_STATUSES.map((status) => pick(STATUS_LABEL[status], (item) => item.info.status === status, byPriority));
+        return OPEN_STATUSES.map((status) => pick(STATUS_LABEL[status], (item) => item.info.status === status, highFirst));
       case 'priority':
         return PRIORITIES.map((priority) => pick(PRIORITY_LABEL[priority], (item) => taskPriority(item.task) === priority));
       case 'deadline': {

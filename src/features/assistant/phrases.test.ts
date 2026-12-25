@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '../../data/store';
-import { LOOKUP_QUESTIONS, SUGGESTED_QUESTIONS } from './guides';
 import { LocalGuideProvider } from './provider';
 
 const NOW = new Date('2026-10-27T19:00:00').getTime();
@@ -22,6 +21,10 @@ const COMMON: [string, RegExp][] = [
   ['Where do I start?', /shutoff|worth the most/],
   ['How do I add a task?', /Tap \+/],
   ['How do I mark a job done?', /circle/],
+  ['How do I check off a job?', /circle/],
+  ['How do I move a job to next week?', /Snooze/],
+  ['Is this app safe?', /this device/],
+  ['What is your privacy policy?', /this device/],
   ['How can I save a receipt?', /photo/],
   ['how do i back up my data', /Save a backup/],
   ['How do I move to a new phone?', /backup file/],
@@ -58,8 +61,27 @@ describe('common phrases', () => {
     expect((await ask('how do I fix a sink that backs up')).title).toBe('Clogged drain or toilet');
   });
 
-  it('has an answer for every suggestion it shows', async () => {
-    for (const q of [...LOOKUP_QUESTIONS, ...SUGGESTED_QUESTIONS]) expect((await ask(q)).text, q).not.toMatch(/don’t have a guide/);
+  it('still answers every question the first screen has ever offered', async () => {
+    const offered = [
+      'There’s water leaking under the sink',
+      'The heat isn’t working',
+      'My smoke alarm keeps chirping',
+      'The power is out in part of the house',
+      'My dishwasher stopped working',
+      'My toilet keeps running',
+      'What should I maintain this month?',
+      'What’s due this week?',
+      'Find the warranty for my water heater',
+      'Which warranties are ending soon?',
+      'Where is my water shutoff?',
+      'How often should I change my HVAC filter?',
+      'What can you do?',
+    ];
+    for (const q of offered) expect((await ask(q)).unmatched, q).toBeUndefined();
+  });
+
+  it.each(['How do I scan a key?', 'How can I identify a key?', 'Identify a key', 'Which key is this?'])('leads to Scan a key: %s', async (question) => {
+    expect((await ask(question)).actions).toContainEqual({ label: 'Scan a key', href: '/property/identify-key' });
   });
 
   it('only links to screens that exist', () => {

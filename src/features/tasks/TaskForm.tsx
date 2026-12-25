@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { Task, TaskCategory, TaskKind, TaskPriority } from '../../data/types';
-import { addDays, daysBetween, formatCurrency, formatDate, formatEvery, isRealDate, startOfDay, toDateInput } from '../../lib/dates';
+import { addDays, daysBetween, formatCurrency, formatDate, formatEvery, isRealDate, MONEY_ERROR, parseCurrency, startOfDay, toDateInput } from '../../lib/dates';
 import { Chips, FormGroup, Segmented, SelectField, Switch, TextArea, TextField } from '../../ui/controls';
 import { ChevronDown } from '../../ui/Icons';
 import { Section } from '../../ui/layout';
 import { Sheet, SheetCancel } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
-import { COMMON_JOBS, guessFields, guessForJob, inferTask, type TaskGuess } from './infer';
+import { thingNamed } from '../records/coverage';
+import { StillCovered } from '../records/CoverParts';
+import { COMMON_JOBS, guessFields, guessForJob, inferTask, sameRhythm, type TaskGuess } from './infer';
 import { PRIORITY_LABEL, taskCategory } from './meta';
 import { firstDueFor, LAST_DONE_OPTIONS, resolveLastDone, type LastDoneChoice } from './lastDone';
 import { CATEGORY_META, CATEGORY_ORDER, TASK_PRESETS, findType, presetCostHint } from './presets';
@@ -49,7 +51,7 @@ interface TaskFormProps {
   onSave: (task: Task) => void | Promise<void>;
 }
 
-type Field = 'kind' | 'typeId' | 'interval' | 'priority' | 'category' | 'seasonal' | 'notes' | 'cost';
+type Field = 'kind' | 'typeId' | 'interval' | 'priority' | 'category' | 'seasonal' | 'notes' | 'cost' | 'thing' | 'room';
 
 /**
  * Add or edit a task. The first step asks only what, where and when; Homebase fills in the kind,
@@ -100,12 +102,13 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
   const recurring = kind === 'maintenance';
   const belongings = useMemo(() => items.filter((item) => item.kind !== 'key'), [items]);
   const touch = (field: Field) => setTouched((t) => new Set(t).add(field));
+  const commonJobs = COMMON_JOBS.filter((job) => !draft?.kind || sameRhythm(job.kind, draft.kind));
 
   /** Fill every field the homeowner hasn't set themselves. A typical cost is only ever shown as a hint, never filled in. */
   function apply(next: TaskGuess | null) {
     setGuess(next);
     if (!next) return;
-    const fields = guessFields(next, touched);
+    const fields = guessFields(next, touched, draft?.kind);
     if (fields.kind) setKind(fields.kind);
     if (fields.typeId) setTypeId(fields.typeId);
     if (fields.intervalDays) setInterval(String(fields.intervalDays));
@@ -117,7 +120,20 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
 
   function changeName(value: string) {
     setName(value);
-    if (!initial) apply(inferTask(value));
+    if (initial) return;
+    apply(inferTask(value));
+    linkNamed(value);
+  }
+
+  /** "Fix the dishwasher" is about the dishwasher, unless the homeowner linked something themselves. */
+  function linkNamed(value: string) {
+    if (touched.has('thing') || draft?.systemId || draft?.itemId) return;
+    const system = thingNamed(value, systems);
+    const item = thingNamed(value, belongings);
+    const on = thingNamed(value, [system, item].filter((thing) => thing !== undefined));
+    setSystemId(on && on === system ? on.id : '');
+    setItemId(on && on === item ? on.id : '');
+    if (!touched.has('room') && !draft?.roomId) setRoomId(on?.roomId ?? '');
   }
 
   function pickJob(id: string) {
@@ -125,7 +141,10 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     if (!g) return;
     const job = COMMON_JOBS.find((j) => j.id === id);
     const picked = g.name ?? job?.name;
-    if (picked) setName(picked);
+    if (picked) {
+      setName(picked);
+      linkNamed(picked);
+    }
     apply(g);
   }
 
@@ -160,16 +179,16 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
   function save() {
     const next: Record<string, string> = {};
     const days = Math.round(Number(interval));
-    const price = cost.trim() ? Number(cost) : undefined;
+    const price = parseCurrency(cost);
     const due = whenToDate(when, pickedDate);
     if (!name.trim()) next.name = 'Say what needs doing, like “Replace the furnace filter”.';
     if (!recurring && when === 'date' && !isRealDate(due)) next.when = 'Pick a date.';
     if (recurring && !(days >= 1 && days <= 3650)) next.interval = 'Use a number of days between 1 and 3650.';
     const schedule = recurring ? resolveLastDone({ choice: lastDone, date: lastDoneDate, intervalDays: days, now: Date.now(), initial: initial ?? undefined, draftDueDate: draft?.dueDate }) : null;
     if (schedule && 'error' in schedule) next.lastDoneAt = schedule.error;
-    if (price !== undefined && !(price >= 0)) next.cost = 'Use a positive amount, or leave it empty.';
+    if (price === null) next.cost = MONEY_ERROR;
     setErrors(next);
-    if (Object.keys(next).length) {
+    if (price === null || Object.keys(next).length) {
       if (next.interval || next.cost) setAdvanced(true);
       setFailedSaves((n) => n + 1);
       return;
@@ -206,11 +225,13 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     void saver.run(() => Promise.resolve(onSave(task)));
   }
 
+  const thing = systems.find((s) => s.id === systemId) ?? belongings.find((i) => i.id === itemId);
   const summary = [
     kind === 'maintenance' ? `Repeats ${formatEvery(Number(interval) || 90).toLowerCase()}` : kind === 'repair' ? 'One-off repair' : 'Project',
     CATEGORY_META[category].label,
     PRIORITY_LABEL[priority],
     seasonal ? 'Seasonal' : null,
+    thing && `For ${thing.name}`,
   ].filter(Boolean);
 
   return (
@@ -236,9 +257,9 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
           autoComplete="off"
         />
       </FormGroup>
-      {!initial && !name && (
+      {!initial && !name && commonJobs.length > 1 && (
         <div className="chips form-chips" role="group" aria-label="Common jobs">
-          {COMMON_JOBS.map((job) => (
+          {commonJobs.map((job) => (
             <button key={job.id} type="button" className="chip" onClick={() => pickJob(job.id)}>
               {job.label}
             </button>
@@ -246,11 +267,13 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
         </div>
       )}
 
+      {kind === 'repair' && <StillCovered systemId={systemId || undefined} itemId={itemId || undefined} inForm />}
+
       <Section title="Where is it?">
         <FormGroup>
           {!roomId && <TextField label="Place" optional value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Hallway return, under the kitchen sink" />}
           {rooms.length > 0 && (
-            <SelectField label="Room" optional value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+            <SelectField label="Room" optional value={roomId} onChange={(e) => { touch('room'); setRoomId(e.target.value); }}>
               <option value="">Not in a room</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
@@ -396,7 +419,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
               <TextField label={recurring ? 'Cost each time' : 'Estimated cost'} optional inputMode="decimal" prefix="$" value={cost} onChange={(e) => { touch('cost'); setCost(e.target.value); }} error={errors.cost} hint={guess?.cost != null && !cost.trim() ? `Often about ${formatCurrency(guess.cost)}` : presetCostHint(typeId, cost)} />
               <TextArea label="Notes" optional value={notes} onChange={(e) => { touch('notes'); setNotes(e.target.value); }} placeholder={recurring ? 'Filter size, part number…' : 'What needs doing, who to call…'} />
               {systems.length > 0 && (
-                <SelectField label="For a home system" optional value={systemId} onChange={(e) => setSystemId(e.target.value)}>
+                <SelectField label="For a home system" optional value={systemId} onChange={(e) => { touch('thing'); setSystemId(e.target.value); }}>
                   <option value="">None</option>
                   {systems.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -406,7 +429,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
                 </SelectField>
               )}
               {belongings.length > 0 && (
-                <SelectField label="For an item" optional value={itemId} onChange={(e) => setItemId(e.target.value)}>
+                <SelectField label="For an item" optional value={itemId} onChange={(e) => { touch('thing'); setItemId(e.target.value); }}>
                   <option value="">None</option>
                   {belongings.map((item) => (
                     <option key={item.id} value={item.id}>

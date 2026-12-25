@@ -211,9 +211,10 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
     [],
   );
 
+  // One finger at a time: a second one landing on the sheet neither moves it nor ends the drag.
   function down(event: PointerEvent<HTMLDivElement>) {
     const sheet = ref.current;
-    if (!sheet || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!sheet || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if ((event.target as HTMLElement).closest(OWN_TAPS)) return;
     if (prefersReducedMotion() && closing.current) return;
     // A grab cancels the close in flight, including its fallback timer.
@@ -236,14 +237,14 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
     }
   }
   function move(event: PointerEvent<HTMLDivElement>) {
-    if (!grab.current) return;
+    if (!event.isPrimary || !grab.current) return;
     const y = grab.current.base + (event.clientY - grab.current.startY);
     tracker.current.add(y);
     // Downwards tracks 1:1; upwards there's nowhere to go, so it resists.
     place(y >= 0 ? y : rubberband(y, 300));
   }
-  function up() {
-    if (!grab.current) return;
+  function up(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || !grab.current) return;
     grab.current = null;
     setDragging(false);
     const velocity = tracker.current.velocity();

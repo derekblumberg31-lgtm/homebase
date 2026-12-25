@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { useData } from '../../data/DataProvider';
 import type { Task } from '../../data/types';
 import { addDays, parseDateInput, toDateInput } from '../../lib/dates';
@@ -16,7 +15,7 @@ const longDay = (date: string) => parseDateInput(date).toLocaleDateString(undefi
 function describe(day: CalendarDay | undefined): string {
   if (!day) return 'nothing planned';
   const planned = day.due.length + day.repeats.length;
-  return [planned && count(planned, 'job'), day.done.length && `${day.done.length} done`].filter(Boolean).join(', ');
+  return [planned && count(planned, 'task'), day.done.length && `${day.done.length} done`].filter(Boolean).join(', ');
 }
 
 /** A month at a time: what is due, what repeats, and what got done. */
@@ -119,7 +118,7 @@ export function CalendarView({ now, onDone, onAdd }: { now: number; onDone: (tas
               <TaskRow key={task.id} task={task} info={getTaskInfo(task, now)} now={now} onDone={() => onDone(task)} />
             ))}
             {day.repeats.map((task) => (
-              <Row key={`repeat-${task.id}`} title={task.name} sub="Repeats, if the runs before it are done on time" to={`/tasks/${task.id}`} />
+              <Row key={`repeat-${task.id}`} title={task.name} sub="Due again, if it’s done on time until then" to={`/tasks/${task.id}`} />
             ))}
             {day.done.map((event) => (
               <Row key={event.id} lead={<Check size={18} />} title={event.title} sub="Done" to={event.taskId && tasks.some((t) => t.id === event.taskId) ? `/tasks/${event.taskId}` : '/records/service-history'} />
@@ -130,15 +129,15 @@ export function CalendarView({ now, onDone, onAdd }: { now: number; onDone: (tas
         )}
         {picked >= today && (
           <button type="button" className="button is-secondary is-block month-add" onClick={() => onAdd(picked)}>
-            Add a job for {picked === today ? 'today' : parseDateInput(picked).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+            Add a task for {picked === today ? 'today' : parseDateInput(picked).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
           </button>
         )}
       </Section>
-      <div className="section">
-        <Link className="button is-quiet" to="/settings/calendar">
-          Use my phone’s or Google calendar
-        </Link>
-      </div>
+      <Section>
+        <Group>
+          <Row title="Use my phone’s or Google calendar" to="/settings/calendar" />
+        </Group>
+      </Section>
     </>
   );
 }

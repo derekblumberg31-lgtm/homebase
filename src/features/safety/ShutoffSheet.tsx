@@ -8,13 +8,12 @@ import { TextArea } from '../../ui/controls';
 import { Section } from '../../ui/layout';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { STARTER_STEPS, type StarterStepId } from '../home/starter';
-import { saveLocation } from '../home/starterActions';
-import { SHUTOFFS, shutoffLocation, shutoffRecord } from './safety';
+import { saveShutoff, SHUTOFFS, shutoffLocation, shutoffRecord } from './safety';
 
 const MAX_FILE = 15 * 1024 * 1024;
 
-/** A saved photo, read from the files store. */
-export function PhotoThumb({ fileId, alt, size = 56 }: { fileId: string; alt: string; size?: number }) {
+/** A saved photo, read from the files store. Its box is held while it loads, so nothing jumps. */
+export function PhotoThumb({ fileId, alt, className = 'safety-thumb' }: { fileId: string; alt: string; className?: string }) {
   const store = useStore();
   const [url, setUrl] = useState('');
   useEffect(() => {
@@ -30,7 +29,7 @@ export function PhotoThumb({ fileId, alt, size = 56 }: { fileId: string; alt: st
       if (made) URL.revokeObjectURL(made);
     };
   }, [fileId, store]);
-  return url ? <img className="safety-thumb" src={url} alt={alt} width={size} height={size} /> : <span className="safety-thumb" style={{ width: size, height: size }} aria-hidden="true" />;
+  return url ? <img className={className} src={url} alt={alt} /> : <span className={className} aria-hidden="true" />;
 }
 
 /** Where a shutoff or the panel is: a short note, tips for finding it, and photos. Saved as a note in Records. */
@@ -96,11 +95,11 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
       // A photo still being stored is waited for, so it is linked rather than left behind.
       const fileIds = [...kept, ...(await queue.current!.settled())];
       const removed = (record?.fileIds ?? []).filter((fileId) => !kept.includes(fileId));
-      const undo = await saveLocation(store, id, where.trim(), { fileIds });
+      const undo = await saveShutoff(store, id, where.trim(), fileIds);
       // A removed photo is deleted for good, so there is nothing for Undo to bring back.
-      for (const fileId of removed) await store.removeFile(fileId);
+      for (const fileId of removed) await store.removeFile(fileId).catch(() => {});
       onClose();
-      toast('Saved. The Assistant will show it when you need it.', removed.length ? undefined : { action: { label: 'Undo', run: () => void undo() } });
+      toast('Saved. Homie will show it when you need it.', removed.length ? undefined : { action: { label: 'Undo', run: () => void undo() } });
     } catch {
       setError('That wasn’t saved. Try again.');
       setSaving(false);
@@ -109,6 +108,18 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
 
   const alt = `Photo of the ${label.toLowerCase()}`;
   const photos = [...kept, ...added];
+  const tips = (
+    <>
+      <h3 className="sheet-subhead">Where to look</h3>
+      <ul className="plain-list">
+        {action.tips.map((tip) => (
+          <li key={tip}>{tip}</li>
+        ))}
+      </ul>
+    </>
+  );
+  // Once a place is saved, it and its photo are what someone opened this for. The tips step down.
+  const saved = Boolean(shutoffLocation(data, id) || record?.fileIds.length);
   return (
     <Sheet
       title={label}
@@ -120,12 +131,7 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
         </button>
       }
     >
-      <h3 className="sheet-subhead">Where to look</h3>
-      <ul className="plain-list">
-        {action.tips.map((tip) => (
-          <li key={tip}>{tip}</li>
-        ))}
-      </ul>
+      {!saved && tips}
       <div className="form-group">
         <TextArea label={action.prompt} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={action.placeholder} rows={3} error={error} />
       </div>
@@ -134,7 +140,7 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
           <ul className="safety-photos">
             {photos.map((fileId) => (
               <li key={fileId}>
-                <PhotoThumb fileId={fileId} alt={alt} />
+                <PhotoThumb fileId={fileId} alt={alt} className="safety-photo" />
                 <button
                   type="button"
                   className="text-button"
@@ -165,6 +171,7 @@ export function ShutoffSheet({ id, onClose }: { id: StarterStepId; onClose: () =
         />
       </Section>
       <p className="section-foot">Saved as a note in Records, with the photo, so it’s in your backup. A photo you remove is deleted when you save.</p>
+      {saved && tips}
     </Sheet>
   );
 }

@@ -7,12 +7,11 @@
 const SIG_N = 256;          // samples in a cut signature
 const LOW_CONTRAST = 28;    // warn below this
 const MIN_CONTRAST = 14;    // minimum colour difference at the key's outline (Lab units, 0–255 scale)
+const NO_KEY_CONTRAST = 6;  // below this the outline is only the surface's own texture: there is no key
+const NO_KEY = 'No key found. Lay one key flat on a plain surface, with the whole key in the photo.';
 const MIN_BLADE_PX = 28;    // reject: blade too few pixels tall to measure cuts
 const GOOD_BLADE_PX = 60;   // warn below this: move closer for better precision
 const MIN_EDGE_CUT = 0.06;  // deepest edge cut (fraction of blade height) needed to call it edge-cut
-const PERSPECTIVE_MIN = 0.08; // blade taper above this switches on full perspective correction
-const MAX_TILT_WARN = 0.12; // warn above this: blade taper from camera tilt (fraction of blade height)
-const MAX_TILT_BAD = 0.30;  // suggest a retake above this
 const MAX_EDGE_ROUGH = 0.035; // warn above this: wobble of the blade's straight back edge (fraction of blade height)
 const MAX_EDGE_WIDTH = 4.5; // warn above this: edge transition width in px (blur / focus)
 const MAX_GLARE = 0.04;     // warn above this: fraction of key pixels blown out
@@ -22,6 +21,7 @@ const Vision = (() => {
   const api = { ready: false };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // Every read of mat.data builds a new view of OpenCV's memory, so the pixel loops below take it once, before they start.
 
   api.init = async () => {
     const t0 = Date.now();
@@ -32,7 +32,7 @@ const Vision = (() => {
         hooked = true;
         window.cv.then(m => { if (m && m.Mat) { try { delete m.then; } catch (_) {} window.cv = m; } });
       }
-      if (Date.now() - t0 > 90000) throw new Error('OpenCV.js did not load. Check your internet connection and reload.');
+      if (Date.now() - t0 > 30000) throw new Error('The key scanner didn’t start. Close other tabs or apps, then try again.');
       await sleep(150);
     }
     api.ready = true;
@@ -152,7 +152,6 @@ const Vision = (() => {
     // uncut stretch by the shoulder and stops at the stop/head. Blade height is then re-measured over
     // the whole blade, which includes those uncut stretches.
     const hb0 = Math.max(1, percentile(h.slice(Math.floor(L * 0.56), Math.floor(L * 0.9)), 0.97));
-    const env = ridgeLine(h, Math.floor(L * 0.56), Math.floor(L * 0.9), false);
     let i = Math.round(L * 0.56);
     while (i > 0 && h[i - 1] <= hb0 * 1.22) i--;
     let shoulder = i > 0 ? i - 1 : Math.round(L * 0.3);
@@ -163,8 +162,7 @@ const Vision = (() => {
     const ft = linfit(top, bladeStart, fitEnd), fb = linfit(bot, bladeStart, fitEnd);
     const back = ft.resid < fb.resid ? 'top' : 'bottom';
     const slope = back === 'top' ? ft.slope : fb.slope;
-    const hTrend = x => env.m * x + env.c;
-    return { flip, top, bot, h, L, H, bladeMax, shoulder, bladeStart, bladeLen, back, slope, hTrend };
+    return { flip, top, bot, h, L, H, bladeMax, shoulder, bladeStart, bladeLen, back, slope };
   }
 
   function headFeatures(a) {
@@ -228,58 +226,27 @@ const Vision = (() => {
   }
 
   // Cut-depth signature of the blade. Depths are measured down from the uncut ridge and divided by
-  // the blade height.
-  //  - Normal photos: the ridge is taken parallel to the straight back edge at the blade's full
-  //    height. That is steadier than fitting the ridge itself, since real keys have overlapping
-  //    cuts and little ridge survives. Small stretch is absorbed when cut patterns are aligned.
-  //  - Steep camera angle (the blade visibly tapers): perspective correction. The ridge is the
-  //    supporting line over the cut peaks, depths are divided by the local blade height, and samples
-  //    are spaced by true position along the blade (∫dx/H², the projective mapping).
+  // the blade height. The ridge is taken parallel to the straight back edge at the blade's full
+  // height. That is steadier than fitting the ridge itself, since real keys have overlapping cuts
+  // and little ridge survives. Small stretch is absorbed when cut patterns are aligned.
   function signature(a) {
     const { top, bot, h, bladeStart, L } = a;
     const iEnd = bladeStart + Math.floor((L - bladeStart) * 0.85);
     const iFit = bladeStart + Math.floor((L - bladeStart) * 0.05); // clear of the shoulder stop's corner
-    const rb = supportLine(bot, iFit, iEnd, false), rtFree = supportLine(top, iFit, iEnd, true);
-    const yB = x => rb.m * x + rb.c;
-    const hFree = x => yB(x) - (rtFree.m * x + rtFree.c);
-    const keystone = hFree(iEnd) / Math.max(1, hFree(iFit)); // 1 = parallel edges
-    // Second, independent taper estimate from the trend of the blade's column heights. Correct for
-    // perspective only when both agree, so cut peaks can't fake a taper on a flat photo.
-    const k2 = a.hTrend(iEnd) / Math.max(1, a.hTrend(iFit));
-    const perspective = Math.abs(1 - keystone) > PERSPECTIVE_MIN && Math.abs(1 - k2) > PERSPECTIVE_MIN * 0.6 && (keystone - 1) * (k2 - 1) > 0;
-    let yT, Hx;
-    if (perspective) {
-      yT = x => rtFree.m * x + rtFree.c;
-      Hx = x => Math.max(4, yB(x) - yT(x));
-    } else {
-      const span = [];
-      for (let x = iFit; x < iEnd; x++) span.push(yB(x) - top[x]);
-      const H = Math.max(4, percentile(span, 0.97));
-      yT = x => yB(x) - H; Hx = () => H;
-    }
-    // sample positions: uniform, or projective when correcting perspective
-    const n = L - bladeStart, xs = new Float64Array(SIG_N);
-    if (perspective) {
-      const cum = new Float64Array(n);
-      for (let i = 1; i < n; i++) { const hh = Hx(bladeStart + i); cum[i] = cum[i - 1] + 1 / (hh * hh); }
-      let j = 0;
-      for (let k = 0; k < SIG_N; k++) {
-        const t = cum[n - 1] * k / (SIG_N - 1);
-        while (j < n - 2 && cum[j + 1] < t) j++;
-        const f = cum[j + 1] > cum[j] ? (t - cum[j]) / (cum[j + 1] - cum[j]) : 0;
-        xs[k] = bladeStart + j + clamp(f, 0, 1);
-      }
-    } else for (let k = 0; k < SIG_N; k++) xs[k] = bladeStart + k * (n - 1) / (SIG_N - 1);
+    const rb = supportLine(bot, iFit, iEnd, false), rt = supportLine(top, iFit, iEnd, true);
+    // From the straight edge, whichever side it is on: face down, that is the top one.
+    const up = a.back === 'top', line = up ? rt : rb, span = [], back = x => line.m * x + line.c;
+    for (let x = iFit; x < iEnd; x++) span.push(up ? bot[x] - back(x) : back(x) - top[x]);
+    const H = Math.max(4, percentile(span, 0.97));
+    const yT = x => (up ? back(x) : back(x) - H), yB = x => (up ? back(x) + H : back(x));
     const sig = [], tp = [], bt = [];
-    for (const x of xs) {
-      const H = Hx(x);
+    for (let k = 0; k < SIG_N; k++) {
+      const x = bladeStart + k * (L - bladeStart - 1) / (SIG_N - 1);
       sig.push(clamp(1 - lerp(h, x) / H, 0, 1.5));          // material removed, both edges
       tp.push(clamp((lerp(top, x) - yT(x)) / H, 0, 1.5));   // top edge depth
       bt.push(clamp((yB(x) - lerp(bot, x)) / H, 0, 1.5));   // bottom edge depth
     }
-    const rt = { m: (yT(iEnd) - yT(bladeStart)) / Math.max(1, iEnd - bladeStart), c: 0 };
-    rt.c = yT(bladeStart) - rt.m * bladeStart;
-    return { sig: smooth(sig), top: smooth(tp), bot: smooth(bt), rt, rb, keystone, perspective, x0: bladeStart, x1: L - 1 };
+    return { sig: smooth(sig), top: smooth(tp), bot: smooth(bt), yT, yB, x0: bladeStart, x1: L - 1 };
   }
 
   // ---------- finding the key in a photo (any background) ----------
@@ -288,27 +255,64 @@ const Vision = (() => {
   const AUTO_AREA_DOMINANCE = 2.2; // ...or be this many times larger than it (the "main" key)
   const SHOW_MIN_SCORE = 0.3;      // candidates below this aren't offered to the user
   const CAND_MIN_AREA = 0.006, CAND_MAX_AREA = 0.6; // fraction of the photo
+  const PLAIN_GRAIN = 12;          // a surface rougher than this (wood is 13 or so, paper 6) hides soft shadows
 
-  // Distance of every pixel from the background colour (median of the photo's border), as an
-  // 8-bit "separation" image. Works on any plain-ish surface, not just white paper.
+  // Distance of every pixel from the colour of the surface under the key, as an 8-bit "separation"
+  // image. Works on any plain-ish surface, not just white paper. The surface's colour is a gentle
+  // slope fitted to the photo's border, because no table is lit evenly: measured against one colour,
+  // the tip of a brass key on the darker side of a wooden table counted as wood and was cut off.
   function separation(src, T) {
     const rgb = T(new cv.Mat()); cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
     const lab = T(new cv.Mat()); cv.cvtColor(rgb, lab, cv.COLOR_RGB2Lab);
     const W = lab.cols, H = lab.rows, d = lab.data;
     const band = Math.max(3, Math.round(Math.min(W, H) * 0.04));
-    const ch = [[], [], []];
-    const push = (x, y) => { const i = (y * W + x) * 3; ch[0].push(d[i]); ch[1].push(d[i + 1]); ch[2].push(d[i + 2]); };
-    for (let y = 0; y < H; y += 2) {
-      if (y < band || y >= H - band) for (let x = 0; x < W; x += 2) push(x, y);
-      else { for (let x = 0; x < band; x += 2) push(x, y); for (let x = W - band; x < W; x += 2) push(x, y); }
+    const at = [];
+    for (let y = 0; y < H; y += 3) {
+      if (y < band || y >= H - band) for (let x = 0; x < W; x += 3) at.push(x, y);
+      else { for (let x = 0; x < band; x += 3) at.push(x, y); for (let x = W - band; x < W; x += 3) at.push(x, y); }
     }
-    const bg = ch.map(a => percentile(a, 0.5));
+    const bg = [0, 1, 2].map(c => fitSurface(at, d, c, W, H));
     const sep = T(new cv.Mat(H, W, cv.CV_8UC1)), sd = sep.data;
-    for (let i = 0, j = 0; i < sd.length; i++, j += 3) {
-      const dl = d[j] - bg[0], da = d[j + 1] - bg[1], db = d[j + 2] - bg[2];
-      sd[i] = Math.min(255, Math.sqrt(dl * dl + da * da + db * db));
+    for (let y = 0, i = 0, j = 0; y < H; y++) {
+      const v = y / H - 0.5, row = bg.map(k => [k[0] + k[2] * v + k[5] * v * v, k[1] + k[4] * v, k[3]]);
+      for (let x = 0; x < W; x++, i++, j += 3) {
+        const u = x / W - 0.5;
+        const dl = d[j] - (row[0][0] + (row[0][1] + row[0][2] * u) * u);
+        const da = d[j + 1] - (row[1][0] + (row[1][1] + row[1][2] * u) * u);
+        const db = d[j + 2] - (row[2][0] + (row[2][1] + row[2][2] * u) * u);
+        sd[i] = Math.min(255, Math.sqrt(dl * dl + da * da + db * db));
+      }
     }
-    return { rgb, lab, sep, bg };
+    // How far the bare surface itself strays from that colour: its grain, weave or speckle.
+    const own = []; for (let i = 0; i < at.length; i += 8) own.push(sd[at[i + 1] * W + at[i]]);
+    const grain = percentile(own, 0.98);
+    const surfaceAt = (x, y) => { const u = x / W - 0.5, v = y / H - 0.5; return bg.map(k => k[0] + k[1] * u + k[2] * v + k[3] * u * u + k[4] * u * v + k[5] * v * v); };
+    return { rgb, lab, sep, grain, surfaceAt };
+  }
+
+  // Least-squares fit of one colour channel over the border: c0 + c1·u + c2·v + c3·u² + c4·uv + c5·v².
+  // Fitted twice; the second time without the samples that stood out, like a coin or a sleeve.
+  function fitSurface(at, d, ch, W, H) {
+    const terms = (x, y) => { const u = x / W - 0.5, v = y / H - 0.5; return [1, u, v, u * u, u * v, v * v]; };
+    let k = [0, 0, 0, 0, 0, 0], limit = Infinity;
+    for (let pass = 0; pass < 2; pass++) {
+      const M = Array.from({ length: 6 }, () => new Float64Array(7)), off = [];
+      for (let i = 0; i < at.length; i += 2) {
+        const t = terms(at[i], at[i + 1]), val = d[(at[i + 1] * W + at[i]) * 3 + ch];
+        if (Math.abs(val - t.reduce((a, q, n) => a + q * k[n], 0)) > limit) continue;
+        for (let r = 0; r < 6; r++) { for (let c = 0; c < 6; c++) M[r][c] += t[r] * t[c]; M[r][6] += t[r] * val; }
+      }
+      for (let c = 0; c < 6; c++) { // Gauss–Jordan with pivoting
+        let p = c; for (let r = c + 1; r < 6; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+        [M[c], M[p]] = [M[p], M[c]];
+        if (Math.abs(M[c][c]) < 1e-9) continue;
+        for (let r = 0; r < 6; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let q = c; q < 7; q++) M[r][q] -= f * M[c][q]; }
+      }
+      k = M.map((row, c) => (Math.abs(row[c]) < 1e-9 ? 0 : row[6] / row[c]));
+      for (let i = 0; i < at.length; i += 14) { const t = terms(at[i], at[i + 1]); off.push(Math.abs(d[(at[i + 1] * W + at[i]) * 3 + ch] - t.reduce((a, q, n) => a + q * k[n], 0))); }
+      limit = Math.max(4, 3 * percentile(off, 0.5));
+    }
+    return k;
   }
 
   // Shape statistics and a 0–1 "looks like a key" score for one outline (points in photo coords).
@@ -387,7 +391,7 @@ const Vision = (() => {
       const frac = cv.contourArea(c) * back * back / (W * H);
       if (frac >= CAND_MIN_AREA && frac <= CAND_MAX_AREA && c.data32S.length >= 24) {
         const pts = new Int32Array(c.data32S.length);
-        for (let k = 0; k < pts.length; k++) pts[k] = Math.round(c.data32S[k] * back);
+        { const c_data32S = c.data32S; for (let k = 0; k < pts.length; k++) pts[k] = Math.round(c_data32S[k] * back); }
         out.push(describe(pts, W, H, source, precise));
       }
       c.delete();
@@ -402,9 +406,30 @@ const Vision = (() => {
     return inter / (a[2] * a[3] + b[2] * b[3] - inter);
   };
 
+  // The colour step across an outline at points along it: just inside against just outside.
+  function stepsAcross(p, d, ch, W, H, reach) {
+    const n = p.length / 2, out = [];
+    for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 600))) {
+      const a = (i + 8) % n, b = (i - 8 + n) % n;
+      let dx = p[2 * a + 1] - p[2 * b + 1], dy = p[2 * b] - p[2 * a];
+      const len = Math.hypot(dx, dy); if (len < 6) continue;
+      dx = (dx / len) * reach; dy = (dy / len) * reach;
+      const x0 = Math.round(p[2 * i] + dx), y0 = Math.round(p[2 * i + 1] + dy), x1 = Math.round(p[2 * i] - dx), y1 = Math.round(p[2 * i + 1] - dy);
+      if (Math.min(x0, x1, y0, y1) < 0 || Math.max(x0, x1) >= W || Math.max(y0, y1) >= H) continue;
+      const j = (y0 * W + x0) * ch, k = (y1 * W + x1) * ch;
+      let q = 0; for (let c = 0; c < ch; c++) q += (d[j + c] - d[k + c]) ** 2;
+      out.push(Math.sqrt(q));
+    }
+    return out;
+  }
+  function onEdge(pts, lab, W, H) {
+    const steps = stepsAcross(pts, lab, 3, W, H, 5), typical = percentile(steps, 0.5);
+    return steps.length ? steps.filter(v => v > typical * 0.3).length / steps.length : 0;
+  }
+
   // Several independent ways to cut objects out of the photo; every outline is scored for how
   // key-like it is. Strategies: (A) brightness (with lighting flattened on light surfaces),
-  // (B) colour distance from the surroundings, (C) colour clusters at low resolution.
+  // (B) colour distance from the surroundings, at two cut-offs, (C) colour clusters at low resolution.
   function findCandidates(src, gray, sepInfo, T) {
     const W = src.cols, H = src.rows, cands = [];
     const k3 = T(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(3, 3)));
@@ -437,13 +462,19 @@ const Vision = (() => {
     cv.threshold(blurB, mB, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
     clean(mB);
     candidatesFromMask(mB, 1, W, H, 'colour', true, cands);
+    // B2: anything that stands out from the surface's own grain. One cut-off for the whole photo
+    // loses the darker end of an unevenly lit key; this keeps it (and the shadow, dealt with later).
+    const mG = T(new cv.Mat());
+    cv.threshold(blurB, mG, clamp(sepInfo.grain * 1.15, 10, 60), 255, cv.THRESH_BINARY);
+    clean(mG);
+    candidatesFromMask(mG, 1, W, H, 'grain', true, cands);
 
     // C: colour clusters (coarse; refined later with GrabCut)
     try {
       const sc = Math.min(1, 320 / Math.max(W, H)), sw = Math.round(W * sc), sh = Math.round(H * sc);
       const labS = T(new cv.Mat()); cv.resize(sepInfo.lab, labS, new cv.Size(sw, sh), 0, 0, cv.INTER_AREA);
       const N = sw * sh, samples = T(new cv.Mat(N, 3, cv.CV_32F));
-      for (let i = 0; i < N * 3; i++) samples.data32F[i] = labS.data[i];
+      { const labS_data = labS.data, samples_data32F = samples.data32F; for (let i = 0; i < N * 3; i++) samples_data32F[i] = labS_data[i]; }
       const labels = T(new cv.Mat()), centers = T(new cv.Mat());
       cv.kmeans(samples, 3, labels, new cv.TermCriteria(cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER, 12, 1.0), 4, cv.KMEANS_PP_CENTERS, centers);
       const border = [0, 0, 0], bandPx = Math.max(2, Math.round(Math.min(sw, sh) * 0.04));
@@ -453,11 +484,19 @@ const Vision = (() => {
       for (let k = 0; k < 3; k++) {
         if (border[k] / nb > 0.35) continue; // that cluster is the surroundings
         const mk = T(new cv.Mat(sh, sw, cv.CV_8UC1));
-        for (let i = 0; i < N; i++) mk.data[i] = labels.data32S[i] === k ? 255 : 0;
+        { const labels_data32S = labels.data32S, mk_data = mk.data; for (let i = 0; i < N; i++) mk_data[i] = labels_data32S[i] === k ? 255 : 0; }
         clean(mk);
         candidatesFromMask(mk, 1 / sc, W, H, 'clusters', false, cands);
       }
     } catch (e) { console.warn('cluster strategy failed', e); }
+
+    // An outline that cuts straight across the key has nothing to follow there. Count how much of
+    // each outline sits on a real change of colour, and trust it less for the rest.
+    const soft = T(new cv.Mat()); cv.GaussianBlur(sepInfo.lab, soft, new cv.Size(5, 5), 0);
+    for (const c of cands) if (c.precise) c.score *= 0.5 + 0.5 * onEdge(c.pts, soft.data, W, H);
+    // Even a bare table splits into something: a patch of wood grain, a shade of paper. Those have next
+    // to no change of colour at their edge; a key has five times more.
+    for (const c of cands) if (percentile(stepsAcross(c.pts, soft.data, 3, W, H, 10), 0.5) < NO_KEY_CONTRAST) c.score = 0;
 
     // Dedupe (same object found by several strategies): keep the highest-scoring outline,
     // preferring precise ones when scores are close.
@@ -467,17 +506,23 @@ const Vision = (() => {
       const x0 = Math.max(a[0], b[0]), y0 = Math.max(a[1], b[1]), x1 = Math.min(a[0] + a[2], b[0] + b[2]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
       return Math.max(0, x1 - x0) * Math.max(0, y1 - y0) / (a[2] * a[3]) > 0.75;
     };
-    for (const c of cands) if (!kept.some(k => bboxIoU(k.bbox, c.bbox) > 0.5 || mostlyInside(c.bbox, k.bbox))) kept.push(c);
+    for (const c of cands) {
+      const i = kept.findIndex(k => bboxIoU(k.bbox, c.bbox) > 0.5 || mostlyInside(c.bbox, k.bbox));
+      if (i < 0) kept.push(c);
+      // Two outlines of one object that are about as key-like: the larger is the more complete one.
+      // (Any shadow it takes in is dealt with later; a missing tip can't be.)
+      else if (c.precise && c.area > kept[i].area * 1.02 && c.score > kept[i].score * 0.85) kept[i] = { ...c, score: kept[i].score };
+    }
     const ranked = kept.filter(c => c.score >= SHOW_MIN_SCORE).slice(0, 4);
 
     let best = null, auto = false, reason = '';
-    if (!ranked.length) reason = "I couldn't find a key in this photo.";
+    if (!ranked.length) reason = NO_KEY;
     else {
       best = ranked[0];
       const next = ranked[1];
       const dominant = next && best.area >= next.area * AUTO_AREA_DOMINANCE;
-      if (best.score < AUTO_MIN_SCORE) reason = "I'm not sure which part of the photo is the key.";
-      else if (next && next.score > AUTO_MIN_SCORE - 0.1 && best.score - next.score < AUTO_MARGIN && !dominant) reason = 'I found more than one key-like shape.';
+      if (best.score < AUTO_MIN_SCORE) reason = 'The key isn’t clear in this photo.';
+      else if (next && next.score > AUTO_MIN_SCORE - 0.1 && best.score - next.score < AUTO_MARGIN && !dominant) reason = 'More than one shape looks like a key.';
       else auto = true;
     }
     return { candidates: ranked, best, auto, reason, all: kept.slice(0, 8) };
@@ -501,11 +546,11 @@ const Vision = (() => {
       const grown = T(new cv.Mat()), shrunk = T(new cv.Mat());
       cv.dilate(coarse, grown, ker(r1)); cv.erode(coarse, shrunk, ker(r1));
       m.create(h, w, cv.CV_8UC1); m.setTo(new cv.Scalar(cv.GC_BGD));
-      for (let i = 0; i < m.data.length; i++) m.data[i] = shrunk.data[i] ? cv.GC_FGD : coarse.data[i] ? cv.GC_PR_FGD : grown.data[i] ? cv.GC_PR_BGD : cv.GC_BGD;
+      { const coarse_data = coarse.data, grown_data = grown.data, m_data = m.data, shrunk_data = shrunk.data; for (let i = 0; i < m_data.length; i++) m_data[i] = shrunk_data[i] ? cv.GC_FGD : coarse_data[i] ? cv.GC_PR_FGD : grown_data[i] ? cv.GC_PR_BGD : cv.GC_BGD; }
       cv.grabCut(img, m, new cv.Rect(0, 0, w, h), bgd, fgd, 4, cv.GC_INIT_WITH_MASK);
     }
     const fg = T(new cv.Mat(h, w, cv.CV_8UC1));
-    for (let i = 0; i < fg.data.length; i++) fg.data[i] = (m.data[i] === cv.GC_FGD || m.data[i] === cv.GC_PR_FGD) ? 255 : 0;
+    { const fg_data = fg.data, m_data = m.data; for (let i = 0; i < fg_data.length; i++) fg_data[i] = (m_data[i] === cv.GC_FGD || m_data[i] === cv.GC_PR_FGD) ? 255 : 0; }
     const up = T(new cv.Mat()); cv.resize(fg, up, new cv.Size(roi.width, roi.height), 0, 0, cv.INTER_LINEAR);
     cv.threshold(up, up, 127, 255, cv.THRESH_BINARY);
     const full = new cv.Mat.zeros(rgb.rows, rgb.cols, cv.CV_8UC1);
@@ -529,10 +574,10 @@ const Vision = (() => {
     const core = T(new cv.Mat()), wide = T(new cv.Mat());
     cv.erode(m0, core, ker); cv.dilate(m0, wide, ker);
     const m = T(new cv.Mat(h, w, cv.CV_8UC1)), bgd = T(new cv.Mat()), fgd = T(new cv.Mat());
-    for (let i = 0; i < m.data.length; i++) m.data[i] = core.data[i] ? cv.GC_FGD : m0.data[i] ? cv.GC_PR_FGD : wide.data[i] ? cv.GC_PR_BGD : cv.GC_BGD;
+    { const core_data = core.data, m_data = m.data, m0_data = m0.data, wide_data = wide.data; for (let i = 0; i < m_data.length; i++) m_data[i] = core_data[i] ? cv.GC_FGD : m0_data[i] ? cv.GC_PR_FGD : wide_data[i] ? cv.GC_PR_BGD : cv.GC_BGD; }
     cv.grabCut(img, m, new cv.Rect(0, 0, w, h), bgd, fgd, 3, cv.GC_INIT_WITH_MASK);
     const fg = T(new cv.Mat(h, w, cv.CV_8UC1));
-    for (let i = 0; i < fg.data.length; i++) fg.data[i] = (m.data[i] === cv.GC_FGD || m.data[i] === cv.GC_PR_FGD) ? 255 : 0;
+    { const fg_data = fg.data, m_data = m.data; for (let i = 0; i < fg_data.length; i++) fg_data[i] = (m_data[i] === cv.GC_FGD || m_data[i] === cv.GC_PR_FGD) ? 255 : 0; }
     const up = T(new cv.Mat());
     if (sc < 1) { cv.resize(fg, up, new cv.Size(roi.width, roi.height), 0, 0, cv.INTER_LINEAR); cv.threshold(up, up, 127, 255, cv.THRESH_BINARY); } else fg.copyTo(up);
     const full = cv.Mat.zeros(H, W, cv.CV_8UC1);
@@ -552,35 +597,171 @@ const Vision = (() => {
     return out;
   }
 
-  // Keep only the key's top face. At an angle the camera also sees the key's side wall, and the
-  // outline picks up its shadow; both are darker than the face and hug the outline, and they
-  // partly fill the cut valleys (so cut depths would change with viewing angle). Remove pixels
-  // near the outline that are clearly darker than the face.
-  function faceOnly(mask, lab, T) {
-    const area = cv.countNonZero(mask);
-    if (area < 50) return { mask, removed: 0 };
-    const dist = T(new cv.Mat());
-    cv.distanceTransform(mask, dist, cv.DIST_L2, 3);
-    const dd = dist.data32F, ld = lab.data, md = mask.data;
-    const band = Math.max(4, 0.06 * Math.sqrt(area));
-    const iL = [], iA = [], iB = [];
-    for (let i = 0; i < md.length; i += 3) if (md[i] && dd[i] > band) { iL.push(ld[i * 3]); iA.push(ld[i * 3 + 1]); iB.push(ld[i * 3 + 2]); }
-    if (iL.length < 50) return { mask, removed: 0 };
-    const faceL = percentile(iL, 0.5), faceA = percentile(iA, 0.5), faceB = percentile(iB, 0.5);
-    const faceChroma = Math.hypot(faceA - 128, faceB - 128);
-    const out = T(mask.clone()), od = out.data;
-    let removed = 0;
-    for (let i = 0; i < md.length; i++) {
-      if (!md[i] || dd[i] > band) continue;
-      const L = ld[i * 3], dc = Math.hypot(ld[i * 3 + 1] - faceA, ld[i * 3 + 2] - faceB);
-      // side wall / shadow: clearly darker, or (on a coloured key) a different colour that is also a bit darker
-      const darker = L < faceL * 0.88, offColour = faceChroma > 12 && dc > Math.max(10, faceChroma * 0.45) && L < faceL * 0.97;
-      if (darker || offColour) { od[i] = 0; removed++; }
+  // Settle the outline on the key's real edge. The first cut-out is made by colour or brightness
+  // alone, so it takes in the key's shadow, and that partly fills the cuts. Here everything that is
+  // surely key and surely surface is marked first; then both sides spread, smoothest ground first,
+  // and meet on the sharpest line between them (a watershed). A shadow fades gently into the
+  // surface but stops dead at the key, so it ends up outside.
+  function settleOutline(mask, { rgb, lab, surfaceAt, grain }, T) {
+    const bb = cv.boundingRect(mask), pad = 12, box = clampRect(bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad, mask.cols, mask.rows);
+    const part = (m) => { const v = m.roi(box), c = T(v.clone()); v.delete(); return c; };
+    const area = cv.countNonZero(mask), W = box.width, H = box.height, size = Math.sqrt(area);
+    if (area < 50) return mask;
+    const m0 = part(mask), inside = T(new cv.Mat()), outside = T(new cv.Mat()), gap = T(new cv.Mat()), softLab = part(lab);
+    cv.distanceTransform(m0, inside, cv.DIST_L2, 5);
+    cv.bitwise_not(m0, outside); cv.distanceTransform(outside, gap, cv.DIST_L2, 5);
+    cv.GaussianBlur(softLab, softLab, new cv.Size(5, 5), 0);
+    const a = inside.data32F, b = gap.data32F, ld = softLab.data;
+    const deep = Math.max(5, 0.075 * size), clear = Math.max(3, 0.008 * size);
+    const disc = (share) => { const r = Math.max(1, Math.round(share * size)); return T(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(2 * r + 1, 2 * r + 1))); };
+
+    // Tint tells brass from wood: is a pixel the metal right beside it, rather than the surface? Light
+    // changes how bright a surface is, not its tint, so tints are compared in proportion to
+    // brightness. Where key and surface share a tint (steel on white paper) this says nothing.
+    const like = T(cv.Mat.zeros(H, W, cv.CV_8UC1)), face = localFace(a, ld, W, H, deep); const like_data = like.data;
+    if (face) for (let i = 0; i < a.length; i++) {
+      if (!a[i]) continue;
+      const x = i % W, y = (i / W) | 0, f = face.at(x, y), g = surfaceAt(x + box.x, y + box.y);
+      const L = ld[i * 3], p = ld[i * 3 + 1] - 128, q = ld[i * 3 + 2] - 128, kf = L / Math.max(1, f[0]), ks = L / Math.max(1, g[0]);
+      const fp = (f[1] - 128) * kf, fq = (f[2] - 128) * kf, gp = (g[1] - 128) * ks, gq = (g[2] - 128) * ks;
+      if (Math.hypot(fp - gp, fq - gq) <= 10) continue;
+      if (Math.hypot(p - fp, q - fq) < Math.hypot(p - gp, q - gq) * 0.5) like_data[i] = 255;
     }
-    if (removed > area * 0.3) return { mask, removed: 0, faceL }; // dark key or uneven face: leave it
-    const k3 = T(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(3, 3)));
-    cv.morphologyEx(out, out, cv.MORPH_OPEN, k3);
-    return { mask: largestBlob(out, T), removed: removed / area, faceL };
+    cv.morphologyEx(like, like, cv.MORPH_OPEN, T(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(3, 3))));
+    const metal = T(largestBlob(like, T));
+
+    const side = new Uint8Array(W * H), sharp = sharpness(part(rgb), T);
+    for (let i = 0; i < side.length; i++) side[i] = b[i] > clear ? 2 : 0;
+    if (grain < PLAIN_GRAIN) {
+      const shade = T(cv.Mat.zeros(H, W, cv.CV_8UC1));
+      claimShadow(shade.data, a, ld, sharp, size, T, W, H);
+      cv.morphologyEx(shade, shade, cv.MORPH_OPEN, disc(0.008));
+      { const shade_data = shade.data; for (let i = 0; i < side.length; i++) if (shade_data[i]) side[i] = 2; }
+    }
+    // Surely key: deep inside the first outline, and clear of any shadow found there.
+    const left = T(new cv.Mat(H, W, cv.CV_8UC1)), depth = T(new cv.Mat());
+    { const left_data = left.data, m0_data = m0.data; for (let i = 0; i < side.length; i++) left_data[i] = m0_data[i] && !side[i] ? 255 : 0; }
+    cv.distanceTransform(left, depth, cv.DIST_L2, 5);
+    const dd = depth.data32F, off = Math.max(4, 0.018 * size);
+    { const metal_data = metal.data; for (let i = 0; i < side.length; i++) if (!side[i] && (metal_data[i] ? a[i] > 3 : a[i] > deep && dd[i] > off)) side[i] = 1; }
+    spread(side, sharp, W, H);
+    const out = T(new cv.Mat(H, W, cv.CV_8UC1));
+    { const out_data = out.data; for (let i = 0; i < side.length; i++) out_data[i] = side[i] === 1 ? 255 : 0; }
+    cv.morphologyEx(out, out, cv.MORPH_OPEN, disc(0.008)); // scraps too thin to be key
+    if (cv.countNonZero(out) < area * 0.6) return mask;
+    const full = cv.Mat.zeros(mask.rows, mask.cols, cv.CV_8UC1), blob = T(largestBlob(out, T)), dst = full.roi(box);
+    blob.copyTo(dst); dst.delete();
+    return T(full);
+  }
+
+  // Hand the key's shadow to the surface. Walking straight in from the outline, a shadow gets
+  // gently darker and then brighter again where the key starts. Only a walk that shows exactly that
+  // counts; one that meets a sharp edge, or level ground, was on the key already.
+  function claimShadow(shade, a, ld, sharp, size, T, W, H) {
+    const L = T(new cv.Mat(H, W, cv.CV_32F)), l = L.data32F;
+    for (let i = 0; i < l.length; i++) l[i] = ld[i * 3];
+    cv.GaussianBlur(L, L, new cv.Size(0, 0), 3);
+    const reach = Math.round(0.2 * size), stride = Math.max(5, 0.02 * size), gentle = clamp(40 * 600 / size, 36, 75), order = Array.from({ length: reach }, () => []);
+    for (let i = 0; i < a.length; i++) if (a[i] > 0 && a[i] < reach) order[a[i] | 0].push(i);
+    const from = new Int32Array(a.length).fill(-1), first = new Float32Array(a.length), low = new Float32Array(a.length), markAt = new Float32Array(a.length), mark = new Float32Array(a.length);
+    for (const ring of order) for (const i of ring) {
+      let p = i;
+      for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) if (a[i + dy + dx] < a[p]) p = i + dy + dx;
+      if (p === i) continue;
+      if (!(a[p] > 0)) { if (sharp[i] <= gentle) { from[i] = p; first[i] = low[i] = mark[i] = l[i]; markAt[i] = a[i]; } continue; }
+      if (from[p] < 0) continue;
+      if (l[i] > low[p] + 3) {
+        if (first[p] - low[p] >= 8) for (let k = p; a[k] > 0 && !shade[k]; k = from[k]) shade[k] = 255;
+        continue;
+      }
+      if (sharp[i] > gentle) continue;
+      first[i] = first[p]; low[i] = Math.min(low[p], l[i]); mark[i] = mark[p]; markAt[i] = markAt[p];
+      if (a[i] - markAt[i] > stride) {
+        if (mark[i] - low[i] < 4) continue; // it stopped getting darker: this is the key's face
+        mark[i] = low[i]; markAt[i] = a[i];
+      }
+      from[i] = p;
+    }
+  }
+
+  // How fast the colour changes at every pixel, 0 to 255, over a few pixels so grain doesn't count.
+  function sharpness(rgb, T) {
+    const n = rgb.rows * rgb.cols, sum = new Float32Array(n), ch = T(new cv.MatVector());
+    cv.GaussianBlur(rgb, rgb, new cv.Size(7, 7), 0);
+    cv.split(rgb, ch);
+    for (let c = 0; c < 3; c++) {
+      const one = T(ch.get(c)), gx = T(new cv.Mat()), gy = T(new cv.Mat());
+      cv.Sobel(one, gx, cv.CV_16S, 1, 0, 3); cv.Sobel(one, gy, cv.CV_16S, 0, 1, 3);
+      const x = gx.data16S, y = gy.data16S;
+      for (let i = 0; i < n; i++) sum[i] += x[i] * x[i] + y[i] * y[i];
+    }
+    const out = new Uint8Array(n);
+    for (let i = 0; i < n; i++) out[i] = Math.min(255, Math.sqrt(sum[i]) * 0.75);
+    return out;
+  }
+
+  // Both sides (1 and 2) claim the unmarked pixels (0), always over the smoothest ground first.
+  function spread(side, sharp, W, H) {
+    const queues = Array.from({ length: 256 }, () => []), near = [-1, 1, -W, W];
+    const claim = (i, level) => {
+      const x = i % W;
+      for (const d of near) {
+        const j = i + d;
+        if (j < 0 || j >= side.length || side[j] || (d === -1 && x === 0) || (d === 1 && x === W - 1)) continue;
+        side[j] = side[i];
+        queues[Math.max(level, sharp[j])].push(j);
+      }
+    };
+    const start = side.length;
+    for (let i = 0; i < start; i++) if (side[i]) queues[0].push(i);
+    for (let level = 0; level < 256; level++) for (let k = 0; k < queues[level].length; k++) claim(queues[level][k], level);
+  }
+
+  // The colour of the key's face around any pixel: the average of face pixels well inside the
+  // outline, on a coarse grid, spread outwards so the cells along the edges have a value too.
+  function localFace(dd, ld, W, H, band) {
+    const cell = Math.max(4, Math.round(band * 0.75)), gw = Math.ceil(W / cell), gh = Math.ceil(H / cell);
+    let sum = new Float64Array(gw * gh * 3), n = new Float64Array(gw * gh), total = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+      const i = y * W + x;
+      if (dd[i] <= band) continue;
+      const g = ((y / cell) | 0) * gw + ((x / cell) | 0);
+      sum[g * 3] += ld[i * 3]; sum[g * 3 + 1] += ld[i * 3 + 1]; sum[g * 3 + 2] += ld[i * 3 + 2]; n[g]++; total++;
+    }
+    if (total < 15) return null;
+    const have = new Uint8Array(gw * gh);
+    // Smooth once, then fill outwards ring by ring from the cells that have face in them.
+    for (let pass = 0, more = true; more && pass < gw + gh; pass++) {
+      const s2 = new Float64Array(sum), n2 = new Float64Array(n);
+      more = false;
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+        const g = y * gw + x;
+        if (pass > 0 && have[g]) continue;
+        let a = 0, b = 0, c = 0, w = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+          const k = yy * gw + xx;
+          if (!n[k]) continue;
+          a += sum[k * 3]; b += sum[k * 3 + 1]; c += sum[k * 3 + 2]; w += n[k];
+        }
+        if (!w) { more = true; continue; }
+        s2[g * 3] = a / w; s2[g * 3 + 1] = b / w; s2[g * 3 + 2] = c / w; n2[g] = 1;
+        have[g] = 1;
+      }
+      sum = s2; n = n2;
+    }
+    // Between cell centres, blend: a step at a cell border would leave a notch in the outline.
+    const v = [0, 0, 0];
+    return {
+      at(x, y) {
+        const gx = clamp(x / cell - 0.5, 0, gw - 1), gy = clamp(y / cell - 0.5, 0, gh - 1);
+        const x0 = gx | 0, y0 = gy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), fx = gx - x0, fy = gy - y0;
+        const a = (y0 * gw + x0) * 3, b = (y0 * gw + x1) * 3, c = (y1 * gw + x0) * 3, d = (y1 * gw + x1) * 3;
+        for (let k = 0; k < 3; k++) v[k] = (sum[a + k] * (1 - fx) + sum[b + k] * fx) * (1 - fy) + (sum[c + k] * (1 - fx) + sum[d + k] * fx) * fy;
+        return v;
+      },
+    };
   }
 
   function maskFromPoints(pts, W, H) {
@@ -636,7 +817,7 @@ const Vision = (() => {
         else {
           const f = findCandidates(src, gray, sepInfo, T);
           out.candidates = f.candidates.map(c => ({ pts: c.pts, bbox: c.bbox, score: c.score, source: c.source, precise: c.precise }));
-          if (!f.auto) { out.needsPick = true; return fail(f.reason); }
+          if (!f.auto) { out.needsPick = f.candidates.length > 0; return fail(f.reason); }
           chosen = f.best; out.selection = 'auto';
         }
         out.source = chosen.source;
@@ -650,10 +831,8 @@ const Vision = (() => {
           out.refined = true;
         }
       }
-      // Trim side wall and shadow, then keep one solid blob.
-      const face = faceOnly(fill0, sepInfo.lab, T);
-      if (face.mask !== fill0) fill0 = T(face.mask);
-      out.metrics.trimmedPct = +(100 * face.removed).toFixed(1);
+      // Leave the shadow outside, then keep one solid blob.
+      fill0 = settleOutline(fill0, sepInfo, T);
       const contours = T(new cv.MatVector()), hier = T(new cv.Mat());
       cv.findContours(fill0, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE);
       let bi = -1, ba = 0;
@@ -662,7 +841,7 @@ const Vision = (() => {
         if (a > ba) { ba = a; bi = i; }
       }
       out.metrics.areaPct = +(100 * ba / imgArea).toFixed(2);
-      if (bi < 0 || ba < imgArea * 0.004) return fail("I couldn't cut the key out of the photo.");
+      if (bi < 0 || ba < imgArea * 0.004) return fail(NO_KEY);
       const cnt = T(contours.get(bi));
       const fill = T(cv.Mat.zeros(Hh, W, cv.CV_8UC1));
       cv.drawContours(fill, contours, bi, new cv.Scalar(255), -1);
@@ -672,24 +851,17 @@ const Vision = (() => {
       cv.drawContours(dbg, contours, bi, new cv.Scalar(0, 255, 0, 255), 3);
       out.debug.contour = toCanvas(dbg);
 
-      // Contrast at the key's boundary: colour difference between a thin ring just inside the
-      // outline and a thin ring just outside it (local, so textured surfaces are fine).
-      const kR = T(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(9, 9)));
-      const eroded = T(new cv.Mat()), dilated = T(new cv.Mat()), ringIn = T(new cv.Mat()), ringOut = T(new cv.Mat());
-      cv.erode(fill, eroded, kR); cv.dilate(fill, dilated, kR);
-      cv.subtract(fill, eroded, ringIn); cv.subtract(dilated, fill, ringOut);
-      const ringMean = (ring, mat, ch) => {
-        const rd = ring.data, md = mat.data, acc = new Float64Array(ch);
-        let n = 0;
-        for (let i = 0; i < rd.length; i += 3) if (rd[i]) { for (let c = 0; c < ch; c++) acc[c] += md[i * ch + c]; n++; }
-        return Array.from(acc, v => v / Math.max(1, n));
-      };
-      const mIn = ringMean(ringIn, sepInfo.lab, 3), mOut = ringMean(ringOut, sepInfo.lab, 3);
-      const contrast = Math.hypot(mIn[0] - mOut[0], mIn[1] - mOut[1], mIn[2] - mOut[2]);
-      const grayJump = Math.abs(ringMean(ringIn, gray, 1)[0] - ringMean(ringOut, gray, 1)[0]);
+      // Contrast at the key's boundary: the colour just inside the outline against the colour just
+      // outside it, point by point, and the typical value. (Averaged over the whole outline first, a
+      // shadow on one side cancelled out the bright paper on the other.)
+      const near = T(new cv.Mat()), nearGray = T(new cv.Mat());
+      cv.GaussianBlur(sepInfo.lab, near, new cv.Size(5, 5), 0); cv.GaussianBlur(gray, nearGray, new cv.Size(5, 5), 0);
+      const contrast = percentile(stepsAcross(cnt.data32S, near.data, 3, W, Hh, 6), 0.5);
+      const grayJump = percentile(stepsAcross(cnt.data32S, nearGray.data, 1, W, Hh, 6), 0.5);
       out.metrics.contrast = +contrast.toFixed(1);
-      if (contrast < LOW_CONTRAST) { out.needsBetter = true; out.warnings.push('The key is close in colour to the surface behind it, so the outline may be off. A surface of a different colour works best.'); }
-      if (contrast < MIN_CONTRAST) return fail(`The key blends into the surface (contrast ${contrast.toFixed(0)}). Try a surface of a different colour, or more even light.`);
+      if (contrast < LOW_CONTRAST) { out.needsBetter = true; out.warnings.push('The key is close in color to the surface, so the outline may be off. Something darker or more colorful works best.'); }
+      if (contrast < NO_KEY_CONTRAST) return fail(NO_KEY);
+      if (contrast < MIN_CONTRAST) return fail('The key is too close in color to the surface. Try something darker or more colorful, or more even light.');
 
       if (ba > imgArea * 0.6) return fail('The key fills too much of the photo. Move back a little.');
       if (br.x <= 2 || br.y <= 2 || br.x + br.width >= W - 2 || br.y + br.height >= Hh - 2)
@@ -697,7 +869,7 @@ const Vision = (() => {
       const rr = cv.minAreaRect(cnt);
       const elong = Math.max(rr.size.width, rr.size.height) / Math.max(1, Math.min(rr.size.width, rr.size.height));
       out.metrics.elongation = +elong.toFixed(2);
-      if (elong < 1.35) return fail("That doesn't look like a single key. It may be touching another object, or a shadow.");
+      if (elong < 1.35) return fail('That doesn’t look like one key. Take it off the ring and keep other things out of the photo.');
 
       // 3. Principal axis from moments, then rotate horizontal.
       const m = cv.moments(cnt, false);
@@ -748,13 +920,13 @@ const Vision = (() => {
       out.metrics.rotated180 = a.flip;
       out.metrics.backEdge = a.back;
 
-      if (a.bladeLen < a.L * 0.3) return fail("Couldn't separate the head from the blade. Lay the key flat so the whole key is visible.");
+      if (a.bladeLen < a.L * 0.3) return fail('Homebase couldn’t tell the head of the key from the blade. Lay it flat, with the whole key in view.');
       const ratio = a.bladeLen / a.bladeMax;
       out.metrics.ratio = +ratio.toFixed(3);
-      if (ratio < 1.5 || ratio > 12) return fail('The blade proportions look wrong. Make sure only the key is in the shot.');
+      if (ratio < 1.5 || ratio > 12) return fail('That doesn’t look like a key. Make sure only the key is in the photo.');
       out.metrics.bladePx = Math.round(a.bladeMax);
-      if (a.bladeMax < MIN_BLADE_PX) return fail(`The key is too small in the frame (blade ${Math.round(a.bladeMax)} px tall). Move closer so the key fills more of the photo.`);
-      if (a.bladeMax < GOOD_BLADE_PX) out.warnings.push('The key is fairly small in the frame. Move closer for more precise cut measurements.');
+      if (a.bladeMax < MIN_BLADE_PX) return fail('The key is too small in the photo. Move closer so it fills more of the frame.');
+      if (a.bladeMax < GOOD_BLADE_PX) out.warnings.push('The key is small in the photo. Move closer so its cuts can be measured.');
 
       const head = headFeatures(a);
       const sg = signature(a);
@@ -765,14 +937,6 @@ const Vision = (() => {
         const depth = arr => { let s = 0; for (let i = 0; i < nb; i++) s += arr[i]; return s; };
         if (depth(sg.bot) > depth(sg.top) * 1.15) { [sg.top, sg.bot] = [sg.bot, sg.top]; out.flippedOver = true; }
       }
-
-      // Camera angle: parallel blade edges that appear to converge mean the phone was tilted.
-      // The signature is corrected for it; a strong tilt is flagged because accuracy drops.
-      out.metrics.keystone = +sg.keystone.toFixed(3);
-      out.metrics.perspective = !!sg.perspective;
-      const taper = sg.perspective ? Math.abs(1 - sg.keystone) : 0; // only when the taper is confirmed
-      if (taper > MAX_TILT_WARN) out.warnings.push('The photo was taken at an angle. I corrected for it, but holding the phone directly above the key gives the most reliable result.');
-      if (taper > MAX_TILT_BAD) { out.needsBetter = true; }
 
       // Outline quality: the blade's back edge is straight on a real key, so a wobbly one means
       // the cut-out is rough (busy surface, shadows, or low contrast).
@@ -788,7 +952,7 @@ const Vision = (() => {
       const maxTop = Math.max(...sg.top.slice(0, body)), maxBot = Math.max(...sg.bot.slice(0, body));
       out.metrics.maxEdgeCut = +Math.max(maxTop, maxBot).toFixed(3);
       if (Math.max(maxTop, maxBot) < MIN_EDGE_CUT)
-        return fail("No cuts found on the blade edges. This looks like a dimple or laser-cut (sidewinder) key, or a blank. KeyFinder can only read edge-cut keys. A locksmith can identify this one.");
+        return fail('No cuts found along the edge. It may be a dimple key, a laser-cut key or a blank, and Homebase can only read keys cut along the edge. A locksmith can identify it.');
 
       // Photo-quality checks: focus (edge transition width) and glare on the key.
       {
@@ -830,8 +994,8 @@ const Vision = (() => {
         out.metrics.glarePct = +(100 * glareFrac).toFixed(1);
         out.metrics.edgeGlarePct = +(100 * edgeGlare).toFixed(1);
         if (edgeGlare > MAX_EDGE_GLARE)
-          return fail(`Glare on the edge of the key is hiding part of the outline, so the cuts can't be measured. Move the light or turn the key slightly, then retake.`);
-        if (glareFrac > MAX_GLARE) out.warnings.push('Glare on the key. Move the light or turn the key slightly so it isn\'t shiny white in the photo.');
+          return fail('Glare is hiding part of the key’s edge. Move the light or turn the key a little, then retake.');
+        if (glareFrac > MAX_GLARE) out.warnings.push('Glare on the key. Move the light or turn the key a little.');
       }
 
       // 5. Crops in the canonical frame.
@@ -843,10 +1007,10 @@ const Vision = (() => {
 
       // Tone cue: a plastic (car-key) head is usually much darker than the metal blade.
       const medianIn = (x0, x1) => {
-        const hs = new Uint32Array(256); let n = 0;
+        const hs = new Uint32Array(256), gray = keyGray.data, mask = keyMask.data; let n = 0;
         for (let y = 0; y < keyGray.rows; y++) for (let x = x0; x < x1; x++) {
           const i = y * keyGray.cols + x;
-          if (keyMask.data[i] > 127) { hs[keyGray.data[i]]++; n++; }
+          if (mask[i] > 127) { hs[gray[i]]++; n++; }
         }
         let acc = 0;
         for (let v = 0; v < 256; v++) { acc += hs[v]; if (acc >= n / 2) return v; }
@@ -861,8 +1025,7 @@ const Vision = (() => {
       const line = (x1, y1, x2, y2, col) => cv.line(rgba, new cv.Point(x1, y1), new cv.Point(x2, y2), col, 2);
       line(a.shoulder, 0, a.shoulder, a.H - 1, new cv.Scalar(255, 60, 60, 255));
       line(a.bladeStart, 0, a.bladeStart, a.H - 1, new cv.Scalar(255, 170, 0, 255));
-      line(sg.x0, Math.round(sg.rt.m * sg.x0 + sg.rt.c), sg.x1, Math.round(sg.rt.m * sg.x1 + sg.rt.c), new cv.Scalar(60, 160, 255, 255));
-      line(sg.x0, Math.round(sg.rb.m * sg.x0 + sg.rb.c), sg.x1, Math.round(sg.rb.m * sg.x1 + sg.rb.c), new cv.Scalar(60, 160, 255, 255));
+      for (const edge of [sg.yT, sg.yB]) line(sg.x0, Math.round(edge(sg.x0)), sg.x1, Math.round(edge(sg.x1)), new cv.Scalar(60, 160, 255, 255));
       cv.rectangle(rgba, new cv.Point(0, head.headTop), new cv.Point(a.shoulder, head.headBot), new cv.Scalar(255, 230, 0, 255), 2);
       out.debug.rotated = toCanvas(rgba);
 
@@ -874,7 +1037,7 @@ const Vision = (() => {
       // Paint everything outside the key with the head's median grey, so the paper/head
       // boundary doesn't dominate binarization; only the stamped strokes remain as contrast.
       const hist = new Uint32Array(256);
-      for (let i = 0; i < headMat.data.length; i++) if (headM.data[i] > 127) hist[headMat.data[i]]++;
+      { const headM_data = headM.data, headMat_data = headMat.data; for (let i = 0; i < headMat_data.length; i++) if (headM_data[i] > 127) hist[headMat_data[i]]++; }
       let total = 0; for (const v of hist) total += v;
       let med = 128, acc = 0;
       for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total / 2) { med = v; break; } }
@@ -909,7 +1072,7 @@ const Vision = (() => {
         };
         const rect = (x0, y0, x1, y1) => [back(x0, y0), back(x1, y0), back(x1, y1), back(x0, y1)];
         const stepC = Math.max(1, Math.floor(cnt.data32S.length / 2 / 400)), outline = [];
-        for (let i = 0; i < cnt.data32S.length; i += 2 * stepC) outline.push([cnt.data32S[i], cnt.data32S[i + 1]]);
+        { const cnt_data32S = cnt.data32S; for (let i = 0; i < cnt_data32S.length; i += 2 * stepC) outline.push([cnt_data32S[i], cnt_data32S[i + 1]]); }
         out.overlay = {
           outline,
           head: rect(0, head.headTop, a.shoulder, head.headBot),
@@ -925,7 +1088,8 @@ const Vision = (() => {
       return out;
     } catch (e) {
       console.error(e);
-      return fail('Image processing failed: ' + (e && e.message ? e.message : e));
+      console.error(e);
+      return fail('That photo couldn’t be read. Try another one.');
     } finally {
       for (const m of trash) { try { m.delete(); } catch (_) {} }
     }

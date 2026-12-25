@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { emptyData } from '../../data/store';
-import { LocalGuideProvider } from './provider';
+import { emptyData, type HomeData } from '../../data/store';
+import type { HomeRecord, HomeSystem, Task } from '../../data/types';
+import { LocalGuideProvider, suggestionsFor } from './provider';
 
 const NOW = new Date('2026-10-27T19:00:00').getTime();
 const ask = (question: string) => LocalGuideProvider.answer(question, emptyData(), NOW);
 
-const LIFE_SAFETY = ['If you smell gas', 'If your carbon monoxide alarm is going off', 'Fire, smoke or sparks'];
+const LIFE_SAFETY = ['If you smell gas', 'This could be carbon monoxide', 'Fire, smoke or sparks', 'A shock, or a hot outlet or switch', 'A wire down or hanging outside', 'If someone swallowed something harmful', 'Fumes from mixed cleaners'];
 
 describe('emergencies come first', () => {
   it.each([
@@ -15,13 +16,37 @@ describe('emergencies come first', () => {
     ['I think there’s a gas leak', 'If you smell gas'],
     ['The gas line is hissing', 'If you smell gas'],
     ['It smells like rotten eggs in the kitchen', 'If you smell gas'],
-    ['My CO alarm is going off', 'If your carbon monoxide alarm is going off'],
-    ['The carbon monoxide detector won’t stop', 'If your carbon monoxide alarm is going off'],
+    ['My CO alarm is going off', 'This could be carbon monoxide'],
+    ['The carbon monoxide detector won’t stop', 'This could be carbon monoxide'],
+    ['I feel dizzy and my furnace is on', 'This could be carbon monoxide'],
+    ['Everyone in the house has a headache, what do I do next?', 'This could be carbon monoxide'],
+    ['We feel sick and the generator is in the garage', 'This could be carbon monoxide'],
+    ['I got a shock from the light switch, what do I do next?', 'A shock, or a hot outlet or switch'],
+    ['The outlet is hot to the touch', 'A shock, or a hot outlet or switch'],
+    ['A power line fell in my yard', 'A wire down or hanging outside'],
     ['Smoke alarm is going off and I smell burning, what do I do next?', 'Fire, smoke or sparks'],
     ['There’s a fire in the kitchen', 'Fire, smoke or sparks'],
     ['My outlet is sparking', 'Fire, smoke or sparks'],
     ['Water is pouring through the ceiling, what do I do next?', 'Water leak'],
     ['A pipe burst, what do I do next?', 'Water leak'],
+    ['There’s a hissing sound near the gas meter', 'If you smell gas'],
+    ['My CO detector says 80 ppm', 'This could be carbon monoxide'],
+    ['I think there’s carbon monoxide in the house', 'This could be carbon monoxide'],
+    ['My kids are sleepy and the furnace is running', 'This could be carbon monoxide'],
+    ['There is smoke in the kitchen', 'Fire, smoke or sparks'],
+    ['The outlet is smoking', 'Fire, smoke or sparks'],
+    ['The house is burning', 'Fire, smoke or sparks'],
+    ['There’s an electrical smell in the bedroom', 'Fire, smoke or sparks'],
+    ['The outlet sparked when I plugged in a lamp', 'Fire, smoke or sparks'],
+    ['I was electrocuted by the dryer', 'A shock, or a hot outlet or switch'],
+    ['I get a tingle when I touch the washer', 'A shock, or a hot outlet or switch'],
+    ['The plug melted', 'A shock, or a hot outlet or switch'],
+    ['The outlet has black marks', 'A shock, or a hot outlet or switch'],
+    ['There’s a live wire in my yard', 'A wire down or hanging outside'],
+    ['My child drank drain cleaner', 'If someone swallowed something harmful'],
+    ['My dog ate rat poison', 'If someone swallowed something harmful'],
+    ['I mixed bleach and ammonia', 'Fumes from mixed cleaners'],
+    ['The ceiling is about to collapse', 'Water leak'],
   ])('%s', async (question, title) => {
     const answer = await ask(question);
     expect(answer.title).toBe(title);
@@ -29,7 +54,7 @@ describe('emergencies come first', () => {
   });
 
   it('offers a 911 call on life-safety guides', async () => {
-    expect((await ask('I smell gas')).actions).toContainEqual({ label: 'Call 911', tel: '911' });
+    for (const q of ['I smell gas', 'The plug melted', 'My child drank drain cleaner']) expect((await ask(q)).actions, q).toContainEqual({ label: 'Call 911', tel: '911' });
   });
 });
 
@@ -45,6 +70,19 @@ describe('everyday questions stay everyday', () => {
     'What is due next?',
     'There’s water dripping under the sink',
     'When do the spark plugs need changing?',
+    'This furnace is such a headache',
+    'How do I shock my pool?',
+    'I get a static shock from the carpet',
+    'How do I hide the cables hanging behind my TV?',
+    'How do I hide exposed wires behind my TV?',
+    'My neighbor is smoking outside',
+    'How do I get rid of a cigarette smoke smell?',
+    'Do I need a smoke detector in every bedroom?',
+    'My CO detector says low battery',
+    'My water bill gave me a shock',
+    'Mice got into the rat bait',
+    'Should I use bleach or vinegar on mold?',
+    'My dishwasher detergent pod didn’t dissolve',
   ])('%s', async (question) => {
     expect(LIFE_SAFETY).not.toContain((await ask(question)).title);
   });
@@ -60,4 +98,90 @@ describe('everyday questions stay everyday', () => {
   it('points to 911 when no guide matches', async () => {
     expect((await ask('Tell me about wallpaper')).text).toContain('911');
   });
+});
+
+describe('a question that only names a thing gets no wrong guide', () => {
+  it.each([
+    'How do I change a light bulb in a high ceiling?',
+    'How do I remove a kitchen faucet?',
+    'How do I move this couch without scratching the floor?',
+    'How do I add insulation to doors?',
+    'How do I clean a glass shower door?',
+    'How do I replace a toilet seat?',
+    'How do I fix a loose toilet?',
+    'How do I install outlet covers for my baby?',
+    'How do I build a privacy fence?',
+    'How do I hang holiday lights?',
+    'How do I report a pothole?',
+    'Is it safe to use a space heater?',
+    'What temperature should my fridge be?',
+    'My ceiling fan wobbles',
+    'My gutters are overflowing',
+  ])('%s', async (question) => {
+    expect((await ask(question)).unmatched).toBe(true);
+  });
+
+  it.each([
+    ['My fridge is not cold', 'Appliance not working'],
+    ['My outlet stopped working', 'Power outage'],
+    ['My shower drain is slow', 'Clogged drain or toilet'],
+    ['My toilet is overflowing', 'Clogged drain or toilet'],
+    ['My house is cold', 'No heat'],
+    ['The heater won’t turn on', 'No heat'],
+    ['My heat stopped working', 'No heat'],
+    ['The vents are blowing cold air', 'No heat'],
+    ['The AC is not blowing cold air', 'Air conditioning not cooling'],
+    ['The shower is cold', 'No hot water'],
+    ['The water tank is making noise', 'No hot water'],
+    ['The sink is slow', 'Clogged drain or toilet'],
+    ['Something is wrong with my toilet', 'Clogged drain or toilet'],
+    ['There’s a brown spot on the ceiling', 'Water leak'],
+    ['The smoke alarm is not working', 'Smoke or CO alarm chirping'],
+    ['The doorbell stopped working', 'Appliance not working'],
+    ['How long will food keep if the power is out?', 'Power outage'],
+    ['How do I turn off the gas?', 'Your gas shutoff'],
+    ['Can I remove this wall between the kitchen and living room?', 'Have a licensed professional do this'],
+    ['How do I add a new breaker to my electrical panel?', 'Have a licensed professional do this'],
+    ['How do I move a gas line for a new stove?', 'Have a licensed professional do this'],
+  ])('%s still opens the right one', async (question, title) => {
+    expect((await ask(question)).title).toBe(title);
+  });
+});
+
+const stamp = '2026-01-01T00:00:00.000Z';
+const warranty: HomeRecord = { id: 'r1', kind: 'warranty', title: 'Dishwasher warranty', expiresAt: '2026-11-20', fileIds: [], createdAt: stamp, updatedAt: stamp };
+const shutoff: HomeRecord = { id: 'r2', kind: 'note', title: 'Main water shutoff', notes: 'Basement, by the meter', fileIds: [], createdAt: stamp, updatedAt: stamp };
+const overdue: Task = { id: 't1', kind: 'maintenance', name: 'Swap the HVAC filter', typeId: 'custom', location: 'Hallway', lastDoneAt: '2026-06-01', intervalDays: 90, recurring: true, status: 'open', createdAt: stamp, updatedAt: stamp };
+const furnace: HomeSystem = { id: 's1', kind: 'heating', name: 'Gas furnace', installYear: 2020, warrantyExpires: '2030-03-01', createdAt: stamp, updatedAt: stamp };
+const home = (over: Partial<HomeData>): HomeData => ({ ...emptyData(), ...over });
+
+describe('the questions on the first screen', () => {
+  const full = home({ tasks: [overdue], records: [warranty, shutoff] });
+
+  it('are four common problems until the home has something to look up', () => {
+    expect(suggestionsFor(emptyData(), NOW)).toEqual(['There’s water leaking under the sink', 'The heat isn’t working', 'My smoke alarm keeps chirping', 'The power is out in part of the house']);
+  });
+
+  it('are never more than four, with room kept for problems', () => {
+    expect(suggestionsFor(full, NOW)).toEqual(['There’s water leaking under the sink', 'The heat isn’t working', 'What’s due this week?', 'Which warranties are ending soon?']);
+  });
+
+  it('offer a look-up only when this home has the answer saved', () => {
+    expect(suggestionsFor(home({ records: [shutoff] }), NOW)).toContain('Where is my water shutoff?');
+    expect(suggestionsFor(home({ records: [{ ...warranty, kind: 'insurance' }] }), NOW)).not.toContain('Which warranties are ending soon?');
+    expect(suggestionsFor(home({ systems: [furnace] }), NOW)).toContain('Which warranties are ending soon?');
+    expect(suggestionsFor(home({ tasks: [{ ...overdue, status: 'done' }] }), NOW)).not.toContain('What’s due this week?');
+  });
+
+  it('all have an answer', async () => {
+    for (const data of [emptyData(), full, home({ records: [shutoff] })]) {
+      for (const q of suggestionsFor(data, NOW)) expect((await LocalGuideProvider.answer(q, data, NOW)).unmatched, q).toBeUndefined();
+    }
+  });
+});
+
+it('finds a warranty that is only saved as a date on its system', async () => {
+  const answer = await LocalGuideProvider.answer('Find the warranty for my furnace', home({ systems: [furnace] }), NOW);
+  expect(answer.text).toBe('Ends Mar 1, 2030.');
+  expect(answer.actions).toEqual([{ label: 'Open Gas furnace', href: '/property/systems/s1' }]);
 });

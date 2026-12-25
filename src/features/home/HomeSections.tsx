@@ -16,22 +16,22 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Share,
   Trash2,
   Upload,
   X,
   type IconProps,
 } from '../../ui/Icons';
-import { Group, Row, Section } from '../../ui/layout';
 import { Menu } from '../../ui/menu';
 import { useToast } from '../../ui/overlays';
 import { TaskForm } from '../tasks/TaskForm';
 import { getTaskInfo } from '../tasks/taskMath';
-import type { Alert, AttentionItem, HomeStatus, SeasonalTip, SnapshotFact, TimelineMonth } from './insights';
+import type { AttentionItem, HomeStatus, SeasonalTip, TimelineMonth } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, resetTip, snoozeTip, wakeSnoozedTips } from './tipActions';
 
 // ---------- Home status sentence and alert rows ----------
 
-/** The sentence under the greeting. Only the overdue clause is brick; the rest stays grey. */
+/** The sentence under the title. Only the overdue clause is brick; the rest stays grey. */
 export function HomeStatusLine({ status }: { status: HomeStatus }) {
   if (status.tone !== 'overdue') return <span className="home-status">{status.text}</span>;
   const [first, second] = status.clauses;
@@ -43,7 +43,7 @@ export function HomeStatusLine({ status }: { status: HomeStatus }) {
   );
 }
 
-export function HomeAlertRow({
+function HomeAlertRow({
   title,
   detail,
   lead,
@@ -62,7 +62,7 @@ export function HomeAlertRow({
     <>
       <span className="row-lead">{lead}</span>
       <span className="row-main">
-        <span className="row-title is-wrap">{title}</span>
+        <span className="row-title">{title}</span>
         <span className="row-sub is-wrap">{detail}</span>
       </span>
       <ChevronRight size={17} className="row-chevron" />
@@ -89,14 +89,20 @@ export function HomeAlertRow({
 export function HomeAlertRows({
   rows,
   more,
+  onMore,
   onDismiss,
   onBackup,
+  onInstall,
 }: {
   rows: AttentionItem[];
+  /** The ones that didn't fit. `onMore` opens them in this same list. */
   more: AttentionItem[];
+  onMore: () => void;
   onDismiss: (item: AttentionItem) => void;
   /** Tap on the backup row. Until it is passed, the backup row links to its href. */
   onBackup?: () => void;
+  /** The same for the install row. */
+  onInstall?: () => void;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -112,55 +118,21 @@ export function HomeAlertRows({
             key={item.id}
             title={item.title}
             detail={item.detail}
-            lead={item.kind === 'backup' ? <Download size={18} /> : <AlertTriangle size={18} className="home-alert-icon" />}
+            lead={item.kind === 'backup' ? <Download size={18} /> : item.kind === 'install' ? <Share size={18} /> : <AlertTriangle size={18} className="home-alert-icon" />}
             href={item.href}
-            onSelect={item.kind === 'backup' ? onBackup : undefined}
+            onSelect={item.kind === 'backup' ? onBackup : item.kind === 'install' ? onInstall : undefined}
             onDismiss={() => onDismiss(item)}
           />
         ))}
       </ul>
       {more.length > 0 && (
         <p className="section-foot">
-          <Link to={more.length === 1 ? more[0].href : '/home/health'}>{more.length === 1 ? '1 more needs a look' : `${more.length} more need a look`}</Link>
+          <button type="button" className="text-button" onClick={onMore}>
+            Show {more.length} more
+          </button>
         </p>
       )}
     </section>
-  );
-}
-
-// ---------- Home overview: the one primary panel ----------
-
-/** The home at a glance: plain key and value rows, then what needs a look. No tiles, no icons. */
-export function HomeOverview({ facts, alerts }: { facts: SnapshotFact[]; alerts: Alert[] }) {
-  return (
-    <>
-      <Section title="Your home">
-        <Group>
-          {facts.map((fact) => {
-            const none = fact.id === 'rooms' && fact.value === '0';
-            return (
-              <Row
-                key={fact.id}
-                title={fact.label}
-                sub={none ? undefined : fact.detail}
-                value={<span className={fact.tone ? `kv-value is-${fact.tone}` : 'kv-value'}>{none ? 'None yet' : fact.value}</span>}
-                to={fact.href}
-                chevron
-              />
-            );
-          })}
-        </Group>
-      </Section>
-      {alerts.length > 0 && (
-        <Section title="Needs attention">
-          <Group>
-            {alerts.map((alert) => (
-              <Row key={alert.id} title={alert.title} sub={alert.detail} lead={<AlertTriangle size={18} className="home-alert-icon" />} to={alert.href} wrap />
-            ))}
-          </Group>
-        </Section>
-      )}
-    </>
   );
 }
 
@@ -168,22 +140,14 @@ export function HomeOverview({ facts, alerts }: { facts: SnapshotFact[]; alerts:
 
 export function MaintenanceTimeline({ months }: { months: TimelineMonth[] }) {
   return (
-    <section className="module" aria-labelledby="timeline-title">
-      <header className="module-head">
-        <h2 id="timeline-title" className="module-title">
-          Coming up
-        </h2>
-        <Link className="module-aside is-link" to="/tasks?view=calendar">
-          Schedule
-        </Link>
-      </header>
+    <div className="module">
       {months.length === 0 ? (
         <p className="module-empty">Nothing else is due in the next three months. Recurring tasks reappear here as they come due.</p>
       ) : (
         <div className="timeline">
           {months.map((month) => (
             <div key={month.key} className={`timeline-month ${month.key === 'overdue' ? 'is-overdue' : ''}`}>
-              <h3 className="timeline-label">{month.label}</h3>
+              <h2 className="timeline-label">{month.label}</h2>
               <ol>
                 {month.entries.map((entry) => (
                   <li key={entry.id} className={`timeline-entry is-${entry.kind} ${entry.overdue ? 'is-overdue' : ''}`}>
@@ -203,13 +167,13 @@ export function MaintenanceTimeline({ months }: { months: TimelineMonth[] }) {
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
 // ---------- Seasonal recommendations ----------
 
-export function SeasonalSection({ season, tips, snoozed }: { season: string; tips: SeasonalTip[]; snoozed: number }) {
+export function SeasonalSection({ tips, snoozed }: { tips: SeasonalTip[]; snoozed: number }) {
   const store = useStore();
   const data = useData();
   const toast = useToast();
@@ -227,14 +191,7 @@ export function SeasonalSection({ season, tips, snoozed }: { season: string; tip
   }
 
   return (
-    <section className="module" aria-labelledby="season-title">
-      <header className="module-head">
-        <h2 id="season-title" className="module-title">
-          For {season}
-        </h2>
-        <span className="module-aside">Seasonal</span>
-      </header>
-
+    <div className="module">
       {tips.length > 0 && (
         <ul className="tips">
           {tips.map((tip) => {
@@ -338,7 +295,7 @@ export function SeasonalSection({ season, tips, snoozed }: { season: string; tip
           }}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -355,44 +312,18 @@ const ACTIVITY_ICON: Partial<Record<ActivityKind, ComponentType<IconProps>>> = {
   import: Upload,
 };
 
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const ENTRIES_SHOWN = 30;
 
-export function ActivityFeed({ now, limit = 5 }: { now: number; limit?: number }) {
+export function ActivityFeed({ now }: { now: number }) {
   const data = useData();
-  const since = new Date(now - MONTH_MS).toISOString();
-  const doneCount = data.serviceEvents.filter((e) => e.createdAt >= since).length;
-  const addedCount = data.activity.filter((a) => a.at >= since && (a.kind === 'record-added' || a.kind === 'item-added' || a.kind === 'key-added' || a.kind === 'task-added' || a.kind === 'import')).length;
-  const entries = data.activity.slice(0, limit);
+  const entries = data.activity.slice(0, ENTRIES_SHOWN);
 
   return (
-    <section className="module" aria-labelledby="activity-title">
-      <header className="module-head">
-        <h2 id="activity-title" className="module-title">
-          Activity
-        </h2>
-        {data.serviceEvents.length > 0 && (
-          <Link className="module-aside is-link" to="/records/service-history">
-            Service history
-          </Link>
-        )}
-      </header>
-
-      <dl className="tally" aria-label="Last 30 days">
-        <div>
-          <dt>Jobs done</dt>
-          <dd>{doneCount}</dd>
-        </div>
-        <div>
-          <dt>Things added</dt>
-          <dd>{addedCount}</dd>
-        </div>
-      </dl>
-      <p className="tally-note">Last 30 days</p>
-
+    <div className="module">
       {entries.length === 0 ? (
         <p className="module-empty">
           When you finish a job or file a receipt, it shows up here.{' '}
-          {data.tasks.length ? <Link to="/tasks">Mark something done</Link> : <Link to="/tasks?new=1&kind=maintenance">Add your first task</Link>} to start your home’s history.
+          {data.tasks.length ? <Link to="/tasks">Mark something done</Link> : <Link to="/tasks?new=1">Add your first task</Link>} to start your home’s history.
         </p>
       ) : (
         <ul className="feed">
@@ -421,7 +352,7 @@ export function ActivityFeed({ now, limit = 5 }: { now: number; limit?: number }
           })}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 

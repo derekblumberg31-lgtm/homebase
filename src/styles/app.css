@@ -110,7 +110,8 @@
   --lh-subhead: 1.4;
   --text-footnote: 0.8125rem;
   --lh-footnote: 1.4;
-  --text-caption: 0.75rem;
+  /* Tab labels only. They stop growing at 14px, so five always fit side by side. */
+  --text-caption: min(0.75rem, 14px);
   --lh-caption: 1.2;
   --text-count: 1.25rem;
   --text-count-lead: 3rem;
@@ -284,6 +285,11 @@ img {
   padding-bottom: calc(144px + env(safe-area-inset-bottom));
 }
 
+/* Focus lands here when a step or sheet is replaced. It isn't a control, so it draws no ring. */
+.main:focus-visible {
+  outline: none;
+}
+
 .sidebar {
   display: none;
 }
@@ -297,7 +303,7 @@ img {
   left: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 8px calc(8px + env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 0.5px solid var(--line-strong);
@@ -400,15 +406,12 @@ img {
   border-radius: var(--r-xs);
   background: var(--text);
   color: var(--bg);
-  font-size: var(--text-caption);
+  /* Sits on an icon that never grows, so it stops at 14px too. */
+  font-size: min(var(--text-footnote), 14px);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--bg);
-}
-
-.mobile-only {
-  display: contents;
 }
 
 /* ---------- tablet rail and desktop sidebar ---------- */
@@ -424,7 +427,6 @@ img {
   }
 
   .tab-bar,
-  .mobile-only,
   .add-fab {
     display: none;
   }
@@ -433,7 +435,7 @@ img {
     scroll-padding-bottom: 24px;
   }
 
-  /* The right-hand lane stays clear for the Ask Homebase launcher, so it never covers content. */
+  /* The right-hand lane stays clear for the Ask Homie launcher, so it never covers content. */
   .main {
     padding-right: 72px;
     padding-bottom: 56px;
@@ -492,9 +494,14 @@ img {
     color: var(--text);
   }
 
-  .side-add .quick-add:hover,
   .side-add .quick-add:active {
     background: var(--fill);
+  }
+
+  @media (hover: hover) {
+    .side-add .quick-add:hover {
+      background: var(--fill);
+    }
   }
 
   .side-add .quick-add span {
@@ -618,10 +625,6 @@ img {
     font-weight: 500;
   }
 
-  .side-add .quick-add:hover {
-    background: var(--fill);
-  }
-
   .side-add .quick-add svg {
     box-sizing: content-box;
     width: 14px;
@@ -663,7 +666,7 @@ img {
     background: transparent;
     color: var(--text-3);
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--text-footnote);
     font-weight: 400;
     line-height: 20px;
     text-align: right;
@@ -750,10 +753,12 @@ img {
 
 .page-title {
   font-family: var(--font-title);
-  font-size: var(--text-large);
+  /* With very large text, a long word in a title still has to fit the screen. */
+  font-size: min(var(--text-large), 11vw);
   font-weight: var(--title-weight);
   line-height: var(--lh-large);
   letter-spacing: var(--title-tracking);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -806,8 +811,7 @@ img {
 }
 
 /* Header actions are bare icons; they show a fill only while pressed or hovered. */
-.page-actions .round-button,
-.page-actions .round-button.quick-add-round {
+.page-actions .round-button {
   background: transparent;
   color: var(--text);
 }
@@ -936,7 +940,7 @@ button.row:focus-visible {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
+  min-width: 28px;
   color: var(--text-2);
 }
 
@@ -948,36 +952,70 @@ button.row:focus-visible {
   min-width: 0;
 }
 
+/* A title wraps to two lines and a description to three, then ends in an ellipsis. */
 .row-title,
 .row-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .row-title {
   font-size: var(--text-body);
 }
 
-/* Descriptions that matter (health steps, recommendations, task details) wrap instead of cutting off. */
-.row-title.is-wrap,
-.row-sub.is-wrap {
-  overflow: visible;
-  white-space: normal;
-  text-wrap: pretty;
-}
-
 .row-sub {
+  -webkit-line-clamp: 3;
   color: var(--text-2);
   font-size: var(--text-footnote);
 }
 
+/* Descriptions that matter (health steps, recommendations, task details) always show in full. */
+.row-title.is-wrap,
+.row-sub.is-wrap {
+  display: block;
+  overflow: visible;
+}
+
+/* So does everything on a narrow screen or with larger text: an em here is the reader's own text size. */
+@media (max-width: 22em) {
+  .row-title,
+  .row-sub {
+    display: block;
+    overflow: visible;
+  }
+}
+
+/* A long serial number or name wraps here, and always leaves its label room. */
 .row-value {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow-wrap: anywhere;
   color: var(--text-2);
   font-size: var(--text-subhead);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* On the narrowest phones a row grows a line instead of cutting its words off. */
+@media (max-width: 360px) {
+  .row-title,
+  .row-sub {
+    white-space: normal;
+    text-wrap: pretty;
+  }
+
+  .row-value {
+    max-width: 50%;
+  }
+}
+
+.row-value .is-soon {
+  color: var(--amber);
+  font-weight: 500;
 }
 
 .row-chevron {
@@ -1446,10 +1484,6 @@ select.input {
   margin-top: var(--space-2);
 }
 
-.lookup-chips {
-  margin-top: var(--space-5);
-}
-
 .chips.is-choice {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1496,11 +1530,12 @@ select.input {
 
 .segmented button {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 4px;
   border-radius: var(--r-sm-inner);
   color: var(--text-2);
-  font-size: var(--text-footnote);
+  font-size: min(var(--text-footnote), 18px);
   font-weight: 500;
   letter-spacing: 0;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -1973,6 +2008,11 @@ select.input {
   color: var(--green);
 }
 
+.countdown.is-soon .countdown-number,
+.countdown.is-soon .countdown-unit {
+  color: var(--amber);
+}
+
 .countdown.is-large .countdown-number,
 .countdown.is-large.is-word .countdown-unit {
   font-size: var(--text-display);
@@ -2173,16 +2213,8 @@ select.input {
   margin-left: auto;
 }
 
-/* A long title wraps to two lines, then ends in an ellipsis. */
 .task-row .row-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   line-height: 1.2;
-  overflow: hidden;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
 }
 
 .task-row .day-strip {
@@ -2299,26 +2331,6 @@ select.input {
   border-radius: var(--r-pill);
 }
 
-.code-tag.is-match {
-  box-shadow: inset 0 0 0 2.5px var(--accent);
-}
-
-/* ---------- home dashboard ---------- */
-
-.home-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 24px;
-}
-
-@media (min-width: 1100px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-
 /* ---------- assistant ---------- */
 
 .chat {
@@ -2348,6 +2360,11 @@ select.input {
   max-width: 100%;
   padding: 2px 0 var(--space-1);
   border-radius: 0;
+}
+
+/* An AI reply brings its own line breaks. */
+.bubble.is-assistant > p {
+  white-space: pre-line;
 }
 
 .bubble h3 {
@@ -2603,85 +2620,6 @@ select.input {
   font-weight: 600;
 }
 
-.chart-card {
-  padding: 16px;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: minmax(90px, 30%) 1fr 28px;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--text-subhead);
-}
-
-.bar-row + .bar-row {
-  margin-top: 12px;
-}
-
-.bar-track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--r-xs);
-  background: var(--fill);
-}
-
-.bar-track span {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-xs);
-  background: var(--ink-x);
-}
-
-.bar-count {
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.months {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  height: 160px;
-}
-
-.month {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-height: 0;
-}
-
-.month-count,
-.month-label {
-  color: var(--text-2);
-  font-size: var(--text-footnote);
-  font-variant-numeric: tabular-nums;
-}
-
-.month-count {
-  min-height: 18px;
-}
-
-.month-track {
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  width: 22px;
-  min-height: 0;
-  box-shadow: inset 0 -1px 0 var(--grid);
-}
-
-.month-track span {
-  display: block;
-  width: 100%;
-  border-radius: var(--r-xs) var(--r-xs) 0 0;
-  background: var(--ink-x);
-}
-
-
 .note-card {
   max-width: 60ch;
   padding: var(--space-2) 0;
@@ -2694,20 +2632,23 @@ select.input {
 
 .key-photo {
   position: relative;
+  width: fit-content;
+  max-width: 100%;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: #1d1c1a;
-  touch-action: none;
 }
 
+/* A tall photo stops at under half the screen, so the answer and its buttons stay in view. */
 .key-photo canvas {
   display: block;
-  width: 100%;
-  height: auto;
+  max-width: 100%;
+  max-height: 44dvh;
 }
 
 .key-photo.is-interactive canvas {
+  max-height: 60dvh;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .key-photo.is-busy::after {
@@ -2780,60 +2721,6 @@ select.input {
   transform: scale(0.88);
 }
 
-.status-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  color: var(--text-2);
-  font-size: var(--text-subhead);
-  font-weight: 600;
-}
-
-.status-line::before {
-  content: '';
-  flex: none;
-  width: 28px;
-  border-top: 3px solid currentColor;
-}
-
-.status-line b {
-  margin-left: auto;
-  color: var(--text);
-  font-size: var(--text-body);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-line.is-match {
-  color: var(--green);
-}
-
-.status-line.is-possible {
-  color: var(--amber);
-}
-
-.status-line.is-possible::before {
-  border-top-style: dashed;
-}
-
-.status-line.is-none {
-  color: var(--red);
-}
-
-.status-line.is-none::before {
-  height: 7px;
-  border-top: 0;
-  background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat;
-  transform: skewY(-12deg);
-}
-
-.meta-line {
-  margin-top: 8px;
-  color: var(--text-2);
-  font-size: var(--text-subhead);
-}
-
 .replacement {
   padding: 16px;
 }
@@ -2860,10 +2747,6 @@ select.input {
   font-size: var(--text-subhead);
 }
 
-.replacement-meta.is-good {
-  color: var(--green);
-}
-
 .replacement-note {
   margin-top: 8px;
   color: var(--text-2);
@@ -2886,6 +2769,7 @@ select.input {
 
 .silhouettes img {
   width: 100%;
+  mix-blend-mode: lighten; /* The picture's black background takes on the card's. */
   height: 70px;
   object-fit: contain;
 }
@@ -2895,13 +2779,6 @@ select.input {
   color: rgba(255, 255, 255, 0.7);
   font-size: var(--text-footnote);
   text-align: center;
-}
-
-.profile-chart {
-  display: block;
-  width: 100%;
-  height: 150px;
-  border-radius: var(--r-sm);
 }
 
 .photo-grid {
@@ -2917,29 +2794,6 @@ select.input {
 .link-button {
   color: var(--accent);
   font-weight: 600;
-}
-
-.inline-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.alert-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-
-.alert-dot.is-overdue {
-  background: var(--red);
-}
-
-.row-actions {
-  display: flex;
-  flex: none;
-  gap: 2px;
 }
 
 .bubble-safety {
@@ -3173,14 +3027,16 @@ select.input {
   text-align: left;
 }
 
-.menu-item:hover,
 .menu-item:focus-visible {
   background: var(--fill);
+  box-shadow: inset 0 0 0 2px var(--accent);
   outline: none;
 }
 
-.menu-item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
+@media (hover: hover) {
+  .menu-item:hover {
+    background: var(--fill);
+  }
 }
 
 .menu-icon {
@@ -3205,63 +3061,12 @@ select.input {
   font-weight: 400;
 }
 
-.quick-add-round {
-  color: var(--text);
-}
-
-/* ---------- Home columns and modules ---------- */
-
-.home-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 24px;
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .home-columns {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-}
+/* ---------- modules ---------- */
 
 .module {
   margin-top: var(--space-8);
 }
 
-.module:focus {
-  outline: none;
-}
-
-.module:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-.module-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.module-title {
-  font-size: var(--text-subhead);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.module-aside {
-  color: var(--text-3);
-  font-size: var(--text-footnote);
-  font-variant-numeric: tabular-nums;
-}
-
-.module-aside.is-link {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.module-lead,
 .module-empty {
   color: var(--text-2);
   font-size: var(--text-subhead);
@@ -3277,13 +3082,6 @@ select.input {
 .module-note a {
   color: var(--text);
 }
-
-/* Lists inside a module run edge to edge, without a second frame. */
-
-.module .empty.is-inline {
-  padding: 4px 0 2px;
-}
-
 
 /* ---------- Home Health Check: a progress line, then two plain groups ---------- */
 
@@ -3403,27 +3201,6 @@ select.input {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
-}
-
-.kv-value.is-overdue {
-  color: var(--red);
-}
-
-.kv-value.is-warn {
-  color: var(--amber);
-}
-
-.kv-value.is-muted {
-  color: var(--text-3);
-}
-
-.module-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: var(--space-3) 0 0;
-  font-size: var(--text-subhead);
 }
 
 /* ---------- maintenance timeline ---------- */
@@ -3593,35 +3370,6 @@ select.input {
 
 /* ---------- activity ---------- */
 
-.tally {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 2px 0 0;
-}
-
-.tally div + div {
-  padding-left: 16px;
-  border-left: 0.5px solid var(--line);
-}
-
-.tally dt {
-  color: var(--text-3);
-  font-size: var(--text-footnote);
-}
-
-.tally dd {
-  margin: 1px 0 0;
-  font-size: var(--text-count);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.tally-note {
-  margin: 4px 0 8px;
-  color: var(--text-3);
-  font-size: var(--text-footnote);
-}
-
 .feed {
   margin: 0;
   padding: 0;
@@ -3668,8 +3416,7 @@ a.feed-row:focus-visible {
   white-space: nowrap;
 }
 
-.module > .module-empty:last-child,
-.module > .tally-note + .module-empty {
+.module > .module-empty:last-child {
   padding: 12px 0 2px;
 }
 
@@ -3677,7 +3424,7 @@ a.feed-row:focus-visible {
   color: var(--text);
 }
 
-/* ---------- Ask Homebase launcher ---------- */
+/* ---------- Ask Homie launcher ---------- */
 
 .launcher-dock {
   display: none;
@@ -3745,10 +3492,16 @@ a.feed-row:focus-visible {
   transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-.launcher:hover + .launcher-tip,
 .launcher:focus-visible + .launcher-tip {
   opacity: 1;
   transform: translate(0, -50%);
+}
+
+@media (hover: hover) {
+  .launcher:hover + .launcher-tip {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
 }
 
 .assistant-panel {
@@ -3920,11 +3673,7 @@ a.feed-row:focus-visible {
   padding-right: var(--space-1);
 }
 
-.home-alert-row .row-title.is-wrap {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+.home-alert-row .row-title {
   line-height: 1.3;
 }
 
@@ -3993,8 +3742,6 @@ a.feed-row:focus-visible {
 .menu-hint,
 .timeline-detail,
 .feed-time,
-.tally dt,
-.tally-note,
 .tip-why,
 .local-note,
 .bubble-note,
@@ -4041,8 +3788,7 @@ a.feed-row:focus-visible {
 .text-button,
 .section-foot a,
 .module-note a,
-.module-empty a,
-.module-aside.is-link {
+.module-empty a {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
@@ -4054,13 +3800,13 @@ a.feed-row:focus-visible {
   color: var(--text-3);
 }
 
-
 /* ---------- Assistant: a short list of problems, then answers ---------- */
 
 .assistant-welcome {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-2) 0 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .assistant-hello {
@@ -4114,8 +3860,6 @@ a.feed-row:focus-visible {
   opacity: 0.45;
 }
 
-
-
 .button.is-small {
   padding: 0 16px;
   border-radius: var(--r-sm);
@@ -4133,26 +3877,8 @@ a.feed-row:focus-visible {
   padding: 0 0 var(--space-2);
 }
 
-.page-subhead {
-  margin: var(--space-8) 0 0;
-  color: var(--text-2);
-  font-size: var(--text-subhead);
-  font-weight: 600;
-}
-
-.module-title {
-  font-size: var(--text-body);
-}
-
 .module-empty {
   font-size: var(--text-subhead);
-}
-
-.inline-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
 }
 
 /* ---------- starter Home Health Check ---------- */
@@ -4515,16 +4241,6 @@ a.feed-row:focus-visible {
   min-height: 44px;
 }
 
-.module-head {
-  align-items: center;
-}
-
-.module-aside.is-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 .critical-call {
   margin-top: var(--space-4);
 }
@@ -4671,6 +4387,10 @@ a.feed-row:focus-visible {
   margin-top: var(--space-8);
 }
 
+.detail-hero-sub {
+  color: var(--text-2);
+}
+
 .task-actions {
   gap: var(--space-2);
   margin-top: var(--space-6);
@@ -4682,6 +4402,7 @@ a.feed-row:focus-visible {
 }
 
 .task-actions .button.is-quiet {
+  justify-self: start;
   padding: 0;
 }
 
@@ -4738,6 +4459,10 @@ a.feed-row:focus-visible {
   line-height: 1.45;
 }
 
+.guide-steps li {
+  overflow-wrap: anywhere;
+}
+
 .guide-steps li::marker {
   color: var(--text-2);
   font-weight: 600;
@@ -4755,28 +4480,49 @@ a.feed-row:focus-visible {
 }
 
 /* ---------- shut-offs and who to call ---------- */
-.safety-row .row-main {
-  gap: 4px;
+/* The place or the number is the loudest thing in its row. */
+.safety-label {
+  color: var(--text-2);
+  font-size: var(--text-subhead);
+  overflow-wrap: anywhere;
 }
 
 .safety-where {
-  color: var(--text);
   font-size: var(--text-body);
+  font-weight: 600;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
 .safety-where.is-empty {
   color: var(--text-2);
+  font-weight: 400;
+}
+
+.safety-number {
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--lh-title);
+  font-variant-numeric: tabular-nums;
 }
 
 .safety-thumb {
-  display: block;
-  width: 56px;
-  height: 56px;
-  margin-top: 4px;
+  flex: none;
+  width: 88px;
+  height: 88px;
   border-radius: var(--r-sm);
   background: var(--fill);
   object-fit: cover;
+}
+
+.safety-photo {
+  display: block;
+  width: 100%;
+  min-height: 160px;
+  max-height: 60vh;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  object-fit: contain;
 }
 
 .safety-contact {
@@ -4795,16 +4541,11 @@ a.feed-row:focus-visible {
   color: inherit;
 }
 
-.safety-call {
+.safety-open {
   flex: none;
+  margin-right: calc(var(--space-3) * -1);
   background: transparent;
-  color: var(--text);
-}
-
-.safety-foot {
-  margin: 8px 0 0;
   color: var(--text-3);
-  font-size: var(--text-footnote);
 }
 
 .safety-photos {
@@ -4814,12 +4555,6 @@ a.feed-row:focus-visible {
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
-}
-
-.safety-photos li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
 .safety-photos .text-button {
@@ -4953,22 +4688,35 @@ a.feed-row:focus-visible {
   font-size: var(--text-subhead);
 }
 
-.report-table-wrap {
-  overflow-x: auto;
-}
-
 .report table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: var(--text-subhead);
+  font-variant-numeric: tabular-nums;
 }
 
 .report th,
 .report td {
-  padding: 8px 10px 8px 0;
+  padding: 8px 16px 8px 0;
   border-bottom: 0.5px solid var(--line);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.report .is-amount {
+  padding-right: 0;
+  text-align: right;
+}
+
+.report .report-total > * {
+  font-weight: 600;
+}
+
+/* Photos sit across the page under their item, not squeezed into its first column. */
+.report tr:has(+ .report-photo-row) > * {
+  border-bottom: 0;
 }
 
 .report thead th {
@@ -4984,10 +4732,6 @@ a.feed-row:focus-visible {
 /* On a phone each row becomes a small block: the name on top, then one line per field with its
    label on the left and the value on the right. Screen only; print keeps the table. */
 @media screen and (max-width: 600px) {
-  .report-table-wrap {
-    overflow-x: visible;
-  }
-
   .report table,
   .report tbody,
   .report tr,
@@ -5025,15 +4769,37 @@ a.feed-row:focus-visible {
   }
 
   .report td {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 16px;
     padding: 4px 0;
     text-align: right;
   }
 
+  .report .report-photo-row td {
+    display: block;
+    text-align: left;
+  }
+
+  .report .report-photo-row td::before {
+    content: none;
+  }
+
+  .report tr.report-photo-row {
+    padding-top: 0;
+  }
+
+  .report tr:has(+ .report-photo-row) {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+
+  .report tr.report-total {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
   .report td::before {
-    flex: none;
     color: var(--text-2);
     content: attr(data-label);
     text-align: left;
@@ -5044,7 +4810,20 @@ a.feed-row:focus-visible {
   }
 }
 
-.report-foot {
+.report-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-photos img {
+  height: 88px;
+  max-width: 100%;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.report .report-foot {
   margin-top: 24px;
   color: var(--text-3);
 }
@@ -5070,7 +4849,7 @@ a.feed-row:focus-visible {
   margin-left: var(--space-2);
   color: var(--text-3);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-footnote);
   font-weight: 400;
 }
 
@@ -5128,7 +4907,7 @@ a.feed-row:focus-visible {
 
 .legal-meta {
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-size: var(--text-footnote);
   font-weight: 400;
 }
 
@@ -5182,7 +4961,15 @@ a.feed-row:focus-visible {
   text-align: start;
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
+  .print-only {
+    display: block;
+  }
+
   @page {
     margin: 16mm;
   }
@@ -5204,6 +4991,9 @@ a.feed-row:focus-visible {
   .add-fab,
   .launcher-dock,
   .overlay,
+  .row-chevron,
+  .safety-open,
+  .safety-contact-main > svg,
   .page:has(.report) .page-head {
     display: none !important;
   }
@@ -5248,7 +5038,7 @@ a.feed-row:focus-visible {
 
   .report th,
   .report td {
-    padding: 4pt 6pt;
+    padding: 4pt 8pt 4pt 0;
     border-bottom: 0.5pt solid #999;
     text-align: left;
   }
@@ -5257,12 +5047,14 @@ a.feed-row:focus-visible {
     break-inside: avoid;
   }
 
-  .report thead {
-    display: table-header-group;
+  /* An item and its photos stay together, and a room's total stays with its last item. */
+  .report tr:has(+ .report-photo-row),
+  .report tr:has(+ .report-total) {
+    break-after: avoid;
   }
 
-  .report-table-wrap {
-    overflow: visible;
+  .report thead {
+    display: table-header-group;
   }
 }
 
@@ -5311,8 +5103,7 @@ a.feed-row:focus-visible {
 }
 
 @media (max-width: 767px) {
-  .page-actions .round-button.is-add,
-  .page-actions .quick-add-round {
+  .page-actions .round-button.is-add {
     display: none;
   }
 }
@@ -5352,7 +5143,6 @@ a.feed-row:focus-visible {
 .sheet-body,
 .menu,
 .assistant-panel,
-.report-table-wrap,
 .alert,
 .records-tools .chips,
 .thread {
@@ -5385,6 +5175,8 @@ html {
 
 .month-head h2 {
   flex: 1;
+  /* Small enough that the longest month still fits on one line beside Today. */
+  font-size: var(--text-headline);
 }
 
 .month-grid {
@@ -5395,7 +5187,7 @@ html {
 .month-grid.is-names {
   padding-bottom: 4px;
   color: var(--text-3);
-  font-size: var(--text-caption);
+  font-size: var(--text-footnote);
   text-align: center;
 }
 
@@ -5479,7 +5271,7 @@ html {
   gap: 4px 16px;
   margin-top: var(--space-3);
   color: var(--text-2);
-  font-size: var(--text-caption);
+  font-size: var(--text-footnote);
 }
 
 .month-key span {
@@ -5497,11 +5289,16 @@ html {
 }
 
 .section.task-tools + .section {
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.search-field + .status-bar {
+.segmented + .status-bar {
   margin-top: var(--space-4);
+}
+
+/* Calendar and Costs have no status bar to hold their heading off the tabs. */
+.task-tools > .segmented:last-child {
+  margin-bottom: var(--space-3);
 }
 
 /* Tasks: how the open jobs stand. Green stays for done, so "on track" is neutral. */
@@ -5573,14 +5370,15 @@ html {
   font-weight: 600;
 }
 
+/* Sits in the first heading: 44px to tap without making that line any taller. */
 .sort-by {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-1);
+  margin-block: -12px;
   color: var(--text-2);
   font-size: var(--text-footnote);
+  pointer-events: auto;
 }
 
 .sort-by select {
@@ -5588,8 +5386,8 @@ html {
   border: 0;
   background: transparent;
   color: var(--text);
-  /* 16px stops iPhone zooming the page when the menu opens. */
-  font-size: 16px;
+  /* 16px or more stops iPhone zooming the page when the menu opens. */
+  font-size: max(16px, var(--text-footnote));
   font-weight: 500;
   font-family: inherit;
 }

@@ -4,14 +4,16 @@ import { CLOUD_COPY } from '../../cloud/copy';
 import { useData, useStore } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { HomeRecord, RecordKind } from '../../data/types';
-import { formatDate, isRealDate, toDateInput } from '../../lib/dates';
+import { formatDate, isRealDate, MONEY_ERROR, parseCurrency, toDateInput } from '../../lib/dates';
 import { formatBytes, photoForStorage, shouldShrink } from '../../lib/images';
-import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
+import { Chips, FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Group, Row, Section } from '../../ui/layout';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
+import { yearsAfter } from './coverage';
 import { EXPIRING_KINDS, RECORD_KIND_LABEL } from './labels';
 
 const MAX_FILE = 15 * 1024 * 1024;
+const COVER_YEARS = [1, 2, 3, 5, 10];
 
 const TITLE_EXAMPLE: Partial<Record<RecordKind, string>> = {
   warranty: 'Dishwasher warranty',
@@ -41,13 +43,16 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
   const fileInput = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<RecordKind>(record?.kind ?? draft?.kind ?? 'warranty');
   const [title, setTitle] = useState(record?.title ?? draft?.title ?? '');
-  const [date, setDate] = useState(record?.date ?? '');
+  // Undefined until it's touched, so a start date that was filled in can still be cleared.
+  const [date, setDate] = useState<string | undefined>(record ? record.date ?? '' : undefined);
   const [expiresAt, setExpiresAt] = useState(record?.expiresAt ?? '');
   const [amount, setAmount] = useState(record?.amount != null ? String(record.amount) : '');
   const [vendor, setVendor] = useState(record?.vendor ?? draft?.vendor ?? '');
   // What it's for: an item ("i:<id>") or a home system ("s:<id>").
   const initialFor = record?.systemId ?? draft?.systemId ? `s:${record?.systemId ?? draft?.systemId}` : record?.itemId ?? draft?.itemId ? `i:${record?.itemId ?? draft?.itemId}` : '';
   const [forId, setForId] = useState(initialFor);
+  const thing = forId.startsWith('s:') ? systems.find((s) => `s:${s.id}` === forId) : items.find((i) => `i:${i.id}` === forId);
+  const boughtOn = thing && ('installDate' in thing ? thing.installDate : 'purchaseDate' in thing ? thing.purchaseDate : undefined);
   const [notes, setNotes] = useState(record?.notes ?? draft?.notes ?? '');
   const [phone, setPhone] = useState(record?.phone ?? '');
   const [email, setEmail] = useState(record?.email ?? '');
@@ -91,26 +96,30 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
   }
 
   const photoReceipt = kind === 'receipt' && existing.length + files.length > 0;
+  // Something that can name the record when the name is left empty.
+  const autoName = photoReceipt ? `Receipt, ${vendor.trim() || formatDate(toDateInput())}` : thing && SHOWS.item.includes(kind) ? `${thing.name} ${RECORD_KIND_LABEL[kind].toLowerCase()}` : '';
+  // A new warranty usually starts when the thing was bought or installed.
+  const start = date ?? (kind === 'warranty' ? boughtOn ?? '' : '');
 
   async function save() {
     const next: Record<string, string> = {};
-    const price = amount.trim() ? Number(amount) : undefined;
-    // A photographed receipt can be saved as it is.
-    const name = title.trim() || (photoReceipt ? `Receipt, ${vendor.trim() || formatDate(toDateInput())}` : '');
+    const price = parseCurrency(amount);
+    const name = title.trim() || autoName;
     if (!name) next.title = `Give it a name, like ${TITLE_EXAMPLE[kind] ?? 'Dishwasher warranty'}.`;
-    if (date && !isRealDate(date)) next.date = 'Pick a real date.';
+    if (start && !isRealDate(start)) next.date = 'Pick a real date.';
     if (expiresAt && !isRealDate(expiresAt)) next.expiresAt = 'Pick a real date.';
-    if (price !== undefined && !(price >= 0)) next.amount = 'Use a positive amount.';
+    else if (start && expiresAt && expiresAt < start) next.expiresAt = 'This is before it starts.';
+    if (price === null) next.amount = MONEY_ERROR;
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'That doesn’t look like an email address.';
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (price === null || Object.keys(next).length) return;
     setSaving(true);
     const now = new Date().toISOString();
     const row: HomeRecord = {
       id: record?.id ?? uid(),
       kind,
       title: name,
-      date: date || undefined,
+      date: start || undefined,
       expiresAt: expiresAt || undefined,
       amount: price,
       vendor: vendor.trim() || undefined,
@@ -124,9 +133,10 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
       updatedAt: now,
     };
     try {
-      for (const removed of (record?.fileIds ?? []).filter((id) => !existing.includes(id))) await store.removeFile(removed);
       await store.put('records', row);
       if (!record) await store.log('record-added', `Added ${RECORD_KIND_LABEL[kind].toLowerCase()}: ${row.title}`, `/records/${row.id}`);
+      // Only after the save, which could still fail and leave the record pointing at a deleted file. One that can't be deleted now is just unused.
+      for (const removed of (record?.fileIds ?? []).filter((id) => !existing.includes(id))) await store.removeFile(removed).catch(() => {});
       onSaved(row);
     } catch {
       toast('That wasn’t saved. The device may be out of space.', { tone: 'error' });
@@ -189,9 +199,9 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
             </option>
           ))}
         </SelectField>
-        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={TITLE_EXAMPLE[kind] ?? 'Closing documents'} error={errors.title} hint={photoReceipt && !title.trim() ? 'Leave this empty and Homebase names it for you.' : undefined} />
+        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={autoName || (TITLE_EXAMPLE[kind] ?? 'Closing documents')} error={errors.title} hint={autoName && !title.trim() ? 'Leave this empty and Homebase names it for you.' : undefined} />
         {(belongings.length > 0 || systems.length > 0) && SHOWS.item.includes(kind) && (
-          <SelectField label="What it’s for" optional value={forId} onChange={(e) => setForId(e.target.value)} hint="Linked records show on that system or item, and the Assistant can find them.">
+          <SelectField label="What it’s for" optional value={forId} onChange={(e) => setForId(e.target.value)} hint="Linked records show on that system or item, and Homie can find them.">
             <option value="">Nothing in particular</option>
             {systems.length > 0 && (
               <optgroup label="Home systems">
@@ -218,13 +228,26 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
       {kind === 'note' ? (
         <Section>
           <FormGroup>
-            <TextArea label="What to remember" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alarm code is with the spare key. Water shut-off is behind the laundry panel." rows={5} />
+            <TextArea label="What to remember" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alarm code is with the spare key. Water shutoff is behind the laundry panel." rows={5} />
           </FormGroup>
         </Section>
       ) : (
         <Section title="Details">
           <FormGroup>
-            {kind !== 'contractor' && <TextField label={kind === 'warranty' ? 'Starts' : 'Date'} optional type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />}
+            {kind !== 'contractor' && <TextField label={kind === 'warranty' ? 'Starts' : 'Date'} optional type="date" value={start} onChange={(e) => setDate(e.target.value)} error={errors.date} hint={start && date === undefined ? `From when the ${thing!.name.toLowerCase()} was ${'installDate' in thing! ? 'installed' : 'bought'}.` : undefined} />}
+            {kind === 'warranty' && isRealDate(start) && (
+              <div className="field">
+                <span className="field-label" aria-hidden="true">
+                  Lasts
+                </span>
+                <Chips
+                  label="Lasts"
+                  value={COVER_YEARS.find((years) => yearsAfter(start, years) === expiresAt)}
+                  onChange={(years) => setExpiresAt(yearsAfter(start, years))}
+                  options={COVER_YEARS.map((years) => ({ value: years, label: years === 1 ? '1 year' : `${years} years` }))}
+                />
+              </div>
+            )}
             {(EXPIRING_KINDS.includes(kind) || expiresAt) && (
               <TextField label="Ends" optional type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={errors.expiresAt} hint="Home reminds you 60 days before." />
             )}
@@ -237,8 +260,8 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
             />
             {SHOWS.contact.includes(kind) && (
               <>
-                <TextField label="Phone" optional type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <TextField label="Email" optional type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+                <TextField label={kind === 'contractor' ? 'Phone' : 'Phone for claims'} optional type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <TextField label={kind === 'contractor' ? 'Email' : 'Email for claims'} optional type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
               </>
             )}
             {SHOWS.money.includes(kind) && <TextField label="Amount" optional inputMode="decimal" prefix="$" value={amount} onChange={(e) => setAmount(e.target.value)} error={errors.amount} />}
@@ -247,7 +270,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
               optional
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder={kind === 'contractor' ? 'What they did, quotes, license number' : kind === 'manual' ? 'Model number, filter size, reset steps' : 'Claim phone number, policy number'}
+              placeholder={kind === 'contractor' ? 'What they did, quotes, license number' : kind === 'manual' ? 'Model number, filter size, reset steps' : 'Policy or contract number, what it covers'}
             />
           </FormGroup>
         </Section>

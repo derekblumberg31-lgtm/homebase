@@ -46,7 +46,7 @@ export function LegalPage({ doc }: { doc: 'privacy' | 'terms' }) {
       <Page title={content.title} subtitle={content.summary} back={back}>
         <DocBody doc={content} />
         <p className="page-note">
-          See also the <Link to={other.to}>{other.label}</Link> and the <Link to="/legal/licences">Open-source licences</Link>.
+          See also the <Link to={other.to}>{other.label}</Link> and the <Link to="/legal/licences">Open-source licenses</Link>.
         </p>
       </Page>
     </main>
@@ -57,7 +57,7 @@ export function LicencesPage() {
   const back = useBack();
   return (
     <main className="legal-shell" id="main">
-      <Page title="Open-source licences" subtitle="Software that ships inside Homebase, and the licence each is under." back={back}>
+      <Page title="Open-source licenses" subtitle="Software that ships inside Homebase, and the license each is under." back={back}>
         <article className="legal">
           <ul>
             {licenceList(Boolean(cloudConfig())).map((item) => (
@@ -68,7 +68,7 @@ export function LicencesPage() {
             ))}
           </ul>
           <p>
-            The notices for the key and label readers are in <a href={`${import.meta.env.BASE_URL}engine/vendor/LICENSES.txt`}>LICENSES.txt</a>. Each project’s full licence text is published with its
+            The notices for the key and label readers are in <a href={`${import.meta.env.BASE_URL}engine/vendor/LICENSES.txt`}>LICENSES.txt</a>. Each project’s full license text is published with its
             source code.
           </p>
         </article>

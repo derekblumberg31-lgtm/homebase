@@ -6,7 +6,8 @@ import { firstNameOf } from '../../session/session';
 import { LocalGuideProvider } from '../assistant/provider';
 import { taskCategory, taskMetaParts } from '../tasks/meta';
 import { getTaskInfo } from '../tasks/taskMath';
-import { alertsFor, comingUpSub, arrangeAttention, attentionFor, endingSoon, homeStatusFor, homeTitle, systemAgeDetail, seasonalTipsFor, snapshotFor, timelineFor } from './insights';
+import { arrangeAttention, attentionFor, homeStatusFor, homeTitle, systemAgeDetail, seasonalTipsFor, timelineFor } from './insights';
+import { endingWithin } from '../records/coverage';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
 import { buildStarterTask, chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
@@ -52,7 +53,7 @@ async function freshStore() {
 
 describe('backup nudge', () => {
   const household = (onboardedAt: string) => ({ id: 'household' as const, name: 'Home', members: [], createdAt: onboardedAt, onboardedAt });
-  const hasNudge = (data: HomeData) => alertsFor(data, NOW).some((alert) => alert.id === 'backup');
+  const hasNudge = (data: HomeData) => attentionFor(data, NOW).some((item) => item.id === 'backup');
   const settings = (lastBackupAt?: string) => ({ ...emptyData().settings, lastBackupAt });
 
   it('nudges once there are 3 entries, whatever the onboarding date', () => {
@@ -120,15 +121,6 @@ describe('greeting name', () => {
     expect(firstNameOf(undefined)).toBeUndefined();
     expect(firstNameOf('<b>')).toBe('B');
     expect(firstNameOf('a'.repeat(40))).toHaveLength(25);
-  });
-});
-
-describe('comingUpSub', () => {
-  it('counts warranties with the right noun', () => {
-    expect(comingUpSub(5, 0)).toBe('5 in the next three months');
-    expect(comingUpSub(5, 1)).toBe('5 in the next three months · 1 warranty ending');
-    expect(comingUpSub(5, 3)).toBe('5 in the next three months · 3 warranties ending');
-    expect(comingUpSub(0, 0)).toBe('Nothing in the next three months');
   });
 });
 
@@ -205,22 +197,16 @@ describe('seasonal recommendations', () => {
   });
 });
 
-describe('Home overview', () => {
-  it('summarises the home in four facts', () => {
-    const data = home({
-      property: { id: 'property', nickname: 'Maple Street', yearBuilt: 1998, updatedAt: '' },
-      systems: [{ id: 's', kind: 'heating', name: 'Furnace', installYear: 2010, createdAt: '', updatedAt: '' }],
-      tasks: [task({})],
-    });
-    const facts = snapshotFor(data, NOW);
-    expect(facts.map((f) => [f.id, f.value])).toEqual([
-      ['age', '28 years'],
-      ['rooms', '0'],
-      ['hvac', 'Plan a replacement'],
-      ['next', 'Oct 30'],
-    ]);
+describe('a tip that was renamed', () => {
+  it('stays hidden for anyone who hid it under its old name', () => {
+    const winter = new Date('2027-01-15T10:00:00').getTime();
+    const titles = (hidden: string[]) => seasonalTipsFor(home({ settings: { ...emptyData().settings, dismissedTips: hidden } }), winter).tips.map((t) => t.title);
+    expect(titles([])).toContain('Test the main water shutoff');
+    expect(titles(['winter-2027:Test the main water shut-off'])).not.toContain('Test the main water shutoff');
   });
+});
 
+describe('Coming up', () => {
   it('puts overdue work first on the timeline, then months, with warranties', () => {
     const data = home({
       tasks: [task({ id: 'late', lastDoneAt: '2026-06-01' }), task({ id: 'soon', name: 'Test smoke alarms', lastDoneAt: '2026-10-20', intervalDays: 30 })],
@@ -250,7 +236,7 @@ describe('what needs a look', () => {
   });
 
   it('keeps one 60-day window: the end date is in, a day later is out', () => {
-    const ids = (expiresAt: string) => endingSoon([record({ expiresAt })], NOW).length;
+    const ids = (expiresAt: string) => endingWithin(home({ records: [record({ expiresAt })] }), NOW).length;
     expect(ids('2026-12-26')).toBe(1);
     expect(ids('2026-12-27')).toBe(0);
     expect(ids('2026-10-26')).toBe(0);
@@ -261,11 +247,14 @@ describe('what needs a look', () => {
     expect(attentionFor(busy, NOW).map((i) => i.id)).toEqual(['record-r1', 'record-r2', 'system-s1', 'backup']);
   });
 
-  it('gives the backup a guaranteed slot and counts the rest', () => {
-    const { rows, more, counted } = arrangeAttention(attentionFor(busy, NOW), new Set());
+  it('gives the backup a guaranteed slot and keeps the rest for "Show more"', () => {
+    const { rows, more } = arrangeAttention(attentionFor(busy, NOW), new Set());
     expect(rows.map((i) => i.id)).toEqual(['record-r1', 'backup']);
     expect(more.map((i) => i.id)).toEqual(['record-r2', 'system-s1']);
-    expect(counted).toHaveLength(3);
+
+    const all = arrangeAttention(attentionFor(busy, NOW), new Set(), Infinity);
+    expect(all.rows.map((i) => i.id)).toEqual(['record-r1', 'record-r2', 'system-s1', 'backup']);
+    expect(all.more).toEqual([]);
 
     const noBackup = arrangeAttention(attentionFor({ ...busy, settings: { ...busy.settings, lastBackupAt: '2026-10-20T00:00:00.000Z' } }, NOW), new Set());
     expect(noBackup.rows.map((i) => i.id)).toEqual(['record-r1', 'record-r2']);
@@ -274,12 +263,11 @@ describe('what needs a look', () => {
 
   it('hides a dismissed row until its end date changes', () => {
     const key = 'record-r1:2026-11-05';
-    const hidden = arrangeAttention(attentionFor(busy, NOW), new Set([key]));
-    expect(hidden.rows.map((i) => i.id)).not.toContain('record-r1');
-    expect(hidden.counted.map((i) => i.id)).not.toContain('record-r1');
+    const shown = (data: HomeData) => arrangeAttention(attentionFor(data, NOW), new Set([key]), Infinity).rows.map((i) => i.id);
+    expect(shown(busy)).not.toContain('record-r1');
 
     const moved = home({ ...busy, records: [record({ id: 'r1', expiresAt: '2026-11-06' })] });
-    expect(arrangeAttention(attentionFor(moved, NOW), new Set([key])).counted.map((i) => i.id)).toContain('record-r1');
+    expect(shown(moved)).toContain('record-r1');
   });
 
   it('keeps a hidden backup row away until a backup is saved after hiding it', () => {
@@ -302,18 +290,12 @@ describe('a home system\'s warranty', () => {
     expect(items[1]).toMatchObject({ kind: 'warranty', title: 'Furnace warranty', href: '/property/systems/s9', dismissKey: 'system-warranty-s9:2026-11-16' });
   });
 
-  it('reads as one warranty ending soon in the status sentence', () => {
-    const only = home({ systems: [sys] });
-    const counted = arrangeAttention(attentionFor(only, NOW), new Set()).counted;
-    expect(homeStatusFor(only, NOW, counted).text).toBe('1 warranty ends soon');
-  });
-
   it('is hidden by its dismiss key and comes back when the end date changes', () => {
     const only = home({ systems: [sys] });
     const key = 'system-warranty-s9:2026-11-16';
-    expect(arrangeAttention(attentionFor(only, NOW), new Set([key])).counted).toHaveLength(0);
+    expect(arrangeAttention(attentionFor(only, NOW), new Set([key])).rows).toHaveLength(0);
     const moved = home({ systems: [{ ...sys, warrantyExpires: '2026-11-20' }] });
-    expect(arrangeAttention(attentionFor(moved, NOW), new Set([key])).counted).toHaveLength(1);
+    expect(arrangeAttention(attentionFor(moved, NOW), new Set([key])).rows).toHaveLength(1);
   });
 
   it('keeps out warranties that are over or far off', () => {
@@ -323,52 +305,34 @@ describe('a home system\'s warranty', () => {
 });
 
 describe('the status sentence', () => {
-  const household = { id: 'household' as const, name: 'Home', members: [], createdAt: '2026-01-01T00:00:00.000Z', onboardedAt: '2026-01-01T00:00:00.000Z' };
-  const status = (data: HomeData) => homeStatusFor(data, NOW, arrangeAttention(attentionFor(data, NOW), new Set()).counted);
+  const status = (data: HomeData) => homeStatusFor(data, NOW);
   const late = (id: string) => task({ id, lastDoneAt: '2026-06-01' });
   const dueNov3 = (id: string) => task({ id, lastDoneAt: '2026-08-05' });
   const hvacNov30 = task({ id: 'next', lastDoneAt: '2026-09-01' });
-  const warranty = (id: string, expiresAt: string) => record({ id, expiresAt });
-  const oldSystem = { id: 's1', kind: 'water-heater' as const, name: 'Water heater', installYear: 2010, createdAt: '', updatedAt: '' };
 
-  it('says what to do on an empty home', () => {
-    expect(status(home())).toMatchObject({ tone: 'empty', text: 'Add the jobs your home needs' });
+  it('says nothing before there are any jobs', () => {
+    expect(status(home({ records: [record({ expiresAt: '2026-11-05' })] }))).toBeNull();
   });
 
-  it('names overdue jobs first and keeps to two clauses', () => {
-    const two = status(home({ tasks: [late('a'), late('b')], records: [warranty('r1', '2026-11-05')] }));
-    expect(two.text).toBe('2 jobs are overdue, and 1 warranty ends soon');
-    expect(two.clauses).toHaveLength(2);
-    expect(two.tone).toBe('overdue');
-    expect(status(home({ tasks: [late('a')], records: [warranty('r1', '2026-11-05')], systems: [oldSystem] })).text).toBe('1 job is overdue, and 2 other things need a look');
-  });
-
-  it('describes systems and end dates', () => {
-    expect(status(home({ tasks: [hvacNov30], systems: [oldSystem] })).text).toBe('Nothing is overdue, and 1 system is past its usual life');
-    expect(status(home({ tasks: [hvacNov30], records: [warranty('r1', '2026-11-05'), warranty('r2', '2026-11-06')] })).text).toBe('Nothing is overdue, and 2 warranties end soon');
-    expect(status(home({ tasks: [hvacNov30], records: [record({ id: 'c', kind: 'insurance', expiresAt: '2026-11-05' })] })).text).toBe('Nothing is overdue, and 1 end date is coming up');
-    expect(status(home({ records: [warranty('r1', '2026-11-05')] })).text).toBe('1 warranty ends soon');
-  });
-
-  it('is all clear only when nothing is overdue, due this week, or alerting', () => {
-    const clear = status(home({ tasks: [{ ...hvacNov30, name: 'Swap the HVAC filter' }] }));
-    expect(clear).toMatchObject({ tone: 'clear', text: 'All clear. Next up on Nov 30: Swap the HVAC filter' });
-    // A stale backup is about this device, not the home.
-    expect(status(home({ household, tasks: [hvacNov30] })).tone).toBe('clear');
-    expect(status(home({ tasks: [task({ id: 'x', lastDoneAt: '2026-08-06' })] })).tone).toBe('clear');
-    expect(status(home({ tasks: [{ ...hvacNov30, status: 'done' }] })).text).toBe('All clear. Nothing else is planned');
+  it('names overdue jobs first, then the others due this week', () => {
+    expect(status(home({ tasks: [late('a'), late('b')] }))).toMatchObject({ tone: 'overdue', text: '2 jobs are overdue' });
+    expect(status(home({ tasks: [late('a'), dueNov3('b'), dueNov3('c')] }))?.clauses).toEqual(['1 job is overdue', '2 more are due this week']);
   });
 
   it('counts jobs due within seven days', () => {
     expect(status(home({ tasks: [dueNov3('a'), dueNov3('b')] }))).toMatchObject({ tone: 'attention', text: '2 jobs are due this week' });
-    expect(status(home({ tasks: [task({ lastDoneAt: '2026-07-29' })] })).text).toBe('1 job is due this week');
-    expect(status(home({ tasks: [late('a'), dueNov3('b'), dueNov3('c')] })).text).toBe('1 job is overdue, and 2 more are due this week');
-    expect(status(home({ tasks: [dueNov3('a')], records: [warranty('r1', '2026-11-05')] })).text).toBe('1 job is due this week, and 1 warranty ends soon');
+    expect(status(home({ tasks: [task({ lastDoneAt: '2026-07-29' })] }))?.text).toBe('1 job is due this week');
+  });
+
+  it('is only about jobs: a warranty ending is left to its own list', () => {
+    expect(status(home({ tasks: [hvacNov30], records: [record({ expiresAt: '2026-11-05' })] }))).toMatchObject({ tone: 'clear', text: 'No jobs are due this week' });
+    expect(status(home({ tasks: [task({ id: 'x', lastDoneAt: '2026-08-06' })] }))?.text).toBe('No jobs are due this week');
+    expect(status(home({ tasks: [{ ...hvacNov30, status: 'done' }] }))?.text).toBe('Every job is done');
   });
 
   it('reads "N jobs are due this week" for freshly added not-sure starter jobs', () => {
     const starters = ['a', 'b', 'c'].map((id) => task({ id, lastDoneAt: '2026-10-27', dueDate: '2026-11-03', intervalDays: 365 }));
-    expect(status(home({ tasks: starters })).text).toBe('3 jobs are due this week');
+    expect(status(home({ tasks: starters }))?.text).toBe('3 jobs are due this week');
   });
 });
 
@@ -415,7 +379,7 @@ describe('starter jobs', () => {
   });
 
   it('skips a basic that a tip already covers', () => {
-    expect(names(new Date('2027-01-15T10:00:00').getTime())).toEqual(['Test the main water shut-off', 'Test the sump pump', 'Swap the HVAC filter', 'Smoke alarm batteries', 'Flush the water heater']);
+    expect(names(new Date('2027-01-15T10:00:00').getTime())).toEqual(['Test the main water shutoff', 'Test the sump pump', 'Swap the HVAC filter', 'Smoke alarm batteries', 'Flush the water heater']);
     expect(names(new Date('2027-04-10T10:00:00').getTime())).toEqual(['Service the air conditioning', 'Clean the gutters', 'Test smoke and CO alarms', 'Change the HVAC filter', 'Flush the water heater']);
   });
 
@@ -461,14 +425,14 @@ describe('starter jobs', () => {
     expect(starterSubLine(furnace, 'not-sure', NOW)).toBe('Every year · Due within a week');
   });
 
-  it('adds one ticked job and Home reads "1 job is due this week", not "All clear"', async () => {
+  it('adds one ticked job and Home reads "1 job is due this week"', async () => {
     const store = await freshStore();
     const [furnace] = starterJobsFor(store.getSnapshot(), NOW);
     await addStarterJobs(store, [{ job: furnace, choice: 'not-sure' }], NOW);
     const data = store.getSnapshot();
     expect(data.tasks).toHaveLength(1);
     expect(data.tasks[0].dueDate).toBe('2026-11-03');
-    expect(homeStatusFor(data, NOW, []).text).toBe('1 job is due this week');
+    expect(homeStatusFor(data, NOW)?.text).toBe('1 job is due this week');
   });
 
   it('adds two jobs, marks the tip planned, logs both, and Undo puts it all back', async () => {

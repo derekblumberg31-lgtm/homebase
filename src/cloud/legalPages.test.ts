@@ -120,7 +120,7 @@ describe('what the pages say', () => {
     expect(terms).toMatch(/shut-off/);
     expect(terms).toMatch(/emergency number/);
     expect(terms).toMatch(/licensed professional/);
-    expect(terms).toMatch(/Assistant/);
+    expect(terms).toMatch(/Homie/);
     expect(terms).toMatch(/responsible for keeping backups/);
     expect(terms).toMatch(/“as is”/);
   });

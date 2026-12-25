@@ -1,6 +1,6 @@
 # The free Oracle server for Homebase's AI answers, as an Oracle Resource Manager stack.
 # Free Arm servers are often out of stock: press Apply again to retry. The network is made once and
-# kept; each half hour the retry moves on to the next of the region's data centres.
+# kept. Change `domain` (0, 1, 2) between tries to ask each of the region's data centres.
 # Stays inside Always Free: 1 server, 2 cores, 8 GB, default disk.
 terraform {
   required_version = ">= 1.5"
@@ -13,6 +13,11 @@ variable "tenancy_ocid" {}
 variable "region" {}
 
 variable "ssh_public_key" {}
+
+variable "domain" {
+  type    = number
+  default = 0
+}
 
 provider "oci" {
   region = var.region
@@ -32,8 +37,7 @@ data "oci_core_images" "ubuntu" {
 }
 
 locals {
-  domains   = data.oci_identity_availability_domains.all.availability_domains
-  half_hour = tonumber(formatdate("h", plantimestamp())) * 2 + floor(tonumber(formatdate("m", plantimestamp())) / 30)
+  domains = data.oci_identity_availability_domains.all.availability_domains
 }
 
 resource "oci_core_vcn" "ai" {
@@ -91,7 +95,7 @@ resource "oci_core_subnet" "ai" {
 
 resource "oci_core_instance" "ai" {
   compartment_id      = var.tenancy_ocid
-  availability_domain = local.domains[local.half_hour % length(local.domains)].name
+  availability_domain = local.domains[var.domain % length(local.domains)].name
   display_name        = "homebase-ai"
   shape               = "VM.Standard.A1.Flex"
   shape_config {

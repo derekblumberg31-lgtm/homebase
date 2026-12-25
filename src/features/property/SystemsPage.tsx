@@ -1,13 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { HomeSystem, SystemKind } from '../../data/types';
 import { formatCurrency, formatDate, isRealDate, toDateInput } from '../../lib/dates';
 import { compressPhoto } from '../../lib/images';
+import { plural } from '../../lib/plural';
+import { useCloseLink } from '../../lib/useCloseLink';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { Confirm, Sheet, SheetCancel, useToast } from '../../ui/overlays';
+import { SaveFailed, useSave } from '../../ui/save';
+import { ThingCover } from '../records/CoverParts';
 import { RECORD_KIND_LABEL } from '../records/labels';
 import { TaskRow } from '../tasks/components';
 import { withInfo } from '../tasks/taskMath';
@@ -25,7 +29,7 @@ export function systemAge(system: HomeSystem, now = Date.now()): number | undefi
 function ageText(system: HomeSystem): string | undefined {
   const age = systemAge(system);
   if (age === undefined) return undefined;
-  return age <= 0 ? 'Installed this year' : `${age} ${age === 1 ? 'year' : 'years'} old`;
+  return age <= 0 ? 'Installed this year' : `${plural(age, 'year')} old`;
 }
 
 /** The big systems that keep the home running, with their age for lifespan reminders. */
@@ -34,33 +38,37 @@ export function SystemsPage() {
   const store = useStore();
   const toast = useToast();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const newKind = params.get('new') as SystemKind | null;
-  const [adding, setAdding] = useState<SystemKind | null>(newKind && newKind in SYSTEM_LABEL ? newKind : null);
+  const closeLink = useCloseLink();
+  const asked = useSearchParams()[0].get('new');
+  const linked = asked && asked in SYSTEM_LABEL ? (asked as SystemKind) : null;
+  const [adding, setAdding] = useState<SystemKind | null>(linked);
+  // A link followed from Homie's panel while this page is already open opens the form too.
+  useEffect(() => {
+    if (linked) setAdding(linked);
+  }, [linked]);
 
   function close() {
     setAdding(null);
-    if (newKind) setParams({}, { replace: true });
+    if (linked) closeLink();
   }
 
   return (
     <Page
       title="Home Systems"
-      subtitle="Heating, cooling, water heater and more. Install dates let Homebase warn you before things wear out."
       back={{ to: '/property', label: 'Property' }}
       actions={<button type="button" className="button is-quiet" onClick={() => setAdding('water-heater')}>Add system</button>}
     >
-      <Section foot="Lifespans and warnings are typical figures, not an inspection of your equipment. A licensed technician can tell you its real condition.">
+      <Section>
         {systems.length === 0 ? (
           <EmptyState
             title="No systems yet"
-            body="Start with the water heater, heating and cooling. The brand, model and install date are usually on a sticker on the unit."
+            body="Start with the water heater, heating and cooling. With an install date, Homebase can tell you when one is getting old."
             action={{ label: 'Add the water heater', onClick: () => setAdding('water-heater') }}
             secondary={{ label: 'Add heating or cooling', onClick: () => setAdding('heating') }}
           />
         ) : (
           <Group>
-            {systems.map((system) => (
+            {[...systems].sort((a, b) => a.name.localeCompare(b.name)).map((system) => (
               <Row key={system.id} title={system.name} sub={[SYSTEM_LABEL[system.kind].toLowerCase() === system.name.trim().toLowerCase() ? null : SYSTEM_LABEL[system.kind], system.brand, ageText(system)].filter(Boolean).join(' · ')} to={`/property/systems/${system.id}`} />
             ))}
           </Group>
@@ -73,7 +81,8 @@ export function SystemsPage() {
           onClose={close}
           onSave={async (system) => {
             await store.put('systems', system);
-            await store.log('item-added', `Added ${system.name}`, `/property/systems/${system.id}`);
+            // Activity is optional: the system is already saved.
+            await store.log('item-added', `Added ${system.name}`, `/property/systems/${system.id}`).catch(() => undefined);
             close();
             toast(`${system.name} saved`, { action: { label: 'Open', run: () => navigate(`/property/systems/${system.id}`) } });
           }}
@@ -82,6 +91,9 @@ export function SystemsPage() {
     </Page>
   );
 }
+
+/** Kinds with no rating label to read a model or serial number from. */
+const NO_LABEL = new Set<SystemKind>(['roof', 'windows', 'plumbing']);
 
 /** One system: everything about it, its paperwork, upkeep and who services it. */
 export function SystemPage() {
@@ -92,7 +104,10 @@ export function SystemPage() {
   const navigate = useNavigate();
   const now = useNow();
   const { complete } = useTaskActions();
-  const [editing, setEditing] = useState(false);
+  const closeLink = useCloseLink();
+  // A claim links straight to the form when the serial number or install date is missing.
+  const linked = useSearchParams()[0].get('edit') === '1';
+  const [editing, setEditing] = useState(linked);
   const [deleting, setDeleting] = useState(false);
   const system = data.systems.find((s) => s.id === systemId);
   const back = { to: '/property/systems', label: 'Home Systems' };
@@ -107,24 +122,38 @@ export function SystemPage() {
     );
   }
 
-  const today = toDateInput();
   const room = data.rooms.find((r) => r.id === system.roomId);
   const contractor = data.records.find((r) => r.id === system.contractorId);
-  const records = data.records.filter((r) => r.systemId === system.id);
+  const records = data.records.filter((r) => r.systemId === system.id && r.kind !== 'warranty' && r.kind !== 'insurance');
   const tasks = withInfo(data.tasks.filter((t) => t.systemId === system.id && t.status === 'open'), now);
   const history = data.serviceEvents.filter((e) => e.systemId === system.id).sort((a, b) => b.date.localeCompare(a.date));
   const age = systemAge(system, now);
   const life = SYSTEM_LIFESPAN[system.kind];
   const where = room?.name ?? system.location;
+  const installed = system.installDate ? formatDate(system.installDate) : system.installYear ? String(system.installYear) : undefined;
+  const worn = age !== undefined && life !== undefined && age >= life;
+  const missing = [
+    ...(NO_LABEL.has(system.kind) ? [] : [!system.brand && 'brand', !system.model && 'model number', !system.serial && 'serial number']),
+    !installed && 'install date',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const addManual = `/records?new=manual&systemId=${system.id}`;
+  const addTask = `/tasks?new=1&systemId=${system.id}&name=${encodeURIComponent(`Service the ${system.name.toLowerCase()}`)}`;
+
+  function closeForm() {
+    setEditing(false);
+    if (linked) closeLink();
+  }
 
   return (
     <Page
       title={system.name}
-      subtitle={[SYSTEM_LABEL[system.kind].toLowerCase() === system.name.trim().toLowerCase() ? null : SYSTEM_LABEL[system.kind], where].filter(Boolean).join(' · ') || undefined}
+      subtitle={SYSTEM_LABEL[system.kind].toLowerCase() === system.name.trim().toLowerCase() ? undefined : SYSTEM_LABEL[system.kind]}
       back={back}
       actions={<button type="button" className="button is-quiet" onClick={() => setEditing(true)}>Edit</button>}
     >
-      {age !== undefined && life && age >= life && (
+      {worn && (
         <div className="section">
           <p className="callout is-warn">
             <b>{age} years old.</b> These usually last about {life} years. Get it inspected and start budgeting for a replacement before it fails.
@@ -142,23 +171,29 @@ export function SystemPage() {
         </Section>
       )}
 
-      <Section title="Details">
+      <ThingCover systemId={system.id} />
+
+      <Section
+        title="Details"
+        foot={age !== undefined && life ? 'Lifespans are typical figures, not an inspection of your equipment. A licensed technician can tell you its real condition.' : undefined}
+      >
         <Group>
-          <Row title="Brand" value={system.brand ?? 'Not added'} />
-          <Row title="Model number" value={system.model ?? 'Not added'} />
-          <Row title="Serial number" value={system.serial ?? 'Not added'} />
-          <Row title="Location" value={where ?? 'Not added'} to={room ? `/property/rooms/${room.id}` : undefined} />
-          <Row title="Installed" value={system.installDate ? formatDate(system.installDate) : system.installYear ? String(system.installYear) : 'Not added'} />
-          {age !== undefined && <Row title="Age" value={`${Math.max(0, age)} ${age === 1 ? 'year' : 'years'}${life ? ` of about ${life}` : ''}`} />}
-          <Row
-            title="Warranty"
-            value={system.warrantyExpires ? `${system.warrantyExpires < today ? 'Ended' : 'Ends'} ${formatDate(system.warrantyExpires)}` : 'Not added'}
-          />
-          <Row title="Contractor" value={contractor ? contractor.title : 'Not added'} to={contractor ? `/records/${contractor.id}` : undefined} />
+          {system.brand && <Row title="Brand" value={system.brand} />}
+          {system.model && <Row title="Model number" value={system.model} />}
+          {system.serial && <Row title="Serial number" value={system.serial} />}
+          {where && <Row title="Location" value={where} to={room ? `/property/rooms/${room.id}` : undefined} />}
+          {installed && (
+            <Row
+              title="Installed"
+              value={installed}
+              // Past its usual life, the note at the top already says how old it is.
+              sub={worn ? undefined : [age && age > 0 ? `${plural(age, 'year')} old` : null, life ? `Usually lasts about ${life} years` : null].filter(Boolean).join(' · ')}
+              wrap
+            />
+          )}
+          {contractor && <Row title="Contractor" value={contractor.title} to={`/records/${contractor.id}`} />}
+          {missing && <Row title="Add missing details" sub={missing.replace(/^./, (first) => first.toUpperCase())} wrap chevron onClick={() => setEditing(true)} />}
         </Group>
-        {(!system.brand || !system.model || !system.serial) && (
-          <p className="section-foot">The brand, model and serial number are on the rating label. A photo of it is enough; add one with Edit.</p>
-        )}
       </Section>
 
       {system.notes && (
@@ -167,48 +202,30 @@ export function SystemPage() {
         </Section>
       )}
 
-      <Section title="Manuals, receipts and warranty" aside={<Link to={`/records?new=manual&systemId=${system.id}`}>Add</Link>}>
-        {records.length === 0 ? (
-          <div className="group">
-            <EmptyState
-              inline
-              title="No paperwork yet"
-              body="Save the manual, the install receipt and the warranty here. The Assistant finds them when something breaks."
-              action={{ label: 'Upload a manual or warranty', to: `/records?new=manual&systemId=${system.id}` }}
-            />
-          </div>
-        ) : (
-          <Group>
-            {records.map((r) => (
-              <Row key={r.id} title={r.title} sub={[RECORD_KIND_LABEL[r.kind], r.expiresAt ? `${r.expiresAt < today ? 'Ended' : 'Ends'} ${formatDate(r.expiresAt)}` : null].filter(Boolean).join(' · ')} to={`/records/${r.id}`} />
-            ))}
-          </Group>
-        )}
+      <Section title="Manuals and receipts" aside={records.length > 0 ? <Link to={addManual}>Add</Link> : undefined}>
+        <Group>
+          {records.map((r) => (
+            <Row key={r.id} title={r.title} sub={RECORD_KIND_LABEL[r.kind]} to={`/records/${r.id}`} />
+          ))}
+          {records.length === 0 && <Row title="Add a manual or receipt" sub="Homie finds them when something breaks" to={addManual} />}
+        </Group>
       </Section>
 
-      <Section
-        title="Upkeep and service history"
-        aside={<Link to={`/tasks?new=1&systemId=${system.id}&name=${encodeURIComponent(`Service the ${system.name.toLowerCase()}`)}`}>Add task</Link>}
-      >
-        {tasks.length === 0 && history.length === 0 ? (
-          <div className="group">
-            <EmptyState inline title="No upkeep tracked" body="Add a yearly service or filter change. Each time you mark it done, it’s kept here." />
-          </div>
-        ) : (
-          <Group>
-            {tasks.map(({ task, info }) => (
-              <TaskRow key={task.id} task={task} info={info} now={now} onDone={() => complete(task)} />
-            ))}
-            {history.slice(0, 8).map((e) => (
-              <Row key={e.id} title={e.title} sub={[`Done ${formatDate(e.date)}`, e.provider, e.notes].filter(Boolean).join(' · ')} value={e.cost != null ? formatCurrency(e.cost) : undefined} wrap />
-            ))}
-          </Group>
-        )}
+      <Section title="Upkeep and service history" aside={tasks.length > 0 || history.length > 0 ? <Link to={addTask}>Add task</Link> : undefined}>
+        <Group>
+          {tasks.map(({ task, info }) => (
+            <TaskRow key={task.id} task={task} info={info} now={now} onDone={() => complete(task)} />
+          ))}
+          {history.slice(0, 8).map((e) => (
+            <Row key={e.id} title={e.title} sub={[`Done ${formatDate(e.date)}`, e.provider, e.notes].filter(Boolean).join(' · ')} value={e.cost != null ? formatCurrency(e.cost) : undefined} wrap />
+          ))}
+          {tasks.length === 0 && history.length === 0 && <Row title="Add an upkeep task" sub="Each time you mark it done, it’s kept here" to={addTask} />}
+        </Group>
       </Section>
 
       <div className="button-stack">
         <Link className="button is-secondary is-block" to={`/assistant?q=${encodeURIComponent(`Problem with my ${system.name.toLowerCase()}`)}`}>
-          Ask about a problem with it
+          Ask Homie about a problem
         </Link>
         <button type="button" className="button is-danger-quiet" onClick={() => setDeleting(true)}>
           Remove system
@@ -218,10 +235,10 @@ export function SystemPage() {
       {editing && (
         <SystemSheet
           system={system}
-          onClose={() => setEditing(false)}
+          onClose={closeForm}
           onSave={async (next) => {
             await store.put('systems', next);
-            setEditing(false);
+            closeForm();
             toast('Saved');
           }}
         />
@@ -252,9 +269,10 @@ const KIND_HINT: Partial<Record<SystemKind, string>> = {
 };
 
 /** Add or edit a home system with everything a technician or a warranty claim asks for. */
-export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: HomeSystem; draftKind?: SystemKind; onClose: () => void; onSave: (s: HomeSystem) => void }) {
+export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: HomeSystem; draftKind?: SystemKind; onClose: () => void; onSave: (s: HomeSystem) => void | Promise<void> }) {
   const { rooms, records } = useData();
   const toast = useToast();
+  const saver = useSave();
   const fileInput = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<SystemKind>(system?.kind ?? draftKind ?? 'water-heater');
   const [name, setName] = useState(system?.name ?? '');
@@ -264,7 +282,8 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
   const [installYear, setInstallYear] = useState(system?.installYear ? String(system.installYear) : '');
   const [installDate, setInstallDate] = useState(system?.installDate ?? '');
   const [warrantyExpires, setWarrantyExpires] = useState(system?.warrantyExpires ?? '');
-  const [roomId, setRoomId] = useState(system?.roomId ?? '');
+  // Its room may have been removed since; then it's in no room, and where it is can be typed in.
+  const [roomId, setRoomId] = useState(rooms.find((r) => r.id === system?.roomId)?.id ?? '');
   const [location, setLocation] = useState(system?.location ?? '');
   const [contractorId, setContractorId] = useState(system?.contractorId ?? '');
   const [notes, setNotes] = useState(system?.notes ?? '');
@@ -294,7 +313,7 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
     if (Object.keys(next).length) return;
     if (year === undefined && installDate) year = Number(installDate.slice(0, 4));
     const now = new Date().toISOString();
-    onSave({
+    const saved: HomeSystem = {
       id: system?.id ?? uid(),
       kind,
       name: name.trim() || SYSTEM_LABEL[kind],
@@ -308,10 +327,12 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
       location: roomId ? undefined : location.trim() || undefined,
       contractorId: contractorId || undefined,
       photos: photos.length ? photos : undefined,
+      replaceCost: system?.replaceCost,
       notes: notes.trim() || undefined,
       createdAt: system?.createdAt ?? now,
       updatedAt: now,
-    });
+    };
+    void saver.run(() => Promise.resolve(onSave(saved)));
   }
 
   return (
@@ -319,8 +340,9 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
       title={system ? 'Edit system' : 'Add a system'}
       onClose={onClose}
       leading={<SheetCancel />}
-      trailing={<button type="button" className="sheet-action is-strong" onClick={save}>Save</button>}
+      trailing={<button type="button" className="sheet-action is-strong" onClick={save} aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>Save</button>}
     >
+      <SaveFailed show={saver.failed} />
       <FormGroup>
         <SelectField label="Kind" value={kind} onChange={(e) => setKind(e.target.value as SystemKind)} hint={life ? `Usually lasts about ${life} years.` : undefined}>
           {(Object.keys(SYSTEM_LABEL) as SystemKind[]).map((k) => (
@@ -344,21 +366,23 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
       </FormGroup>
 
       <Section title="From the label" foot={KIND_HINT[kind] ?? 'The brand, model and serial number are usually on a sticker on the unit.'}>
-        <LabelScanButton
-          current={{ brand, model, serial }}
-          canKeepPhoto={photos.length < MAX_PHOTOS}
-          onApply={(v, photo) => {
-            setBrand(v.brand);
-            setModel(v.model);
-            setSerial(v.serial);
-            if (photo) setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, photo] : p));
-          }}
-        />
-        <FormGroup>
-          <TextField label="Brand" optional value={brand} onChange={(e) => setBrand(e.target.value)} />
-          <TextField label="Model number" optional value={model} onChange={(e) => setModel(e.target.value)} />
-          <TextField label="Serial number" optional value={serial} onChange={(e) => setSerial(e.target.value)} />
-        </FormGroup>
+        <div className="stack-16">
+          <LabelScanButton
+            current={{ brand, model, serial }}
+            canKeepPhoto={photos.length < MAX_PHOTOS}
+            onApply={(v, photo) => {
+              setBrand(v.brand);
+              setModel(v.model);
+              setSerial(v.serial);
+              if (photo) setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, photo] : p));
+            }}
+          />
+          <FormGroup>
+            <TextField label="Brand" optional value={brand} onChange={(e) => setBrand(e.target.value)} />
+            <TextField label="Model number" optional value={model} onChange={(e) => setModel(e.target.value)} />
+            <TextField label="Serial number" optional value={serial} onChange={(e) => setSerial(e.target.value)} />
+          </FormGroup>
+        </div>
       </Section>
 
       <Section title="Dates and coverage">

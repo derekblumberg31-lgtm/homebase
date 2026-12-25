@@ -1,4 +1,4 @@
-import { Suspense, useId, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { recommendationsFor } from '../features/home/insights';
@@ -39,16 +39,15 @@ function readSeen() {
 }
 
 /**
- * Ask Homebase: a docked launcher in the bottom-right corner on tablet and desktop. The main column
+ * Ask Homie: a docked launcher in the bottom-right corner on tablet and desktop. The main column
  * keeps a lane clear for it, so it never sits over content. It moves only when there's a new
- * suggestion, and only once. On phones the Assistant tab does this job.
+ * suggestion, and only once. On phones the Homie tab does this job.
  */
 export function AssistantLauncher() {
   const { pathname } = useLocation();
   const suggestion = useSuggestion();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
-  const tipId = useId();
   const fresh = Boolean(suggestion && suggestion.key !== seen);
 
   function openPanel() {
@@ -71,17 +70,17 @@ export function AssistantLauncher() {
         <button
           type="button"
           className={`launcher ${fresh ? 'has-news' : ''}`}
-          aria-describedby={tipId}
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => (open ? setOpen(false) : openPanel())}
         >
           <MessageCircle size={22} />
           {fresh && <span className="launcher-dot" aria-hidden="true" />}
-          <span className="visually-hidden">Ask Homebase{fresh ? ', 1 new suggestion' : ''}</span>
+          <span className="visually-hidden">Ask Homie{fresh ? ', 1 new suggestion' : ''}</span>
         </button>
-        <span id={tipId} role="tooltip" className="launcher-tip">
-          Ask Homebase{fresh ? ' · new suggestion' : ''}
+        {/* The button already says this to a screen reader. */}
+        <span className="launcher-tip" aria-hidden="true">
+          Ask Homie{fresh ? ' · new suggestion' : ''}
         </span>
       </div>
       {open && (

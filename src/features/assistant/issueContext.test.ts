@@ -36,6 +36,16 @@ describe('issueContextFor: shutoffs and phone numbers', () => {
     expect(issueContextFor(guide('gas-smell'), 'I smell gas', data, NOW).facts).toEqual([]);
   });
 
+  it('shows the warranty on an appliance, not an insurance policy that covers it too', () => {
+    const at = '2026-11-01T00:00:00.000Z';
+    const fridge = { id: 'f', kind: 'appliance' as const, name: 'Fridge', photos: [], createdAt: at, updatedAt: at };
+    const policy = record({ id: 'p', kind: 'insurance', title: 'Fridge policy', itemId: 'f', expiresAt: '2027-02-01' });
+    const warranty = record({ id: 'w', kind: 'warranty', title: 'Fridge warranty', itemId: 'f', expiresAt: '2029-05-01' });
+    const shown = (records: HomeRecord[]) => issueContextFor(guide('appliance'), 'the fridge is warm', { ...home(records), items: [fridge] }, NOW).warranty;
+    expect(shown([policy, warranty])).toEqual({ label: 'Open the warranty', href: '/records/w', found: true });
+    expect(shown([policy])?.found).toBe(false);
+  });
+
   it('treats a gas step marked not applicable as no gas, the same as the Safety page', () => {
     const settings = { ...emptyData().settings, healthSteps: { 'gas-shutoff': { state: 'not-applicable' as const, at: '2026-11-01T00:00:00.000Z' } } };
     const data: HomeData = { ...home([record({})]), settings };

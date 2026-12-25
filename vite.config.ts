@@ -8,6 +8,8 @@ import { renderLegalPages } from './src/cloud/legalPages';
 
 // GitHub Pages serves the app from /homebase/; Netlify and local dev serve it from the root.
 const base = process.env.BASE_PATH ?? '/';
+/** Matches the scanner's files. A RegExp, not a function: functions are copied into the service worker as source, where this config's variables don't exist. */
+const engineFiles = (folder = '') => new RegExp(`${base.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}engine/${folder}`);
 // .env files count the same as real environment variables, like every other VITE_ value (real variables win).
 const env = loadEnv(process.env.NODE_ENV === 'test' ? 'test' : 'production', process.cwd(), 'VITE_');
 
@@ -133,11 +135,16 @@ export default defineConfig({
         importScripts: ['notifications-sw.js'],
         runtimeCaching: [
           {
-            // A RegExp, not a function: functions are copied into the service worker as source,
-            // where this config's variables don't exist.
-            urlPattern: new RegExp(`${base.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}engine/`),
+            // The big libraries never change under the same name, so one download lasts.
+            urlPattern: engineFiles('vendor/'),
             handler: 'CacheFirst',
             options: { cacheName: 'homebase-key-engine', expiration: { maxEntries: 40 } },
+          },
+          {
+            // Homebase's own scanner scripts do change: ask for the newest, and use the saved copy offline.
+            urlPattern: engineFiles(),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'homebase-key-scripts', networkTimeoutSeconds: 4 },
           },
         ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

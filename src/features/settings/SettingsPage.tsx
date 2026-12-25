@@ -11,7 +11,7 @@ import { useData, useStore } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { Member, Settings, ThemePreference } from '../../data/types';
 import { formatRelativeTime } from '../../lib/dates';
-import { changesSince, changesText, deviceLabel, installMatters, isStandalone, readDeviceEnv, storageCopy, storageCopyOptions, storageStatus } from '../../lib/dataSafety';
+import { changesSince, changesText, deviceLabel, installMatters, installRowCopy, isStandalone, readDeviceEnv, storageCopy, storageCopyOptions, storageStatus } from '../../lib/dataSafety';
 import { clearHomeFlags } from '../../lib/deviceFlags';
 import { storagePersisted } from '../../lib/storage';
 import { FormGroup, Segmented, Switch, TextField } from '../../ui/controls';
@@ -54,6 +54,7 @@ export function SettingsPage() {
   const [memberSheet, setMemberSheet] = useState<Member | 'new' | null>(null);
   const [eraseOpen, setEraseOpen] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const { save: saveBackup, busy: savingBackup, dialog: backupDialog } = useSaveBackup();
   const [persisted, setPersisted] = useState<boolean | 'unsupported' | null>(lastPersisted);
   const tabMatters = useMemo(() => installMatters(readDeviceEnv()), []);
@@ -69,7 +70,6 @@ export function SettingsPage() {
   }, []);
   const notificationsSupported = typeof Notification !== 'undefined';
   const household = data.household;
-  const openTasks = data.tasks.filter((t) => t.status === 'open');
   const lastBackupChanges = data.settings.lastBackupAt ? changesSince(data, data.settings.lastBackupAt) : 0;
   // Links like /settings#data (from Home's backup reminder) land on that section.
   useEffect(() => {
@@ -122,26 +122,21 @@ export function SettingsPage() {
     <Page title="Settings" back={{ to: '/home', label: 'Home' }}>
       <AccountSection />
 
-      <Section title="Household">
+      <Section
+        title="Household"
+        foot={pick(
+          cloudState,
+          'Everyone here shares this device. To move to a new one, save a backup and restore it there.',
+          CLOUD_COPY.householdFoot['signed-out'],
+          CLOUD_COPY.householdFoot['signed-in'],
+        )}
+      >
         <Group>
+          <Row title={data.property?.nickname ?? 'My home'} sub={data.property?.address ?? 'Address, type, year built'} to="/property/details" />
           {household?.members.map((member) => (
             <Row key={member.id} title={member.name} sub={member.role === 'owner' ? 'You' : 'Household member'} onClick={() => setMemberSheet(member)} chevron />
           ))}
           <Row title="Add someone" tone="action" onClick={() => setMemberSheet('new')} />
-        </Group>
-        <p className="section-foot">
-          {pick(
-            cloudState,
-            'Everyone shares this device’s Homebase. There’s no syncing between devices; to move to a new one, save a backup here and restore it there.',
-            CLOUD_COPY.householdFoot['signed-out'],
-            CLOUD_COPY.householdFoot['signed-in'],
-          )}
-        </p>
-      </Section>
-
-      <Section title="Property">
-        <Group>
-          <Row title={data.property?.nickname ?? 'My home'} sub={data.property?.address ?? 'Address, type, year built'} to="/property/details" />
         </Group>
       </Section>
 
@@ -158,90 +153,60 @@ export function SettingsPage() {
         />
       </Section>
 
-      <Section title="Reminders and notifications" id="reminders">
-        <div className="callout">
-          <p>
-            <b>How reminders work.</b> Homebase can only notify you while it’s open in a browser tab or as an installed app. It checks once a day when you open it. It
-            can’t send anything while it’s closed.
-          </p>
-          <p className="form-gap">For reminders you can count on, add your tasks to the calendar you already use. Recurring tasks repeat there too.</p>
-        </div>
-        <div className="section">
-          <Group>
-            <div className="row">
-              <span className="row-main">
-                <span className="row-title is-wrap">Notify me while Homebase is open</span>
-                <span className="row-sub is-wrap">{notificationsSupported ? 'Once a day: what’s due, overdue or ending soon' : 'Not available in this browser'}</span>
-              </span>
-              <Switch checked={data.settings.reminders} onChange={toggleReminders} label="Notify me while Homebase is open" />
-            </div>
-            <Row
-              title="Add the whole schedule to my calendar"
-              sub={openTasks.length ? `Downloads a calendar file with ${openTasks.length} open ${openTasks.length === 1 ? 'job' : 'jobs'}. Open it to add them to Apple, Google or Outlook Calendar.` : 'Add a job first'}
-              tone="action"
-              wrap
-              to={openTasks.length ? '/settings/calendar' : undefined}
-            />
-          </Group>
-          <p className="section-foot">Entries from a downloaded file don’t update themselves or move when you mark a job done. After you change a lot of dates, download it again and remove the old ones.</p>
-        </div>
+      <Section title="Reminders" id="reminders">
+        <Group>
+          <div className="row">
+            <span className="row-main">
+              <span className="row-title is-wrap">Notify me while Homebase is open</span>
+              <span className="row-sub is-wrap">{notificationsSupported ? 'Once a day: what’s due, overdue or ending soon' : 'Not available in this browser'}</span>
+            </span>
+            <Switch checked={data.settings.reminders} onChange={toggleReminders} label="Notify me while Homebase is open" />
+          </div>
+          <Row title="Add jobs to my calendar" sub="Homebase can’t notify you while it’s closed. Your calendar can." to="/settings/calendar" wrap />
+        </Group>
       </Section>
 
       <AiAnswersSection />
 
       <Section title="Your data and privacy" id="data">
-        <div className="group">
-          <dl className="privacy-list">
-            <div>
-              <dt>Stored on this device</dt>
-              <dd>Everything you add: your home, tasks, systems, inventory, records, attached photos and PDFs, and activity. It lives in this browser’s storage for this site.</dd>
-            </div>
-            <div>
-              <dt>What leaves the device</dt>
-              <dd>
-                {pick(
-                  cloudState,
-                  'Nothing, unless you save a backup or calendar file yourself. There’s no account, no sync and no analytics. The Assistant runs on the device; questions aren’t sent anywhere.',
-                  CLOUD_COPY.leaves['signed-out'],
-                  CLOUD_COPY.leaves['signed-in'],
-                )}
-                {AI_ANSWERS && ` ${AI_LINE}`}
-                {GOOGLE_CALENDAR && ' If you connect Google Calendar, your open job names and dates are sent to Google.'}
-              </dd>
-            </div>
-            <div>
-              <dt>If browser data is cleared</dt>
-              <dd>
-                {cloudState === 'signed-in'
-                  ? `Clearing this site’s data, uninstalling the app, or some private-browsing modes delete everything here. ${CLOUD_COPY.cleared}`
-                  : 'Clearing this site’s data, uninstalling the app, or some private-browsing modes delete everything here. Your other devices don’t have a copy. A backup file is the only way to get it back.'}
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <div className="section">
-          <Group>
-            {/* The row is always there; its line fills in when the browser answers, so nothing below jumps. */}
-            <Row title="Storage" sub={<StorageLine persisted={persisted} installMatters={tabMatters} />} wrap />
-            <Row
-              title="Last backup"
-              sub={lastBackupChanges > 0 ? changesText(lastBackupChanges) : undefined}
-              value={data.settings.lastBackupAt ? formatRelativeTime(data.settings.lastBackupAt) : 'Never'}
-            />
-            <LastSyncedRow />
-            <Row title="Print a home report" to="/property/report" />
-            <Row title={savingBackup ? 'Saving…' : 'Save a backup'} tone="action" onClick={() => void saveBackup()} />
-            <ImportButton label="Restore from a backup" />
-            <Row title="Erase everything on this device" tone="danger" onClick={() => setEraseOpen(true)} />
-          </Group>
-          <p className="section-foot">Restoring shows what’s in the file and what it will replace before anything changes.</p>
-        </div>
+        <Group>
+          <Row
+            title="How your data is kept"
+            sub={pick(
+              cloudState,
+              'Nothing leaves this device unless you save a file yourself',
+              'Nothing leaves this device unless you save a file or sign in',
+              'A copy of your home is kept in your account',
+            )}
+            onClick={() => setPrivacyOpen(true)}
+            chevron
+            wrap
+          />
+          {/* The row is always there; its line fills in when the browser answers, so nothing below jumps. */}
+          <Row title="Storage" sub={<StorageLine persisted={persisted} installMatters={tabMatters} />} wrap />
+          <Row
+            title="Last backup"
+            sub={lastBackupChanges > 0 ? changesText(lastBackupChanges) : undefined}
+            value={data.settings.lastBackupAt ? formatRelativeTime(data.settings.lastBackupAt) : 'Never'}
+          />
+          <LastSyncedRow />
+          <Row title={savingBackup ? 'Saving…' : 'Save a backup'} tone="action" onClick={() => void saveBackup()} />
+          <ImportButton sub="You’ll see what it replaces before anything changes" />
+          <Row title="Erase everything on this device" tone="danger" onClick={() => setEraseOpen(true)} />
+        </Group>
+        <p className="section-foot">
+          Clearing this site’s data, uninstalling the app, or some private-browsing modes delete everything here.{' '}
+          {cloudState === 'signed-in' ? CLOUD_COPY.cleared : 'No other device has a copy, so only a backup can bring it back.'}
+        </p>
       </Section>
 
       <Section title="App">
         <Group>
-          {!isStandalone() && <Row title="Add Homebase to your Home Screen" onClick={() => setInstallOpen(true)} chevron />}
+          {!isStandalone() && <Row title={installRowCopy(deviceLabel(readDeviceEnv())).title} onClick={() => setInstallOpen(true)} chevron />}
           <Row title="Share Homebase" onClick={share} chevron />
+          <Row title="Privacy policy" to="/legal/privacy" />
+          <Row title="Terms of use" to="/legal/terms" />
+          <Row title="Open-source licenses" to="/legal/licences" />
           <Row title="Version" value="1.0" />
         </Group>
       </Section>
@@ -259,14 +224,6 @@ export function SettingsPage() {
           </Group>
         </Section>
       )}
-
-      <Section title="Legal" id="legal">
-        <Group>
-          <Row title="Privacy policy" to="/legal/privacy" />
-          <Row title="Terms of use" to="/legal/terms" />
-          <Row title="Open-source licences" to="/legal/licences" />
-        </Group>
-      </Section>
 
       <p className="local-note">{PRODUCT.name} gives general guidance, not professional advice. In an emergency, call 911.</p>
 
@@ -314,6 +271,29 @@ export function SettingsPage() {
       )}
 
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
+      {privacyOpen && (
+        <Sheet title="How your data is kept" onClose={() => setPrivacyOpen(false)}>
+          <dl className="privacy-list">
+            <div>
+              <dt>Stored on this device</dt>
+              <dd>Everything you add: your home, tasks, systems, inventory, records, attached photos and PDFs, and activity. It lives in this browser’s storage for this site.</dd>
+            </div>
+            <div>
+              <dt>What leaves the device</dt>
+              <dd>
+                {pick(
+                  cloudState,
+                  'Nothing, unless you save a backup or calendar file yourself. There’s no account, no sync and no analytics. Homie runs on the device; questions aren’t sent anywhere.',
+                  CLOUD_COPY.leaves['signed-out'],
+                  CLOUD_COPY.leaves['signed-in'],
+                )}
+                {AI_ANSWERS && ` ${AI_LINE}`}
+                {GOOGLE_CALENDAR && ' If you connect Google Calendar, your open job names and dates are sent to Google.'}
+              </dd>
+            </div>
+          </dl>
+        </Sheet>
+      )}
       {backupDialog}
     </Page>
   );

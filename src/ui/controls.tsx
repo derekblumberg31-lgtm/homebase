@@ -73,11 +73,11 @@ export function SelectField({ label, optional, error, hint, children, ...rest }:
   );
 }
 
-export function SearchField({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder: string }) {
+export function SearchField({ value, onChange, label, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; label: string; placeholder: string; autoFocus?: boolean }) {
   return (
     <div className="search-field">
       <Search size={17} />
-      <input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" />
+      <input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" autoFocus={autoFocus} />
       {value && (
         <button type="button" onClick={() => onChange('')} aria-label="Clear search">
           <X size={13} />

@@ -1,11 +1,10 @@
 /* ocr.js — reads stamped text on the key head with Tesseract.js, at 4 rotations. */
 const OCR = (() => {
-  let worker = null, loading = null, progressCb = null, dead = null;
+  let worker = null, loading = null, progressCb = null;
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 
   async function init(onProgress) {
     if (onProgress) progressCb = onProgress;
-    if (dead) throw dead;
     if (worker) return worker;
     if (!loading) {
       loading = (async () => {
@@ -27,9 +26,8 @@ const OCR = (() => {
         worker = w;
         return w;
       })();
-      // The model download can be blocked by a sandbox (silently). Give up after 25 s and
-      // don't retry on every scan.
-      loading = withTimeout(loading, 25000, 'Text reader load').catch(e => { dead = e; loading = null; throw e; });
+      // A blocked or dropped download can fail silently, so give up after 25 s. The next scan tries again.
+      loading = withTimeout(loading, 25000, 'Text reader load').catch(e => { loading = null; throw e; });
     }
     return loading;
   }

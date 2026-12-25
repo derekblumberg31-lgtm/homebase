@@ -36,7 +36,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           # Which sign-in methods to offer (email, google). Leave unset for both.
           VITE_SIGNIN_METHODS: ${{ vars.VITE_SIGNIN_METHODS }}
-          # AI answers from your own model server. Leave unset until docs/AI-SERVER.md is done.
+          # AI answers from an open-source model. Leave unset until docs/AI-SERVER.md is done.
           VITE_AI_ANSWERS: ${{ vars.VITE_AI_ANSWERS }}
           # Two-way Google Calendar. The client id is public. Leave unset until docs/GOOGLE-CALENDAR.md is done.
           VITE_GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.VITE_GOOGLE_CALENDAR_CLIENT_ID }}

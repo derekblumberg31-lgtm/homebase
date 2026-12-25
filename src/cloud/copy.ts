@@ -12,13 +12,13 @@ export type CloudState = 'off' | 'signed-out' | 'signed-in';
 export const CLOUD_COPY = {
   onboarding: 'Everything stays on this device unless you choose to sign in and sync. Save a backup file from Settings to keep a copy.',
   householdFoot: {
-    'signed-out': 'Everyone shares this device’s Homebase. To use it on another device, sign in to sync, or save a backup here and restore it there.',
-    'signed-in': 'Everyone who uses this device shares it. Signing in on another device brings the same home there.',
+    'signed-out': 'Everyone here shares this device. To use another one, sign in to sync, or save a backup and restore it there.',
+    'signed-in': 'Everyone here shares this device. Sign in on another one to get the same home there.',
   },
   leaves: {
-    'signed-out': 'Nothing, unless you save a backup or calendar file yourself, or sign in to sync. There’s no analytics. The Assistant runs on the device.',
+    'signed-out': 'Nothing, unless you save a backup or calendar file yourself, or sign in to sync. There’s no analytics. Homie runs on the device.',
     'signed-in':
-      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. The Assistant runs on the device.',
+      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. Homie runs on the device.',
   },
   cleared: 'Sign in again to bring back your home from your account, or restore a backup file.',
   recordFilesFoot: 'Photos and PDFs are stored on this device, included in backups, and synced to your account. Large photos are made smaller to keep backups quick.',

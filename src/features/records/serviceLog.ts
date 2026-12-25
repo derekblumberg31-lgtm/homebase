@@ -1,7 +1,7 @@
 import type { HomeStore } from '../../data/store';
 import type { Activity, ServiceEvent } from '../../data/types';
 import { uid } from '../../data/ids';
-import { isRealDate } from '../../lib/dates';
+import { isRealDate, MONEY_ERROR, parseCurrency } from '../../lib/dates';
 
 type EntryMatch = Pick<Activity, 'kind' | 'text' | 'href'>;
 
@@ -49,14 +49,9 @@ export function buildLoggedEvent(input: LogJobInput, today: string, now: string)
   const title = input.title.trim();
   if (!title) errors.title = 'Say what was done.';
   if (!(isRealDate(input.date) && input.date <= today)) errors.date = 'Pick today or a day in the past.';
-  let cost: number | undefined;
-  const rawCost = input.cost.trim();
-  if (rawCost) {
-    const value = Number(rawCost);
-    if (Number.isFinite(value) && value >= 0) cost = value;
-    else errors.cost = 'Enter an amount, like 120.';
-  }
-  if (Object.keys(errors).length) return { errors };
+  const cost = parseCurrency(input.cost);
+  if (cost === null) errors.cost = MONEY_ERROR;
+  if (cost === null || Object.keys(errors).length) return { errors };
   return {
     event: {
       id: uid(),

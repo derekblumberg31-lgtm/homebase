@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Task } from '../../data/types';
-import { isRealDate, toDateInput } from '../../lib/dates';
+import { formatCurrency, isRealDate, MONEY_ERROR, parseCurrency, toDateInput } from '../../lib/dates';
 import { FormGroup, TextArea, TextField } from '../../ui/controls';
 import { Sheet, SheetCancel } from '../../ui/overlays';
 import type { CompletionInput } from './actions';
@@ -11,15 +11,17 @@ export function CompleteSheet({ task, onClose, onConfirm }: { task: Task; onClos
   const [provider, setProvider] = useState('');
   const [cost, setCost] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<{ date?: string; cost?: string }>({});
 
   function confirm() {
-    if (!isRealDate(date) || date > toDateInput()) {
-      setError('Pick today or a day in the past.');
-      return;
-    }
-    const price = cost.trim() ? Number(cost) : undefined;
-    onConfirm({ date, provider: provider.trim() || undefined, notes, cost: price !== undefined && price >= 0 ? price : undefined });
+    const price = parseCurrency(cost);
+    const found = {
+      date: !isRealDate(date) || date > toDateInput() ? 'Pick today or a day in the past.' : undefined,
+      cost: price === null ? MONEY_ERROR : undefined,
+    };
+    setErrors(found);
+    if (found.date || price === null) return;
+    onConfirm({ date, provider: provider.trim() || undefined, notes, cost: price });
   }
 
   return (
@@ -36,7 +38,7 @@ export function CompleteSheet({ task, onClose, onConfirm }: { task: Task; onClos
       <p className="muted">{task.recurring ? 'The countdown starts again from this date.' : 'This closes the task and keeps it in Service history.'}</p>
       <div className="section">
         <FormGroup>
-          <TextField label="Done on" type="date" value={date} max={toDateInput()} onChange={(e) => setDate(e.target.value)} error={error} />
+          <TextField label="Done on" type="date" value={date} max={toDateInput()} onChange={(e) => setDate(e.target.value)} error={errors.date} />
           <TextField label="Done by" optional value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Me, or a company" />
           <TextField
             label="Cost"
@@ -45,8 +47,8 @@ export function CompleteSheet({ task, onClose, onConfirm }: { task: Task; onClos
             prefix="$"
             value={cost}
             onChange={(e) => setCost(e.target.value)}
-            placeholder={task.cost != null ? String(task.cost) : undefined}
-            hint={task.cost != null ? `Planned: $${task.cost}. Leave empty if you don’t know what it cost.` : undefined}
+            error={errors.cost}
+            hint={task.cost != null ? `Planned: ${formatCurrency(task.cost)}. Leave empty if you don’t know what it cost.` : undefined}
           />
           <TextArea label="Note" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Part used, anything to remember" />
         </FormGroup>

@@ -181,16 +181,17 @@ IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with
 
 - **The Sentence Case Rule.** Nothing is uppercased or letter-spaced into a label.
 - **No negative tracking under 20px.** Only titles and the display figure tighten.
-- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on Home and task detail.
+- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on Home, task detail and a warranty.
 - **Home is titled with the home's own name,** not a greeting.
+- **The reader's text size wins.** Sizes are in rem, and every screen holds at 200% on a 375px phone. Only what has a fixed place stops growing: tab labels and badges at 14px, the segmented control at 18px, and page titles at 11% of the screen width.
 
 ## Layout
 
 - **Phone (below 768px):**
   - The page column has a 20px gutter (32px from 768px) and `--page-max` 720px.
-  - A bottom tab bar shows five areas (Home, Property, Tasks, Assistant, Records). The tab bar is solid (no blur). The active tab's icon and label are blue, with a 4px dot under the label.
+  - A bottom tab bar shows five areas (Home, Property, Tasks, Homie, Records). The tab bar is solid (no blur). The active tab's icon and label are blue, with a 4px dot under the label.
   - Count badges: overdue tasks on Tasks, warranties ending soon on Records.
-  - Settings opens from the round profile button beside the title. A round ink + sits in the thumb zone above the tab bar, except on Assistant and Settings.
+  - The main areas show two header buttons: Search, and Settings (the sidebar has Settings from 768px). A round ink + sits in the thumb zone above the tab bar on Home, Property, Tasks and Records only. On the pages inside them it covered values and Save buttons.
 - **Header:** the back link and the actions share a 44px row above the title, which gets the full width. From 768px the actions sit beside the title.
 - **Tablet (768–1099px):** an 88px icon rail with small labels, a round fill + button, and Settings below a rule. Badges become dots. Every page title starts at the same left edge.
 - **Desktop (1100px and up):**
@@ -200,11 +201,11 @@ IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with
 - **Home** is for a few seconds in front of the thing that needs doing:
   - one status line saying whether anything is overdue
   - the next three jobs: the first is an unboxed hero with its countdown at 48px and the check on the trailing edge; swipe to mark done
-  - alert rows under a "Needs a look" label: a warranty ending, a system to check, a backup that is due, and the install row. Each is one row with an amber icon, a title of up to two lines, a detail line and a chevron, with its own 44px hide button at the right. Hiding one offers Undo and leaves the item in its own list.
+  - alert rows under a "Needs a look" label: a warranty ending, a system to check, a backup that is due, and the install row. Each is one row with an icon, a title of up to two lines, a detail line and a chevron, with its own 44px hide button at the right. Hiding one offers Undo and leaves the item in its own list. Two rows show at first; "Show 3 more" opens the rest in place.
   - on a new home with no jobs, the starter block (below) in place of the list
-  - a "More" list: an Ask Homebase row, then links to Home Health Check (with the snapshot), This season, Coming up and Activity, each on its own page one tap away
-- **Launcher lane:** the launcher sits 72px above the bottom edge, clear of Netlify's own corner badge on the hosted site.
-- **Launcher lane:** from 768px the main column keeps a 72px lane on the right for the Ask Homebase launcher, so it never covers content.
+  - a "More" list: Coming up, This season, Home Health Check and Activity, each on its own page one tap away
+  - Each of those pages is its title, one sentence and its list. It never repeats its own title as a heading, or what another screen already shows.
+- **Launcher lane:** from 768px the main column keeps a 72px lane on the right for the Ask Homie launcher, so it never covers content. The launcher sits 72px above the bottom edge.
 - **Starter block** (`features/home/StarterJobs.tsx`): the first thing on an empty Home.
   - A heading, one sentence saying nothing is saved until the jobs are added, and five tick rows at least 56px tall.
   - Ticking a row opens its "last done" choices under it: radios you move through with the arrow keys, with "Not sure" chosen by default. The tick fills blue with a white check.
@@ -229,8 +230,8 @@ Only menus, toasts, sheets, alerts, the launcher and the assistant panel carry a
 
 All of these live in `src/ui/` and `src/features/*/components`.
 
-- **Page** (`layout.tsx`): large title, optional subtitle, back link, trailing actions, and the profile button on phones.
-- **Section / Group / Row:** the building blocks of every screen. A Row takes a title, sub, value, chevron, `to` or `onClick`, and is keyboard reachable.
+- **Page** (`layout.tsx`): large title, optional subtitle, back link, trailing actions, and Search and Settings on the main areas.
+- **Section / Group / Row:** the building blocks of every screen. A Row takes a title, sub, value, chevron, `to` or `onClick`, and is keyboard reachable. A title wraps to two lines and a sub to three, then ends in an ellipsis. On a narrow screen or with larger text nothing is cut off. A long value wraps inside its own half of the row, so it never pushes the page sideways.
 - **EmptyState:** a title, one plain sentence and at most one action. It has inline and full variants.
 - **Skeleton:** a soft pulse with an accessible label, never a spinner.
 - **Notice:** an amber or neutral inline note, used for cautions such as "Do not duplicate".
@@ -244,19 +245,30 @@ All of these live in `src/ui/` and `src/features/*/components`.
   - Task rows swipe left for Done. The round check at the left does the same with a tap, in a 50px-wide target.
   - A task title wraps to two lines, then ends in an ellipsis. The check stays at the first line and the row grows by one line.
   - The day strip appears only on the most urgent task and on task detail: up to 14 squares of 9px. Squares for days past due are red.
-- **CodeTag, ReplacementCard, ProfileChart** (`features/property/keys`): KeyFinder's key visuals, drawn with Homebase tokens.
-- **HomeOverview, StarterChecklist, MaintenanceTimeline, SeasonalSection, ActivityFeed** (`features/home/HomeSections.tsx`): each Home section has its own form, not the same card:
-  - overview: key and value rows, then what needs attention
+- **CodeTag, ReplacementCard, PhotoCanvas** (`features/property/keys`): the key visuals.
+  - A result page says in its subtitle whether the key matches. The match gets no colour of its own.
+  - The replacement card leads with where to get the copy cut, and ends with one line of caution.
+  - When Homebase isn't sure, it lays the photo's outline over the saved key's and asks.
+  - A photo takes at most 44% of the screen height and never blocks scrolling, except while you draw on it.
+- **Warranties** (`features/records/CoverParts.tsx`): one set of parts wherever a warranty shows.
+  - CoverRow has the time left on the right: amber when it ends soon, neutral otherwise, nothing once it has ended. Never green or red.
+  - CoverHero is the page's one big line: how long the warranty still runs.
+  - ThingCover is the Warranty section on an item's or a system's page. StillCovered is one line on a repair, so nobody pays for something that's covered.
+  - ClaimSheet writes the message from what's saved and names what's missing.
+- **StarterChecklist, MaintenanceTimeline, SeasonalSection, ActivityFeed** (`features/home`): each page behind Home's More list has its own form, not the same card:
   - health: a progress line, then two lists (Safety first, Then) of steps that explain why, each with one text action
   - timeline: dated entries on a vertical rule, grouped by month
   - seasonal: Plan, plus a menu with Snooze, Already done and Hide
-  - activity: a 30-day tally over a feed
+  - activity: a feed, newest first
+- **Settings** (`features/settings`): Household, Appearance, Reminders, Your data and privacy, App, Advanced. How data is kept is one row that opens a sheet, not a paragraph on the page.
+- **Costs** (Tasks): rows with amounts, no charts. Tasks has no search box of its own; Search in the header covers everything.
+- **Printed pages** (`features/report`, `features/sitter`, `features/safety`): the Home report, Insurance inventory, House-sitter sheet and Shutoffs print as plain black tables on white, with headings that repeat on each page and no buttons, arrows or tab bar.
 - **Menu** (`ui/menu.tsx`): a popover for quick add and row actions.
   - Arrow keys, Home and End move between items; Escape closes and returns focus.
   - It opens upwards when there's no room below.
-- **QuickAdd** (`app/QuickAdd.tsx`): task, maintenance reminder, record, receipt or household note. Each opens the area's own form through its `?new=` link.
+- **QuickAdd** (`app/QuickAdd.tsx`): a one-off or repeating task, something already done, a warranty or document, a receipt, a household note, or a key to scan. Each opens the area's own form or screen by link.
 - **AssistantLauncher** (`app/AssistantLauncher.tsx`):
-  - A 50px docked button with an "Ask Homebase" tooltip.
+  - A 50px docked button with an "Ask Homie" tooltip.
   - A blue dot and two slow pulses only when there's a new suggestion; it never loops.
   - It opens a 400px panel with the shared `AssistantChat`.
 - **Chat** (`features/assistant`), a native tool rather than a chat clone:
@@ -277,7 +289,7 @@ Following Apple's *Designing Fluid Interfaces* (`ui/physics.ts`):
   - Dragging down tracks 1:1; upward drag resists.
   - A flick dismisses on velocity alone.
   - Dismissing by drag, Escape or a tap outside slides the sheet back down from wherever it is, the way it came.
-- **Menus and the Ask Homebase panel** grow from their trigger (`transform-origin` on the button side), not from their centre.
+- **Menus and the Ask Homie panel** grow from their trigger (`transform-origin` on the button side), not from their centre.
 - **Preferences:**
   - Reduced motion swaps slides and scales for fades.
   - High contrast strengthens lines and secondary text.
@@ -311,7 +323,7 @@ Every list has four states:
 - Give every new list an empty, loading and error state.
 
 **Don't:**
-- Add dashboards of metric tiles, progress rings, ticking seconds or "coming soon" panels. The snapshot is one strip inside the overview, not a row of cards.
+- Add dashboards of metric tiles, tallies of what a list already shows, progress rings, ticking seconds or "coming soon" panels.
 - Add a second typeface, uppercase labels, coloured side stripes, gradients or saturated colour.
 - Add decorative icon tiles beside rows or extra badges. The only badges are the overdue count on Tasks and the ending-soon count on Records.
 - Use bounce or overshoot easing, or give in-page rows more than the group shadow.

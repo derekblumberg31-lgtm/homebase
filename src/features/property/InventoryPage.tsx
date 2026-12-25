@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useData, useStore } from '../../data/DataProvider';
 import { formatCurrency } from '../../lib/dates';
+import { useCloseLink } from '../../lib/useCloseLink';
 import { SearchField } from '../../ui/controls';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
+import { matches } from '../search/search';
 import { ItemForm } from './ItemForm';
 import { ITEM_KIND_LABEL } from './labels';
 
@@ -13,13 +15,19 @@ export function InventoryPage() {
   const data = useData();
   const store = useStore();
   const toast = useToast();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const closeLink = useCloseLink();
   const [adding, setAdding] = useState(params.get('new') === '1');
   const [query, setQuery] = useState('');
   const items = useMemo(() => data.items.filter((i) => i.kind !== 'key').sort((a, b) => a.name.localeCompare(b.name)), [data.items]);
-  const shown = query.trim() ? items.filter((i) => [i.name, i.brand ?? '', i.model ?? '', i.serial ?? ''].some((v) => v.toLowerCase().includes(query.trim().toLowerCase()))) : items;
-  const total = items.reduce((sum, i) => sum + (i.value ?? 0), 0);
   const roomName = (id?: string) => data.rooms.find((r) => r.id === id)?.name;
+  const shown = items.filter((i) => matches(query, [i.name, i.brand, i.model, i.serial, ITEM_KIND_LABEL[i.kind as keyof typeof ITEM_KIND_LABEL], roomName(i.roomId), i.notes]));
+  const total = items.reduce((sum, i) => sum + (i.value ?? 0), 0);
+
+  function closeForm() {
+    setAdding(false);
+    if (params.get('new')) closeLink();
+  }
 
   return (
     <Page
@@ -40,7 +48,7 @@ export function InventoryPage() {
         <>
           {items.length >= 6 && (
             <div className="section">
-              <SearchField value={query} onChange={setQuery} label="Search inventory" placeholder="Search by name, brand or serial" />
+              <SearchField value={query} onChange={setQuery} label="Search inventory" placeholder="Name, brand, serial or room" />
             </div>
           )}
           <Section>
@@ -49,7 +57,7 @@ export function InventoryPage() {
                 <Row
                   key={item.id}
                   title={item.name}
-                  sub={[item.kind !== 'other' ? ITEM_KIND_LABEL[item.kind as keyof typeof ITEM_KIND_LABEL] : null, [item.brand, item.model].filter(Boolean).join(' '), roomName(item.roomId)].filter(Boolean).join(' · ') || undefined}
+                  sub={[[item.brand, item.model].filter(Boolean).join(' '), roomName(item.roomId)].filter(Boolean).join(' · ') || undefined}
                   value={item.value ? formatCurrency(item.value) : undefined}
                   to={`/property/items/${item.id}`}
                 />
@@ -63,15 +71,11 @@ export function InventoryPage() {
       {adding && (
         <ItemForm
           draft={{ roomId: params.get('roomId') ?? undefined }}
-          onClose={() => {
-            setAdding(false);
-            if (params.get('new')) setParams({}, { replace: true });
-          }}
+          onClose={closeForm}
           onSave={async (item) => {
             await store.put('items', item);
             await store.log('item-added', `Added ${item.name} to Home Inventory`, `/property/items/${item.id}`);
-            setAdding(false);
-            if (params.get('new')) setParams({}, { replace: true });
+            closeForm();
             toast(`${item.name} added`);
           }}
         />

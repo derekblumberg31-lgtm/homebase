@@ -64,6 +64,16 @@ export function formatRelativeTime(at: string, now = Date.now()): string {
   return formatDateShort(new Date(at), now);
 }
 
+export const MONEY_ERROR = 'Use a positive amount, or leave it empty.';
+
+/** What was typed in a money box: "$1,299.50" is 1299.5. Nothing typed is undefined, and null means it can't be read. */
+export function parseCurrency(typed: string): number | null | undefined {
+  const digits = typed.replace(/[$,\s]/g, '');
+  if (!digits) return undefined;
+  const amount = Number(digits);
+  return amount >= 0 && Number.isFinite(amount) ? amount : null;
+}
+
 export function formatCurrency(value: number, precise = false): string {
   const hasCents = Math.round(value * 100) % 100 !== 0;
   return new Intl.NumberFormat('en-US', {
