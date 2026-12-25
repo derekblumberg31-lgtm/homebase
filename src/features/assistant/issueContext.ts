@@ -5,6 +5,7 @@ import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from '../property/labels';
 import { coversFor, coversOf, type Cover } from '../records/coverage';
 import { contactsFor, noGas, shutoffLocation, shutoffRecord, telHref } from '../safety/safety';
 import { TRADE_LABEL, TRADE_WORDS, type Guide } from './guides';
+import { findThings } from './saved';
 import { plural } from '../../lib/plural';
 
 /** One thing Homebase already knows that matters for this problem. */
@@ -43,12 +44,9 @@ const norm = (s: string) => s.toLowerCase().replace(/[’']/g, '');
 
 /** A system or appliance the question names: "my Rheem water heater", "the dishwasher". */
 export function findSubject(question: string, data: HomeData, guide?: Guide): { system?: HomeSystem; item?: Item } {
-  const q = norm(question);
-  const named = (name?: string) => Boolean(name && name.length > 2 && q.includes(norm(name)));
-  const system = data.systems.find((s) => named(s.name) || named(s.brand) || named(SYSTEM_LABEL[s.kind]));
-  if (system) return { system };
-  const item = data.items.find((i) => i.kind !== 'key' && (named(i.name) || named(i.brand)));
-  if (item) return { item };
+  const things = findThings(question, data);
+  const [thing] = things.filter((t) => t.system).concat(things);
+  if (thing) return thing.system ? { system: thing.system } : { item: thing.item };
   // Fall back to the guide's own system, when the home has exactly one of that kind.
   const kinds = guide?.systemKinds ?? [];
   const matches = data.systems.filter((s) => kinds.includes(s.kind));

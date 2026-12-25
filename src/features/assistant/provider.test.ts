@@ -18,6 +18,9 @@ describe('emergencies come first', () => {
     ['It smells like rotten eggs in the kitchen', 'If you smell gas'],
     ['My CO alarm is going off', 'This could be carbon monoxide'],
     ['The carbon monoxide detector won’t stop', 'This could be carbon monoxide'],
+    ['The carbon monoxide alarm went off', 'This could be carbon monoxide'],
+    ['Why did my carbon dioxide alarm go off?', 'This could be carbon monoxide'],
+    ['The smoke alarm went off', 'Fire, smoke or sparks'],
     ['I feel dizzy and my furnace is on', 'This could be carbon monoxide'],
     ['Everyone in the house has a headache, what do I do next?', 'This could be carbon monoxide'],
     ['We feel sick and the generator is in the garage', 'This could be carbon monoxide'],
@@ -61,6 +64,7 @@ describe('emergencies come first', () => {
 describe('everyday questions stay everyday', () => {
   it.each([
     'My smoke alarm keeps chirping',
+    'My smoke alarm won’t stop chirping',
     'My CO alarm is chirping',
     'When was the smoke alarm last tested?',
     'When was the gas furnace last serviced?',
@@ -102,21 +106,14 @@ describe('everyday questions stay everyday', () => {
 
 describe('a question that only names a thing gets no wrong guide', () => {
   it.each([
-    'How do I change a light bulb in a high ceiling?',
-    'How do I remove a kitchen faucet?',
     'How do I move this couch without scratching the floor?',
     'How do I add insulation to doors?',
-    'How do I clean a glass shower door?',
-    'How do I replace a toilet seat?',
-    'How do I fix a loose toilet?',
     'How do I install outlet covers for my baby?',
     'How do I build a privacy fence?',
-    'How do I hang holiday lights?',
     'How do I report a pothole?',
-    'Is it safe to use a space heater?',
-    'What temperature should my fridge be?',
-    'My ceiling fan wobbles',
-    'My gutters are overflowing',
+    'How do I shut off my doorbell?',
+    'How much insulation do I need?',
+    'How do I add insulation around my water heater?',
   ])('%s', async (question) => {
     expect((await ask(question)).unmatched).toBe(true);
   });
@@ -137,14 +134,92 @@ describe('a question that only names a thing gets no wrong guide', () => {
     ['Something is wrong with my toilet', 'Clogged drain or toilet'],
     ['There’s a brown spot on the ceiling', 'Water leak'],
     ['The smoke alarm is not working', 'Smoke or CO alarm chirping'],
-    ['The doorbell stopped working', 'Appliance not working'],
     ['How long will food keep if the power is out?', 'Power outage'],
     ['How do I turn off the gas?', 'Your gas shutoff'],
     ['Can I remove this wall between the kitchen and living room?', 'Have a licensed professional do this'],
     ['How do I add a new breaker to my electrical panel?', 'Have a licensed professional do this'],
     ['How do I move a gas line for a new stove?', 'Have a licensed professional do this'],
+    ['Do I need a GFCI outlet for a hot tub?', 'Have a licensed professional do this'],
+    // Each of these names something with an entry of its own.
+    ['The doorbell stopped working', 'Doorbell not working'],
+    ['How do I change a light bulb in a high ceiling?', 'Change a light bulb'],
+    ['How do I remove a kitchen faucet?', 'Replace a faucet'],
+    ['How do I clean a glass shower door?', 'Clean glass and soap scum'],
+    ['How do I replace a toilet seat?', 'Toilet seat'],
+    ['How do I fix a loose toilet?', 'Loose toilet, or water at its base'],
+    ['How do I hang holiday lights?', 'Holiday lights'],
+    ['Is it safe to use a space heater?', 'Use a space heater safely'],
+    ['What temperature should my fridge be?', 'Fridge and freezer temperatures'],
+    ['My ceiling fan wobbles', 'Ceiling fan trouble'],
+    ['My gutters are overflowing', 'Clean or fix the gutters'],
+    ['The front door won’t lock', 'Stiff, loose or old lock'],
+    ['The water heater is making popping noises', 'Flush the water heater'],
+    // A pilot light burns gas. It isn't a bulb, and it belongs to whatever it heats.
+    ['The pilot light on my furnace went out', 'No heat'],
+    ['Pilot light is out', 'No heat'],
+    ['How do I light the pilot on my water heater?', 'No hot water'],
+    ['The water heater isn’t heating', 'No hot water'],
+    ['The stove’s pilot light is out', 'Appliance not working'],
+    ['Both heaters are broken', 'No heat'],
+    ['How do I change the battery in my smoke alarm?', 'Smoke or CO alarm chirping'],
+    ['Replace smoke detector battery', 'Smoke or CO alarm chirping'],
+    ['All the radiators are cold', 'Radiator trouble'],
+    ['Lights went out in one room', 'Power outage'],
+    ['The washer won’t drain', 'Appliance not working'],
+    // Misspelled.
+    ['My refridgerator is not cold', 'Appliance not working'],
+    ['theres no hot watter', 'No hot water'],
+    ['leeky faucet', 'Dripping faucet'],
   ])('%s still opens the right one', async (question, title) => {
     expect((await ask(question)).title).toBe(title);
+  });
+});
+
+/** One word can mean several things, so each of these once got the answer to another question. */
+describe('reads the question, not one word in it', () => {
+  it.each([
+    // "Next", "due" and "do" aren't always about the task list.
+    ['There’s water next to the toilet', 'Loose toilet, or water at its base'],
+    ['What should I do about ants?', 'Pests'],
+    ['No heat due to a power outage', 'No heat'],
+    ['My furnace filter is due to be changed', 'Change the HVAC filter'],
+    // Nor are "when" and "last" about the service history.
+    ['When it rains the basement gets wet', 'Water in the basement'],
+    ['Last night the power went out', 'Power outage'],
+    ['When did the power go out?', 'Power outage'],
+    // Shutting off one thing isn't shutting off the house.
+    ['How do I shut off my smoke alarm?', 'Smoke or CO alarm chirping'],
+    ['How do I shut off the water to the toilet?', 'Turn off the water to one fixture'],
+    ['How do I shut off my sprinklers?', 'Turn off the outside water'],
+    ['How do I turn off the power to one room?', 'Turn off the power to one room or appliance'],
+    ['My shutoff valve is stuck', 'A shutoff valve that won’t turn'],
+    // "How much" isn't always what upkeep costs.
+    ['How much paint do I need?', 'How much paint you need'],
+    ['How much is a new water heater?', 'Planning and estimating a project'],
+    // Words Homebase uses for its own features.
+    ['My thermostat is offline', 'Thermostat is blank or not responding'],
+    ['Clear all the snow off the roof', 'Ice or heavy snow on the roof'],
+    ['What permits do I need to finish a basement?', 'Do I need a permit?'],
+    ['Should I replace my 20 year old furnace?', 'Repair it or replace it?'],
+    ['Is my roof covered by insurance?', 'Make an insurance claim'],
+  ])('%s', async (question, title) => {
+    expect((await ask(question)).title).toBe(title);
+  });
+
+  it('hears the question after a hello or its own name', async () => {
+    for (const hello of ['Hey Homie, ', 'homie ', 'Hi there! ', 'ok homie: ', '']) {
+      expect((await ask(`${hello}what’s due this week?`)).source, hello).toBe('Your tasks');
+      expect((await ask(`${hello}I smell gas`)).title, hello).toBe('If you smell gas');
+    }
+    expect((await ask('Hey Homie, the wallpaper is peeling')).actions?.[0].task?.name).toBe('The wallpaper is peeling');
+    for (const hello of ['hey', 'Hey there Homie!', 'Homie', 'hi homie']) expect((await ask(hello)).text, hello).toContain('Hello');
+    for (const q of ['What does Homie do?', 'what is homebase', 'what can homie do']) expect((await ask(q)).title, q).toBe('What I can help with');
+    for (const q of ['Is Homie an AI?', 'Who is Homie?']) expect((await ask(q)).text, q).toContain('I’m Homie');
+  });
+
+  it('turns a problem it can’t help with into a task, and a question into nothing', async () => {
+    expect((await ask('the wallpaper is peeling.')).actions).toEqual([{ label: 'Add it as a task', task: { name: 'The wallpaper is peeling', kind: 'repair' } }]);
+    expect((await ask('How do I cook a turkey?')).actions).toBeUndefined();
   });
 });
 
@@ -184,4 +259,10 @@ it('finds a warranty that is only saved as a date on its system', async () => {
   const answer = await LocalGuideProvider.answer('Find the warranty for my furnace', home({ systems: [furnace] }), NOW);
   expect(answer.text).toBe('Ends Mar 1, 2030.');
   expect(answer.actions).toEqual([{ label: 'Open Gas furnace', href: '/property/systems/s1' }]);
+});
+
+it('knows a system by its brand, and opens the guide for what it is', async () => {
+  const data = home({ systems: [{ ...furnace, id: 's2', kind: 'water-heater', name: 'Tank', brand: 'Rheem' }] });
+  expect((await LocalGuideProvider.answer('My Rheem is broken', data, NOW)).title).toBe('No hot water');
+  expect((await LocalGuideProvider.answer('My Rheem is leaking', data, NOW)).title).toBe('Water leak');
 });

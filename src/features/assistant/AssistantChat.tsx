@@ -6,6 +6,7 @@ import { useCloud } from '../../cloud/cloudContext';
 import { uid } from '../../data/ids';
 import { Send } from '../../ui/Icons';
 import { Row } from '../../ui/layout';
+import { taskHref } from './guides';
 import { LocalGuideProvider, suggestionsFor, type Answer, type AssistantProvider } from './provider';
 import { IssueAnswer, type IssueState } from './IssueAnswer';
 
@@ -78,7 +79,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
             (cause: unknown) => ({ ...answer, text: `${cause instanceof Error ? cause.message : 'The AI model didn’t reply.'} If anyone could be in danger, leave the home and call 911.` }),
           );
         } else {
-          answer = { ...answer, actions: [{ label: 'Turn on AI answers', href: '/settings#ai' }] };
+          answer = { ...answer, actions: [{ label: 'Turn on AI answers', href: '/settings#ai' }, ...(answer.actions ?? [])] };
         }
       }
       setMessages((m) => [...m, { id: uid(), role: 'assistant', answer, issue: answer.issue ? { picks: {}, done: {} } : undefined }]);
@@ -169,7 +170,7 @@ export function AssistantChat({ provider = LocalGuideProvider, compact = false, 
                         {action.label}
                       </Link>
                     ) : action.task ? (
-                      <button key={action.label} type="button" onClick={() => go(`/tasks?new=1&kind=${action.task!.kind}&name=${encodeURIComponent(action.task!.name)}`)}>
+                      <button key={action.label} type="button" onClick={() => go(taskHref(action.task!))}>
                         {action.label}
                       </button>
                     ) : null,

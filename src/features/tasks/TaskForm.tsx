@@ -75,8 +75,10 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
   const [interval, setInterval] = useState(String(initial?.intervalDays ?? draft?.intervalDays ?? 90));
   const [cost, setCost] = useState(initial?.cost != null ? String(initial.cost) : '');
   const [notes, setNotes] = useState(initial?.notes ?? draft?.notes ?? '');
-  const [priority, setPriority] = useState<TaskPriority>(initial?.priority ?? draft?.priority ?? 'normal');
-  const [category, setCategory] = useState<TaskCategory>(initial ? taskCategory(initial) : draft?.category ?? 'other');
+  // A name filled in for them (by Homie, or "Service the furnace") says what sort of job it is, as if they had typed it.
+  const [named] = useState(() => (initial ? null : inferTask(draft?.name ?? '')));
+  const [priority, setPriority] = useState<TaskPriority>(initial?.priority ?? draft?.priority ?? named?.priority ?? 'normal');
+  const [category, setCategory] = useState<TaskCategory>(initial ? taskCategory(initial) : draft?.category ?? named?.category ?? 'other');
   const [seasonal, setSeasonal] = useState(initial?.seasonal ?? draft?.seasonal ?? false);
   // Editing shows every field; adding starts with the three questions.
   const [advanced, setAdvanced] = useState(Boolean(initial));

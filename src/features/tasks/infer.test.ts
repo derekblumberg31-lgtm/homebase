@@ -6,6 +6,11 @@ describe('a guess from the words typed', () => {
     for (const text of ['Water heater is leaking', 'Dishwasher not draining', 'Dryer won’t start', 'Furnace is noisy', 'Fix the gutters']) expect(inferTask(text)?.kind, text).toBe('repair');
     for (const text of ['Flush the water heater', 'Clean the dryer vent', 'Replace the furnace filter', 'Test the smoke alarms']) expect(inferTask(text)?.kind, text).toBe('maintenance');
   });
+
+  it('takes a plain “filter” as the furnace’s, unless another one is named', () => {
+    for (const text of ['Change the filter', 'filter', 'New filters']) expect(inferTask(text)?.typeId, text).toBe('hvac-1');
+    for (const text of ['Replace the fridge water filter', 'RO pre-filter', 'Clean the range hood filter']) expect(inferTask(text)?.typeId, text).not.toBe('hvac-1');
+  });
 });
 
 describe('what the form fills in from the words typed', () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '../../data/store';
+import { GUIDES, taskHref } from './guides';
 import { LocalGuideProvider } from './provider';
 
 const NOW = new Date('2026-10-27T19:00:00').getTime();
@@ -46,6 +47,14 @@ const COMMON: [string, RegExp][] = [
   ['How do I find a good plumber?', /checking/],
   ['Do I need a permit for a deck?', /building department/],
   ['going on vacation next month', /flood/],
+  ['call poison control', /1-800-222-1222/],
+  ['Who do I call?', /what’s wrong/],
+  ['add my dishwasher', /Home Inventory/],
+  ['add a warranty', /end date/],
+  ['how do I delete my account', /Delete my account/],
+  ['can I use this on my iPad?', /browser/],
+  ['When should I change my filter?', /Every 3 months/],
+  ['How often should I test the smoke alarms?', /Every month/],
 ];
 
 describe('common phrases', () => {
@@ -86,9 +95,38 @@ describe('common phrases', () => {
 
   it('only links to screens that exist', () => {
     const app = readFileSync('src/app/App.tsx', 'utf8');
-    const source = readFileSync('src/features/assistant/phrases.ts', 'utf8');
-    const paths = [...source.matchAll(/'(\/(?:home|property|tasks|records|settings|legal)[^'$]*)'/g)].map((m) => m[1].split(/[?#]/)[0]);
-    expect(paths.length).toBeGreaterThan(20);
+    const source = ['phrases', 'saved', 'guides'].map((file) => readFileSync(`src/features/assistant/${file}.ts`, 'utf8')).join('');
+    const paths = [...source.matchAll(/'(\/(?:home|property|tasks|records|settings|legal|search)[^'$]*)'/g)].map((m) => m[1].split(/[?#]/)[0]);
+    expect(paths.length).toBeGreaterThan(50);
     for (const path of paths) expect(app, path).toContain(`path="${path}"`);
+  });
+});
+
+describe('adding a job by asking', () => {
+  // NOW is Tuesday, October 27, 2026.
+  it.each([
+    ['Remind me to clean the gutters', { name: 'Clean the gutters', kind: 'maintenance', every: 180, due: undefined }],
+    ['Remind me every month to test the smoke alarms', { name: 'Test the smoke alarms', kind: 'maintenance', every: 30, due: undefined }],
+    ['remind me to change the filter every 2 months', { name: 'Change the filter', kind: 'maintenance', every: 60, due: undefined }],
+    ['Can you remind me to call Ana tomorrow?', { name: 'Call Ana', kind: 'repair', every: undefined, due: '2026-10-28' }],
+    ['Add fix the gate to my list', { name: 'Fix the gate', kind: 'repair', every: undefined, due: undefined }],
+    ['Schedule the plumber for Friday', { name: 'Schedule the plumber', kind: 'repair', every: undefined, due: '2026-10-30' }],
+    ['Remind me on March 3 to call the roofer', { name: 'Call the roofer', kind: 'repair', every: undefined, due: '2027-03-03' }],
+    ['Remind me in 2 weeks to check the leak', { name: 'Check the leak', kind: 'repair', every: undefined, due: '2026-11-10' }],
+  ])('%s', async (question, task) => {
+    expect((await ask(question)).actions).toEqual([{ label: 'Add this job', task }]);
+  });
+
+  it('explains how, when there’s no job in the message', async () => {
+    for (const q of ['create a task', 'new reminder', 'Remind me']) expect((await ask(q)).actions?.some((a) => a.task), q).toBeFalsy();
+  });
+
+  it('opens the form with how often and when filled in', () => {
+    expect(taskHref({ name: 'Test the alarms', kind: 'maintenance', every: 30, due: '2026-11-01' })).toBe('/tasks?new=1&kind=maintenance&name=Test+the+alarms&every=30&due=2026-11-01');
+    expect(taskHref({ name: 'Fix the gate', kind: 'repair' })).toBe('/tasks?new=1&kind=repair&name=Fix+the+gate');
+  });
+
+  it('says how often on every reminder button, so a monthly one doesn’t open as every three months', () => {
+    for (const { actions } of GUIDES) for (const a of actions ?? []) if (a.task?.kind === 'maintenance') expect(a.task.every, a.label).toBeGreaterThan(0);
   });
 });

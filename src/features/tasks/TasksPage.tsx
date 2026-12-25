@@ -47,6 +47,7 @@ export function TasksPage() {
           roomId: params.get('roomId') ?? undefined,
           itemId: params.get('itemId') ?? undefined,
           notes: params.get('notes') ?? undefined,
+          intervalDays: Number(params.get('every')) || undefined,
         }
       : null;
   const [form, setForm] = useState<TaskDraft | null>(draftFromParams);

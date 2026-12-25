@@ -5,7 +5,7 @@ import { TextField } from '../../ui/controls';
 import { AlertTriangle, Camera, Check, ChevronRight, CircleCheck, Clock, FileText, MoreHorizontal, NotePad, Phone, Receipt, Wrench } from '../../ui/Icons';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { damageReportHref } from '../records/damageReport';
-import { TRADE_LABEL } from './guides';
+import { taskHref, TRADE_LABEL } from './guides';
 import { telHref } from '../safety/safety';
 import { createFollowUp, createRepairTask, createShoppingList, resolveIssue, saveIssueNote, type Issue } from './issueActions';
 import type { Answer } from './provider';
@@ -159,7 +159,7 @@ export function IssueAnswer({ answer, state, onChange, go }: Props) {
     actions.push(<ActionRow key={a.label} icon={<Phone size={18} />} label={a.label} href={`tel:${a.tel}`} go={go} />);
   }
   for (const a of guide.actions?.filter((a) => !a.tel && (a.task || a.href)) ?? []) {
-    actions.push(<ActionRow key={a.label} icon={<ChevronRight size={18} />} label={a.label} go={go} onClick={() => go(a.href ?? `/tasks?new=1&kind=${a.task!.kind}&name=${encodeURIComponent(a.task!.name)}`)} />);
+    actions.push(<ActionRow key={a.label} icon={<ChevronRight size={18} />} label={a.label} go={go} onClick={() => go(a.href ?? taskHref(a.task!))} />);
   }
 
   return (

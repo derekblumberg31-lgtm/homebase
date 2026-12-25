@@ -30,13 +30,14 @@ interface Rule {
 }
 
 /** Something is wrong, so it's a repair whatever it's about: "water heater leaking" isn't the yearly flush. */
-const TROUBLE = /\b(fix|repair|broken?|leak\w*|drip\w*|burst|clog\w*|stuck|crack\w*|isn.?t|doesn.?t|won.?t|not \w+ing|stopped|nois[ey]|no (heat|power|hot water))\b/;
+export const TROUBLE = /\b(fix|repair|broken?|leak\w*|drip\w*|burst|clog\w*|stuck|crack\w*|isn.?t|doesn.?t|won.?t|not \w+ing|stopped|nois[ey]|no (heat|power|hot water))\b/;
 
 const RULES: Rule[] = [
   {
     id: 'hvac-filter',
     label: 'HVAC air filter',
-    test: /(hvac|furnace|air|ac|a\/c|return)\b.*filter|filter.*(hvac|furnace|air)/,
+    // A plain "filter" is this one, unless the words name another.
+    test: /(hvac|furnace|air|ac|a\/c|return)\b.*filter|filter.*(hvac|furnace|air)|^(?!.*\b(water|fridge|refrigerator|sink|shower|faucet|pitcher|ro|osmosis|pre|sediment|whole|coffee|pool|spa|tub|hood|grease|dryer|lint|dishwasher|washer|vacuum|humidifier|purifier|oil)\b).*\bfilters?\b/,
     guess: { name: 'Replace the HVAC air filter', typeId: 'hvac-1', kind: 'maintenance', category: 'air', intervalDays: 90, priority: 'normal', seasonal: false, cost: 14, notes: 'Filter size is printed on the frame (like 16x25x1). The arrow points toward the furnace. Every 1–3 months; more often with pets.' },
   },
   {
