@@ -31,38 +31,6 @@ export function homeTitle(nickname?: string): string {
   return nickname?.trim() || 'My home';
 }
 
-// ---------- The status sentence ----------
-
-export interface HomeStatus {
-  tone: 'overdue' | 'attention' | 'clear';
-  /** One or two clauses; the first is the overdue one when tone is 'overdue'. */
-  clauses: [string] | [string, string];
-  text: string;
-  /** Jobs that are overdue or due this week. */
-  waiting: number;
-}
-
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
-function statusOf(tone: HomeStatus['tone'], waiting: number, clauses: HomeStatus['clauses']): HomeStatus {
-  return { tone, clauses, text: clauses.join(', and '), waiting };
-}
-
-/** The one sentence under the title, about jobs only. With no jobs yet there is nothing to say. */
-export function homeStatusFor(data: HomeData, now: number): HomeStatus | null {
-  if (data.tasks.length === 0) return null;
-  const open = withInfo(data.tasks.filter((t) => t.status === 'open'), now);
-  const overdue = open.filter((i) => i.info.status === 'overdue').length;
-  const dueSoon = open.filter((i) => i.info.status !== 'overdue' && i.info.daysLeft <= 7).length;
-
-  if (overdue > 0) {
-    const late = `${overdue} ${plural(overdue, 'job is', 'jobs are')} overdue`;
-    return statusOf('overdue', overdue + dueSoon, dueSoon > 0 ? [late, `${dueSoon} ${plural(dueSoon, 'more is', 'more are')} due this week`] : [late]);
-  }
-  if (dueSoon > 0) return statusOf('attention', dueSoon, [`${dueSoon} ${plural(dueSoon, 'job is', 'jobs are')} due this week`]);
-  return statusOf('clear', 0, [open.length ? 'No jobs are due this week' : 'Every job is done']);
-}
-
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 
 export const currentSeason = (now: number): Season => seasonOf(new Date(now).getMonth());
@@ -196,7 +164,7 @@ export function timelineFor(data: HomeData, now: number): TimelineMonth[] {
       id: c.record ? `record-${c.id}` : c.id,
       date: new Date(`${c.ends}T12:00:00`),
       title: `${c.title} ends`,
-      detail: c.record?.kind === 'permit' ? 'Check whether it needs renewing' : 'Get anything covered fixed first',
+      detail: c.record?.kind === 'permit' ? 'Check whether it needs renewing' : '',
       href: c.to,
       kind: 'warranty',
       overdue: false,

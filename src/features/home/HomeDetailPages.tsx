@@ -26,7 +26,7 @@ export function HomeSeasonPage() {
   const { tips, snoozed } = useMemo(() => seasonalTipsFor(data, now), [data, now]);
   const season = currentSeason(now);
   return (
-    <Page title="This season" subtitle={`Jobs worth doing this ${season}. Plan one and it joins your tasks.`} back={back}>
+    <Page title="This season" back={back}>
       {tips.length === 0 && snoozed === 0 ? (
         <p className="page-note">You’ve planned, done or hidden everything for this {season}. New suggestions arrive with the next season.</p>
       ) : (
@@ -41,7 +41,7 @@ export function HomeComingUpPage() {
   const now = useNow();
   const months = useMemo(() => timelineFor(data, now), [data, now]);
   return (
-    <Page title="Coming up" subtitle="Tasks and warranty end dates over the next three months." back={back} actions={<Link className="button is-quiet" to="/tasks?view=calendar">Calendar</Link>}>
+    <Page title="Coming up" back={back} actions={<Link className="button is-quiet" to="/tasks?view=calendar">Calendar</Link>}>
       <MaintenanceTimeline months={months} />
     </Page>
   );
@@ -53,7 +53,6 @@ export function HomeActivityPage() {
   return (
     <Page
       title="Activity"
-      subtitle="What’s been done and added around the home."
       back={back}
       actions={serviceEvents.length > 0 ? <Link className="button is-quiet" to="/records/service-history">Service history</Link> : undefined}
     >

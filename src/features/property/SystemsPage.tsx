@@ -209,7 +209,7 @@ export function SystemPage() {
           {records.map((r) => (
             <Row key={r.id} title={r.title} sub={RECORD_KIND_LABEL[r.kind]} to={`/records/${r.id}`} />
           ))}
-          {records.length === 0 && <Row title="Add a manual or receipt" sub="Homie finds them when something breaks" to={addManual} />}
+          {records.length === 0 && <Row title="Add a manual or receipt" to={addManual} />}
         </Group>
       </Section>
 
@@ -221,7 +221,7 @@ export function SystemPage() {
           {history.slice(0, 8).map((e) => (
             <Row key={e.id} title={e.title} sub={[`Done ${formatDate(e.date)}`, e.provider, e.notes].filter(Boolean).join(' · ')} value={e.cost != null ? formatCurrency(e.cost) : undefined} wrap />
           ))}
-          {tasks.length === 0 && history.length === 0 && <Row title="Add an upkeep task" sub="Each time you mark it done, it’s kept here" to={addTask} />}
+          {tasks.length === 0 && history.length === 0 && <Row title="Add an upkeep task" to={addTask} />}
         </Group>
       </Section>
 

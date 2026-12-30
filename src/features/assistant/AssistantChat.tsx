@@ -29,7 +29,7 @@ interface AssistantChatProps {
   provider?: AssistantProvider;
   /** The panel version: tighter spacing, focus goes straight to the question. */
   compact?: boolean;
-  /** Shown before the first message, e.g. "1 job is overdue". */
+  /** Shown before the first message, e.g. "2 seasonal jobs are worth doing now". */
   nudge?: { text: string; href: string; label: string };
   /** Called when an answer's link moves away (the panel closes itself). */
   onNavigate?: () => void;

@@ -27,7 +27,7 @@ export function BelongingsPage() {
   }
 
   return (
-    <Page wide title="Insurance inventory" subtitle="Print it, or save it as a PDF, and keep a copy somewhere other than home." back={{ to: '/property', label: 'Property' }}>
+    <Page wide title="Insurance inventory" subtitle="Keep a copy somewhere other than home." back={{ to: '/property', label: 'Property' }}>
       <div className="report-controls">
         <div className="button-stack">
           <button type="button" className="button is-primary is-block" onClick={() => window.print()}>

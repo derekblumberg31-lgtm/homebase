@@ -16,8 +16,8 @@ const LEAVES = [[8, 137], [33, 139], [27, 136], [156, 138]] as const;
 const STARS = [[6, 8], [47, 11], [101, 14], [119, 40], [11, 52]] as const;
 
 /**
- * The front of the house, for a `.scene`: the door is the color people chose, and one window is dark for each job the
- * status line beside it counts. The text says all of that already, so screen readers skip the drawing.
+ * The front of the house, for a `.scene`: the door is the color people chose, and one window is dark for each job the bar
+ * under it counts as overdue or due soon. The bar says all of that already, so screen readers skip the drawing.
  */
 export function HouseDrawing({ dark = 0, sky, season }: { dark?: number; sky: Sky; season: Season }) {
   // The phone's status bar takes the sky's color while the house is on screen.

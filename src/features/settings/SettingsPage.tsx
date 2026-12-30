@@ -154,25 +154,16 @@ export function SettingsPage() {
 
       <AccountSection />
 
-      <Section
-        title="Household"
-        foot={pick(
-          cloudState,
-          'Everyone here shares this device. To move to a new one, save a backup and restore it there.',
-          CLOUD_COPY.householdFoot['signed-out'],
-          CLOUD_COPY.householdFoot['signed-in'],
-        )}
-      >
+      <Section title="Household">
         <Group>
-          <Row title={data.property?.nickname ?? 'My home'} sub={data.property?.address ?? 'Address, type, year built'} to="/property/details" />
           {household?.members.map((member) => (
-            <Row key={member.id} title={member.name} sub={member.role === 'owner' ? 'You' : 'Household member'} onClick={() => setMemberSheet(member)} chevron />
+            <Row key={member.id} title={member.name} value={member.role === 'owner' ? 'You' : undefined} onClick={() => setMemberSheet(member)} chevron />
           ))}
           <Row title="Add someone" tone="action" onClick={() => setMemberSheet('new')} />
         </Group>
       </Section>
 
-      <Section title="Appearance" foot="Buttons and links take the door’s color. On the house in Tasks, a dark window is a job that’s overdue or due this week.">
+      <Section title="Appearance" foot="On the house in Tasks, a dark window is a job that’s overdue or due soon.">
         <Segmented<ThemePreference>
           label="Theme"
           value={data.settings.theme}
@@ -191,11 +182,11 @@ export function SettingsPage() {
           <div className="row">
             <span className="row-main">
               <span className="row-title is-wrap">Notify me while Homebase is open</span>
-              <span className="row-sub is-wrap">{notificationsSupported ? 'Once a day: what’s due, overdue or ending soon' : 'Not available in this browser'}</span>
+              {!notificationsSupported && <span className="row-sub is-wrap">Not available in this browser</span>}
             </span>
             <Switch checked={data.settings.reminders} onChange={toggleReminders} label="Notify me while Homebase is open" />
           </div>
-          <Row title="Add jobs to my calendar" sub="Homebase can’t notify you while it’s closed. Your calendar can." to="/settings/calendar" wrap />
+          <Row title="Add jobs to my calendar" to="/settings/calendar" />
         </Group>
       </Section>
 
@@ -203,18 +194,7 @@ export function SettingsPage() {
 
       <Section title="Your data and privacy" id="data">
         <Group>
-          <Row
-            title="How your data is kept"
-            sub={pick(
-              cloudState,
-              'Nothing leaves this device unless you save a file yourself',
-              'Nothing leaves this device unless you save a file or sign in',
-              'A copy of your home is kept in your account',
-            )}
-            onClick={() => setPrivacyOpen(true)}
-            chevron
-            wrap
-          />
+          <Row title="How your data is kept" onClick={() => setPrivacyOpen(true)} chevron />
           {/* The row is always there; its line fills in when the browser answers, so nothing below jumps. */}
           <Row title="Storage" sub={<StorageLine persisted={persisted} installMatters={tabMatters} />} wrap />
           <Row
@@ -224,7 +204,7 @@ export function SettingsPage() {
           />
           <LastSyncedRow />
           <Row title={savingBackup ? 'Saving…' : 'Save a backup'} tone="action" onClick={() => void saveBackup()} />
-          <ImportButton sub="You’ll see what it replaces before anything changes" />
+          <ImportButton />
           <Row title="Erase everything on this device" tone="danger" onClick={() => setEraseOpen(true)} />
         </Group>
         <p className="section-foot">
@@ -337,6 +317,7 @@ function MemberSheet({ member, onClose, onSave, onRemove }: { member: Member | n
   const [error, setError] = useState('');
   const saver = useSave();
   const [action, setAction] = useState<'save' | 'remove'>('save');
+  const cloudState = useCloudState();
   const isOwner = member?.role === 'owner';
   return (
     <Sheet
@@ -364,6 +345,16 @@ function MemberSheet({ member, onClose, onSave, onRemove }: { member: Member | n
       <FormGroup>
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={error} autoFocus />
       </FormGroup>
+      {!member && (
+        <p className="section-foot">
+          {pick(
+            cloudState,
+            'Everyone here shares this device. To move to a new one, save a backup and restore it there.',
+            CLOUD_COPY.householdFoot['signed-out'],
+            CLOUD_COPY.householdFoot['signed-in'],
+          )}
+        </p>
+      )}
       {member && !isOwner && (
         <div className="button-stack">
           <button type="button" className="button is-danger-quiet" aria-disabled={saver.saving || undefined} aria-busy={(saver.saving && action === 'remove') || undefined} onClick={() => { setAction('remove'); void saver.run(() => Promise.resolve(onRemove(member))); }}>

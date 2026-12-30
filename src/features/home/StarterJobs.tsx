@@ -90,7 +90,7 @@ export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd,
   return (
     <section className="starter" aria-labelledby={headingId}>
       <h2 id={headingId}>Start with a few common jobs</h2>
-      <p>Choose the ones that apply. Nothing is saved until you add them.</p>
+      <p>Choose the ones that apply.</p>
       <JobPicks jobs={jobs} picks={picks} about={(job, choice) => starterSubLine(job, choice, now, due[job.key])} onToggle={onToggle} onChoose={onChoose} />
       <div className="starter-footer">
         <button type="button" className="button is-primary is-block" disabled={count === 0 || busy} onClick={onAdd}>

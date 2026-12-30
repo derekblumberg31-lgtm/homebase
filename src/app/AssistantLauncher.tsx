@@ -2,7 +2,6 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { recommendationsFor } from '../features/home/insights';
-import { getTaskInfo } from '../features/tasks/taskMath';
 import { MessageCircle } from '../ui/Icons';
 import { lazyPage } from './lazyPage';
 
@@ -11,23 +10,14 @@ const AssistantPanel = lazyPage(() => import('./AssistantPanel'), 'AssistantPane
 const SEEN_KEY = 'homebase:launcher-seen';
 const PANEL_EXIT_MS = 150;
 
-/** What the launcher would bring up first, if anything: overdue work, then seasonal suggestions. */
+/** What the launcher would bring up, if anything: seasonal suggestions. The side menu already counts overdue jobs. */
 function useSuggestion() {
   const data = useData();
   const now = useNow();
   return useMemo(() => {
-    const overdue = data.tasks.filter((t) => t.status === 'open' && getTaskInfo(t, now).status === 'overdue');
-    if (overdue.length) {
-      return {
-        key: `overdue:${overdue.map((t) => t.id).sort().join(',')}`,
-        nudge: { text: overdue.length === 1 ? `${overdue[0].name} is overdue.` : `${overdue.length} jobs are overdue.`, href: overdue.length === 1 ? `/tasks/${overdue[0].id}` : '/tasks', label: overdue.length === 1 ? 'Open it' : 'See them' },
-      };
-    }
     const tips = recommendationsFor(data, now);
-    if (tips.length) {
-      return { key: `tips:${tips.map((t) => t.id).join(',')}`, nudge: { text: `${tips.length} seasonal ${tips.length === 1 ? 'job is' : 'jobs are'} worth doing now.`, href: '/property/season', label: 'See them' } };
-    }
-    return null;
+    if (!tips.length) return null;
+    return { key: `tips:${tips.map((t) => t.id).join(',')}`, nudge: { text: `${tips.length} seasonal ${tips.length === 1 ? 'job is' : 'jobs are'} worth doing now.`, href: '/property/season', label: 'See them' } };
   }, [data, now]);
 }
 

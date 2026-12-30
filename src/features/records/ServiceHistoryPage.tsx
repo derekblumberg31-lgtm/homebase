@@ -25,7 +25,7 @@ export function ServiceHistoryPage() {
   }, [serviceEvents]);
 
   return (
-    <Page title="Service history" subtitle="Jobs done around the home, newest first." back={{ to: '/records', label: 'Records' }}>
+    <Page title="Service history" back={{ to: '/records', label: 'Records' }}>
       {years.length === 0 ? (
         <div className="section">
           <EmptyState

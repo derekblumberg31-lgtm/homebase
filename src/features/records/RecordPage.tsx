@@ -97,7 +97,7 @@ export function RecordPage() {
       {record.kind === 'warranty' && !thing && (
         <Section>
           <Group>
-            <Row title="Say what it covers" sub="Link the appliance or system, and its model and serial number are ready for a claim." wrap onClick={() => setEditing(true)} chevron />
+            <Row title="Say what it covers" onClick={() => setEditing(true)} chevron />
           </Group>
         </Section>
       )}
@@ -141,7 +141,7 @@ export function RecordPage() {
           {record.vendor && <Row title={record.kind === 'contractor' ? 'Trade' : 'From'} value={record.vendor} />}
           {record.amount != null && <Row title="Amount" value={formatCurrency(record.amount)} />}
           {!cover && !record.date && !record.expiresAt && !record.vendor && record.amount == null && !record.phone && !record.email && record.kind !== 'note' && (
-            <Row title="No details yet" sub={record.kind === 'contractor' ? 'Add their trade, phone and email with Edit.' : 'Add dates, the seller and the amount with Edit.'} wrap />
+            <Row title="Add details" tone="action" onClick={() => setEditing(true)} />
           )}
         </Group>
       </Section>
@@ -156,9 +156,9 @@ export function RecordPage() {
         {files === null ? (
           <Skeleton rows={1} label="Loading files" />
         ) : files.length === 0 ? (
-          <div className="group">
-            <EmptyState inline title="No files attached" body="Add a photo or PDF of the document with Edit." />
-          </div>
+          <Group>
+            <Row title="Add a photo or PDF" tone="action" onClick={() => setEditing(true)} />
+          </Group>
         ) : (
           <>
             {files.some((f) => isInlineImageType(f.type)) && (

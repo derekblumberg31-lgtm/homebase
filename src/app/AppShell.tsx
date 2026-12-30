@@ -20,7 +20,7 @@ export interface Badge {
   label: string;
 }
 
-/** Overdue tasks on Tasks, warranties ending soon on Records, and what this device needs on Settings. Nothing else gets a badge. */
+/** Overdue tasks on Tasks, as a number. A quiet dot on Records for warranties ending soon, and on Settings for what this device needs. */
 function useBadges(notices: number): Partial<Record<Area['id'], Badge>> {
   const { tasks, records, systems, items } = useData();
   const now = useNow();
@@ -56,8 +56,8 @@ export function AppShell() {
           {badge && <span className={`side-dot is-${badge.tone}`} aria-hidden="true" />}
         </span>
         <span className="side-label">{label}</span>
-        {badge && (
-          <span className={`side-count is-${badge.tone}`} aria-hidden="true">
+        {badge?.tone === 'overdue' && (
+          <span className="side-count" aria-hidden="true">
             {badge.count}
           </span>
         )}

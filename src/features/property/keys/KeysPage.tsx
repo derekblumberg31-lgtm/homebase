@@ -14,7 +14,6 @@ export function KeysPage() {
   return (
     <Page
       title="Keys and Locks"
-      subtitle={keys.length ? `${keys.length} ${keys.length === 1 ? 'key' : 'keys'} saved` : undefined}
       back={{ to: '/property', label: 'Property' }}
     >
       {keys.length === 0 ? (

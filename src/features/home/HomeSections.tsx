@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useData, useStore } from '../../data/DataProvider';
 import type { ActivityKind, Task } from '../../data/types';
 import { formatDateShort, formatRelativeTime, toDateInput } from '../../lib/dates';
-import { Calendar, Check, CircleCheck, Clock, FileText, Key, MoreHorizontal, Pencil, Plus, Trash2, Upload, type IconProps } from '../../ui/Icons';
+import { Check, CircleCheck, Clock, FileText, Key, MoreHorizontal, Pencil, Plus, Trash2, Upload, type IconProps } from '../../ui/Icons';
 import { Menu } from '../../ui/menu';
 import { useToast } from '../../ui/overlays';
 import { TaskForm } from '../tasks/TaskForm';
@@ -74,9 +74,6 @@ export function SeasonalSection({ tips, snoozed }: { tips: SeasonalTip[]; snooze
             const state = tip.status?.state;
             return (
               <li key={tip.id} className={`tip ${state ? `is-${state}` : ''}`}>
-                <span className="tip-mark" aria-hidden="true">
-                  {state === 'done' ? <CircleCheck size={18} /> : state === 'planned' ? <Calendar size={18} /> : <span className="tip-dot" />}
-                </span>
                 <div className="tip-text">
                   <p className="tip-title">{tip.title}</p>
                   <p className="tip-why">

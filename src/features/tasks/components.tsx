@@ -268,16 +268,18 @@ export function TaskRow({ task, info, onDone }: TaskRowProps) {
         <button
           type="button"
           className="task-row"
-          aria-label={`${task.name}${priority !== 'normal' ? `, ${PRIORITY_LABEL[priority]}` : ''}, ${about}, ${left}`}
+          aria-label={`${task.name}${priority !== 'normal' ? `, ${PRIORITY_LABEL[priority]}` : ''}, ${left}, ${about}`}
           onClick={() => {
             if (finish) return;
             if (open) settleTo(false);
             else navigate(`/tasks/${task.id}`);
           }}
         >
-          <span className={`row-title ${priority === 'high' ? 'is-high' : ''}`}>{task.name}</span>
-          <span className="row-sub is-wrap">{about}</span>
-          <span className={`time-left is-${info.status}`}>{left}</span>
+          <span className="row-title">{task.name}</span>
+          <span className="task-when">
+            <span className={`time-left is-${info.status}`}>{left}</span>
+            <span className="row-sub is-wrap">{priority === 'high' ? `${about} · High` : about}</span>
+          </span>
         </button>
       </div>
     </div>

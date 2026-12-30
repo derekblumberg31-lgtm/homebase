@@ -77,7 +77,7 @@
   --gutter: 20px;
   --row-pad: 12px;
   /* The countdown ring beside a job. It grows with the reader's text, but never takes the row over. */
-  --ring: min(3.75rem, 76px);
+  --ring: min(3.25rem, 66px);
   --sidebar: 232px;
   --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* Figures, counts and codes: the stamped date on a service tag. */
@@ -394,18 +394,9 @@ img {
   color: var(--accent);
 }
 
-/* The dot is the second cue: colour is never the only sign of where you are. */
-.tab-item::after {
-  content: '';
-  width: 4px;
-  height: 4px;
-  margin-top: 1px;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.tab-item.is-active::after {
-  background: var(--accent);
+/* The filled icon is the second cue: color is never the only sign of where you are. */
+.tab-item.is-active svg {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .tab-icon {
@@ -476,6 +467,17 @@ img {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Only overdue jobs are counted. Anything else worth a look is a dot. */
+.tab-badge.is-soon {
+  top: -2px;
+  left: calc(100% - 4px);
+  min-width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--text-2);
 }
 
 /* ---------- tablet rail and desktop sidebar ---------- */
@@ -714,7 +716,7 @@ img {
     font-weight: 500;
   }
 
-  .side-dot {
+  .side-dot.is-overdue {
     display: none;
   }
 
@@ -756,8 +758,11 @@ img {
     overscroll-behavior: contain;
   }
 
-  .side-links .side-link {
+  .side-link {
     flex: none;
+    gap: 2px;
+    min-height: 46px;
+    padding-block: 4px;
   }
 
   .side-links .side-link:focus-visible {
@@ -929,11 +934,11 @@ img {
 /* ---------- sections and grouped lists ---------- */
 
 .section {
-  margin-top: var(--space-12);
+  margin-top: var(--space-8);
 }
 
 .page-head + .section {
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
 }
 
 /* Labels sit on the gutter line, the same edge as the text of the rows below. */
@@ -1025,18 +1030,6 @@ button.row:focus-visible {
   outline-offset: -2px;
 }
 
-.row + .row::before,
-.row-wrap + .row-wrap::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: var(--gutter);
-  left: var(--gutter);
-  height: 0.5px;
-  background: var(--line);
-  z-index: 2;
-}
-
 .row-wrap {
   position: relative;
 }
@@ -1103,6 +1096,29 @@ button.row:focus-visible {
   font-size: var(--text-subhead);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* With larger text, what stood beside the words moves under them, so no word breaks in two. */
+@media (max-width: 19em) {
+  .row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .row-main {
+    flex-basis: 55%;
+  }
+
+  .row-chevron {
+    order: 1;
+  }
+
+  .row-value {
+    order: 2;
+    flex-basis: 100%;
+    max-width: none;
+    text-align: left;
+  }
 }
 
 /* On the narrowest phones a row grows a line instead of cutting its words off. */
@@ -1300,17 +1316,6 @@ button.row:focus-visible {
 
 .starter-item {
   position: relative;
-}
-
-.starter-item + .starter-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: calc(22px + 16px);
-  height: 0.5px;
-  background: var(--line);
-  z-index: 2;
 }
 
 .starter-row {
@@ -1651,6 +1656,28 @@ select.input {
   color: var(--text);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(29, 36, 32, 0.12);
+}
+
+/* A page's views, as words. The line hugs its word, and each word keeps 10px of its own on either side to tap. */
+.segmented.is-plain {
+  gap: 0;
+  margin-inline: -10px;
+  padding: 0;
+  background: none;
+}
+
+.segmented.is-plain button {
+  flex: none;
+  padding: 0 10px;
+  font-size: 1rem;
+}
+
+.segmented.is-plain button[aria-pressed='true'],
+:root[data-theme='dark'] .segmented.is-plain button[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 7px;
 }
 
 .switch {
@@ -2302,11 +2329,6 @@ select.input {
   transform: none;
 }
 
-/* The line between two jobs starts where their names do. */
-.swipe-shell + .swipe-shell.row-wrap::before {
-  left: calc(var(--gutter) + var(--ring) + 14px);
-}
-
 .task-row {
   flex: 1;
   min-width: 0;
@@ -2320,7 +2342,7 @@ select.input {
   outline-offset: -2px;
 }
 
-/* A job's own name always shows in full, with "High" right behind it. */
+/* A job is two lines: its name, always in full, then the time left with how often it comes round beside it. */
 .task-row .row-title {
   display: block;
   overflow: visible;
@@ -2330,13 +2352,11 @@ select.input {
   text-wrap: pretty;
 }
 
-/* High priority is said in words beside the title, not with a mark. */
-.row-title.is-high::after {
-  content: 'High';
-  margin-left: var(--space-2);
-  color: var(--text-3);
-  font-size: var(--text-footnote);
-  font-weight: 400;
+.task-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
 }
 
 .storage-line {
@@ -3416,37 +3436,21 @@ select.input {
 
 .tip {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
   padding: var(--row-pad) 0;
 }
 
-.tip + .tip {
-  border-top: 0.5px solid var(--line);
-}
+@media (max-width: 19em) {
+  .tip {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.tip-mark {
-  display: grid;
-  place-items: center;
-  height: 22px;
-  color: var(--text-3);
-}
-
-.tip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.8;
-}
-
-.tip.is-planned .tip-mark {
-  color: var(--cool);
-}
-
-.tip.is-done .tip-mark {
-  color: var(--green);
+  /* Plan lines up with the words above it, not with its own padding. */
+  .tip-actions {
+    margin-left: -16px;
+  }
 }
 
 .tip-title {
@@ -3481,10 +3485,6 @@ select.input {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.feed li + li {
-  border-top: 0.5px solid var(--line);
 }
 
 .feed-row {
@@ -3726,20 +3726,6 @@ a.feed-row:focus-visible {
   flex: none;
 }
 
-.inline-empty {
-  padding: 16px 0;
-}
-
-.inline-empty p {
-  color: var(--text-2);
-  font-size: var(--text-subhead);
-}
-
-.inline-empty .text-button {
-  margin-top: 4px;
-  font-size: var(--text-subhead);
-}
-
 .form-segment {
   margin-bottom: 12px;
 }
@@ -3750,14 +3736,6 @@ a.feed-row:focus-visible {
 }
 
 /* ---------- the opening screen ---------- */
-
-.home-status {
-  font-weight: 500;
-}
-
-.home-status-clause.is-overdue {
-  color: var(--red);
-}
 
 /* Focus lands on the list once the starter jobs have become one. It isn't a control, so it draws no ring. */
 .task-list:focus {
@@ -3824,12 +3802,6 @@ a.feed-row:focus-visible {
     --text-3: var(--text-2);
     --line: var(--control-line);
     --line-strong: var(--control-line);
-  }
-
-  .row + .row::before,
-  .row-wrap + .row-wrap::before,
-  .starter-item + .starter-item::before {
-    height: 1px;
   }
 }
 
@@ -4644,10 +4616,6 @@ a.feed-row:focus-visible {
   padding: 16px 0;
 }
 
-.buy-list li + li {
-  border-top: 0.5px solid var(--line);
-}
-
 .buy-label {
   color: var(--text-2);
   font-size: 0.9375rem;
@@ -5126,9 +5094,10 @@ a.feed-row:focus-visible {
 
 /* The drawing's last 16 units are the front path, which runs down over the ground. */
 .page-head.scene > .house {
+  --house: min(32vw, 120px);
   flex: none;
-  width: min(38vw, 168px);
-  margin: 0 0 calc(min(38vw, 168px) * -16 / 168) auto;
+  width: var(--house);
+  margin: 0 0 calc(var(--house) * -16 / 168) auto;
 }
 
 @media (min-width: 768px) {
@@ -5145,8 +5114,7 @@ a.feed-row:focus-visible {
   }
 
   .page-head.scene > .house {
-    width: 220px;
-    margin-bottom: calc(220px * -16 / 168);
+    --house: 180px;
   }
 }
 
@@ -5443,12 +5411,6 @@ a.feed-row:focus-visible {
   transform: scale(0.95);
 }
 
-@media (max-width: 767px) {
-  .page-actions .round-button.is-add {
-    display: none;
-  }
-}
-
 /* While the keyboard is up the bars step aside instead of jumping up above it. */
 @media (max-width: 767px) {
   .tab-bar,
@@ -5637,39 +5599,54 @@ html {
   margin-top: var(--space-3);
 }
 
-.section.task-tools {
-  margin-top: var(--space-4);
-}
-
-.section.task-tools + .section,
-.section.task-tools + .task-list > .section:first-child {
-  margin-top: var(--space-3);
-}
-
-.segmented + .status-bar {
-  margin-top: var(--space-4);
-}
-
-/* Calendar and Costs have no status bar to hold their heading off the tabs. */
-.task-tools > .segmented:last-child {
-  margin-bottom: var(--space-3);
-}
-
-/* How the open jobs stand, in the rings' own three colors. */
+/* How the open jobs stand, in the rings' own three colors: a band along the foot of the picture, edge to edge. */
 .status-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   align-items: start;
-  gap: 4px var(--space-2);
+  row-gap: 4px;
+  margin-inline: calc(var(--gutter) * -1);
 }
 
 .status-track {
   grid-column: 1 / -1;
   display: flex;
   gap: 2px;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
-  border-radius: 4px;
+}
+
+/* The picture is a card here, so the bar steps down from it and has ends of its own. */
+@media (min-width: 768px) {
+  .status-bar {
+    margin: var(--space-4) 0 0;
+  }
+
+  .status-track {
+    border-radius: 3px;
+  }
+}
+
+/* One line: the views on the left, the order on the right. */
+.task-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.task-list > .section-hint {
+  margin-top: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-footnote);
+}
+
+.task-tools + .section,
+.task-list > .section-hint + .section,
+.task-list > .section:first-child {
+  margin-top: var(--space-2);
 }
 
 .status-track i {
@@ -5701,6 +5678,7 @@ html {
   align-items: center;
   gap: 0 4px;
   min-height: 44px;
+  padding-inline: var(--space-1);
   border-radius: var(--r-sm);
   color: var(--text-2);
   font-size: var(--text-footnote);
@@ -5740,24 +5718,17 @@ html {
   font-weight: 600;
 }
 
-/* Sits in the first heading: 44px to tap without making that line any taller. */
 .sort-by {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-block: -12px;
-  color: var(--text-2);
-  font-size: var(--text-footnote);
-  pointer-events: auto;
-}
-
-.sort-by select {
   min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px 0 var(--space-2);
   border: 0;
-  background: transparent;
-  color: var(--text);
+  appearance: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' stroke='%2376849a' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right center;
+  color: var(--text-2);
   /* 16px or more stops iPhone zooming the page when the menu opens. */
-  font-size: max(16px, var(--text-footnote));
+  font-size: max(16px, 1rem);
   font-weight: 500;
   font-family: inherit;
+  text-align-last: right;
 }

@@ -82,7 +82,7 @@ export function ThingCover({ systemId, itemId }: { systemId?: string; itemId?: s
         {covers.map((cover) => (
           <CoverRow key={cover.id} cover={cover} now={now} here />
         ))}
-        {covers.length === 0 && <Row title="Add its warranty" sub="Homebase tells you two months before it ends" wrap to={add} />}
+        {covers.length === 0 && <Row title="Add its warranty" to={add} />}
       </Group>
       {claimable && <CoverActions cover={claimable} />}
     </Section>

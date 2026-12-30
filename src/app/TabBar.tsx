@@ -75,7 +75,7 @@ export function TabBar({ badges }: { badges: Partial<Record<Area['id'], Badge>> 
               <Icon size={22} />
               {badge && (
                 <span className={`tab-badge is-${badge.tone}`} aria-hidden="true">
-                  {badge.count > 9 ? '9+' : badge.count}
+                  {badge.tone === 'overdue' && (badge.count > 9 ? '9+' : badge.count)}
                 </span>
               )}
             </span>

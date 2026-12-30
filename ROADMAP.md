@@ -21,7 +21,7 @@ Homebase ships local-first with offline guided help. Each future feature below n
 - Only say what you were told: no invented last-done dates; "Not sure" says so and stores a first-due date.
 - A Done you can see: completing a job shows a message with the next date and an Undo.
 - Log something done: Quick Add can record a job that was never on the list.
-- Home tells the whole picture: one status line, the next jobs, and alert rows that can be hidden.
+- The app opens on every job, soonest first, under a bar that counts what's overdue, due soon and on track.
 - Data safety at first value: Storage and install guidance, a save-a-backup option before Erase, and a plain message when a save fails.
 - Accessibility floor: 44px hit areas, a "Messages" region for toasts, native-style radio keys and focus that is never lost.
 - Home Health Check: eight safety steps (water, electrical and gas shut-offs, alarms, systems, an emergency contact), reached from Property, with progress that never counts "0 overdue".

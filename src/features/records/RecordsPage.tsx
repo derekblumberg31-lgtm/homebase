@@ -5,11 +5,10 @@ import type { HomeRecord, RecordKind } from '../../data/types';
 import { formatCurrency, formatDate } from '../../lib/dates';
 import { useCloseLink } from '../../lib/useCloseLink';
 import { Chips } from '../../ui/controls';
-import { Plus } from '../../ui/Icons';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
 import { CoverRow } from './CoverParts';
-import { coversFor, endingWithin } from './coverage';
+import { coversFor } from './coverage';
 import { RECORD_KIND_LABEL } from './labels';
 import { RecordForm } from './RecordForm';
 
@@ -54,37 +53,36 @@ export function RecordsPage() {
   const records = useMemo(() => [...data.records].sort((a, b) => (b.date ?? b.createdAt).localeCompare(a.date ?? a.createdAt)), [data.records]);
   const byKind = (f: 'paperwork' | 'contractors' | 'notes') => records.filter((r) => FILTER_KINDS[f].includes(r.kind)).map(rowFor);
   const covers = coversFor(data, now);
-  const ending = endingWithin(data, now).length;
 
   function closeForm() {
     setAdding(null);
     if (newKind) closeLink();
   }
 
-  const sections: { id: Exclude<Filter, 'all'>; title: string; rows: ReactElement[]; empty: { title: string; body: string; kind: RecordKind; action: string } }[] = [
+  const sections: { id: Exclude<Filter, 'all'>; title: string; rows: ReactElement[]; add: { kind: RecordKind; label: string } }[] = [
     {
       id: 'warranties',
       title: 'Warranty vault',
       rows: covers.map((cover) => <CoverRow key={cover.id} cover={cover} now={now} />),
-      empty: { title: 'No warranties yet', body: 'Save warranties and insurance with their end dates. Homebase reminds you two months before one runs out.', kind: 'warranty', action: 'Add a warranty' },
+      add: { kind: 'warranty', label: 'Add a warranty' },
     },
     {
       id: 'paperwork',
       title: 'Receipts, manuals and documents',
       rows: byKind('paperwork'),
-      empty: { title: 'No paperwork filed', body: 'Snap the receipt for a new appliance, or save a manual so the model number is always at hand.', kind: 'receipt', action: 'Add a receipt' },
+      add: { kind: 'receipt', label: 'Add a receipt' },
     },
     {
       id: 'contractors',
       title: 'Contractors',
       rows: byKind('contractors'),
-      empty: { title: 'No contractors saved', body: 'Keep the plumber, electrician and HVAC company you trust, with their numbers, in one place.', kind: 'contractor', action: 'Add a contractor' },
+      add: { kind: 'contractor', label: 'Add a contractor' },
     },
     {
       id: 'notes',
       title: 'Household notes',
       rows: byKind('notes'),
-      empty: { title: 'No notes yet', body: 'Alarm codes, where the shutoff valves are, which breaker runs the garage.', kind: 'note', action: 'Add a note' },
+      add: { kind: 'note', label: 'Add a note' },
     },
   ];
   const visible = filter === 'all' ? sections : sections.filter((s) => s.id === filter);
@@ -108,13 +106,7 @@ export function RecordsPage() {
   return (
     <Page
       title="Records"
-      subtitle={data.records.length ? `${data.records.length} ${data.records.length === 1 ? 'record' : 'records'}${ending ? ` · ${ending} ending soon` : ''}` : 'Warranties, receipts, manuals, contractors and notes'}
       search
-      actions={
-        <button type="button" className="round-button is-add" aria-label="Add a record" onClick={() => setAdding('warranty')}>
-          <Plus size={20} />
-        </button>
-      }
     >
       {data.records.length === 0 && covers.length === 0 ? (
         <div className="section">
@@ -128,47 +120,24 @@ export function RecordsPage() {
         </div>
       ) : (
         <>
-          <div className="section records-tools">
-            <Chips label="Show" value={filter} onChange={setFilter} options={FILTERS} />
-          </div>
-
-          {visible.map((section) =>
-            section.rows.length === 0 && filter === 'all' ? (
-              <Section key={section.id} title={section.title}>
-                <div className="group">
-                  <div className="inline-empty">
-                    <p>{section.empty.body}</p>
-                    <button type="button" className="text-button" onClick={() => setAdding(section.empty.kind)}>
-                      {section.empty.action}
-                    </button>
-                  </div>
-                </div>
-              </Section>
-            ) : section.rows.length === 0 ? (
-              <Section key={section.id} title={section.title}>
-                <EmptyState
-                  inline
-                  title={section.empty.title}
-                  body={section.empty.body}
-                  action={{ label: section.empty.action, onClick: () => setAdding(section.empty.kind) }}
-                />
-              </Section>
-            ) : (
-              <Section key={section.id} title={section.title} aside={String(section.rows.length)}>
-                <Group>{section.rows}</Group>
-              </Section>
-            ),
+          {/* The sections below say the same; the filter earns its line once they run past a screen. */}
+          {(data.records.length > 8 || filter !== 'all') && (
+            <div className="section records-tools">
+              <Chips label="Show" value={filter} onChange={setFilter} options={FILTERS} />
+            </div>
           )}
+
+          {visible.map((section) => (
+            <Section key={section.id} title={section.title}>
+              <Group>{section.rows.length ? section.rows : <Row title={section.add.label} tone="action" onClick={() => setAdding(section.add.kind)} />}</Group>
+            </Section>
+          ))}
         </>
       )}
 
-      <Section title="Service history">
+      <Section>
         <Group>
-          <Row
-            title="Everything done around the home"
-            sub={data.serviceEvents.length ? `${data.serviceEvents.length} ${data.serviceEvents.length === 1 ? 'job' : 'jobs'} recorded` : 'Filled in as you mark tasks done'}
-            to="/records/service-history"
-          />
+          <Row title="Service history" value={data.serviceEvents.length || undefined} to="/records/service-history" />
         </Group>
       </Section>
 

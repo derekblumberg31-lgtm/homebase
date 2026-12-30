@@ -23,7 +23,7 @@ export function ReplacementsPage() {
   const [pricing, setPricing] = useState<HomeSystem | null>(null);
 
   return (
-    <Page title="Replacement planner" subtitle="The big things that wear out, and what to put aside." back={{ to: '/property', label: 'Property' }}>
+    <Page title="Replacement planner" back={{ to: '/property', label: 'Property' }}>
       {rows.length === 0 ? (
         <div className="section">
           <EmptyState primary title="No systems yet" body="Add your roof, heating and water heater with the year each was installed to see what’s likely to come up." action={{ label: 'Open Home Systems', to: '/property/systems' }} />
@@ -33,8 +33,8 @@ export function ReplacementsPage() {
           {(monthly > 0 || dueNow > 0) && (
             <Section title="To put aside">
               <Group>
-                {monthly > 0 && <Row title="Each month" sub="Covers each one by its year" value={formatCurrency(monthly)} />}
-                {dueNow > 0 && <Row title="Ready now" sub="Already past the usual life" value={formatCurrency(dueNow)} />}
+                {monthly > 0 && <Row title="Each month" value={formatCurrency(monthly)} />}
+                {dueNow > 0 && <Row title="Now, for what’s past its usual life" value={formatCurrency(dueNow)} />}
               </Group>
             </Section>
           )}

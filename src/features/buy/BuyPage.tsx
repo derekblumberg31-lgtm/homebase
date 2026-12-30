@@ -32,7 +32,6 @@ export function BuyPage() {
   return (
     <Page
       title="What to buy"
-      subtitle="Sizes and colors to have with you in a store."
       back={{ to: '/property', label: 'Property' }}
       actions={
         entries.length > 0 ? (

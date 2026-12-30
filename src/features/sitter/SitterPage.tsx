@@ -55,7 +55,7 @@ export function SitterPage() {
   }
 
   return (
-    <Page title="House-sitter sheet" subtitle="What a sitter or guest needs, on one page." back={{ to: '/property', label: 'Property' }}>
+    <Page title="House-sitter sheet" back={{ to: '/property', label: 'Property' }}>
       <div className="report-controls">
         <Section title="Include" foot="Anyone you give this to can read it, so tell them alarm codes in person.">
           <Group>

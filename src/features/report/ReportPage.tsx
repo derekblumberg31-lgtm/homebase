@@ -22,7 +22,7 @@ export function ReportPage() {
     .join(' · ');
 
   return (
-    <Page wide title="Home report" subtitle="Print it, or save it as a PDF from the print dialog." back={{ to: '/property', label: 'Property' }}>
+    <Page wide title="Home report" back={{ to: '/property', label: 'Property' }}>
       <div className="report-controls">
         <div className="button-stack">
           <button type="button" className="button is-primary is-block" onClick={() => window.print()}>
@@ -34,7 +34,6 @@ export function ReportPage() {
             <div className="row">
               <span className="row-main">
                 <span className="row-title">Include costs</span>
-                <span className="row-sub is-wrap">Off by default. A report is often shared with a buyer.</span>
               </span>
               <Switch checked={includeCosts} onChange={setIncludeCosts} label="Include costs" />
             </div>

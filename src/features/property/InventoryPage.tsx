@@ -32,7 +32,7 @@ export function InventoryPage() {
   return (
     <Page
       title="Home Inventory"
-      subtitle={items.length ? [`${items.length} ${items.length === 1 ? 'item' : 'items'}`, total ? `${formatCurrency(Math.round(total))} recorded value` : null].filter(Boolean).join(' · ') : undefined}
+      subtitle={total ? `${formatCurrency(Math.round(total))} recorded value` : undefined}
       back={{ to: '/property', label: 'Property' }}
       actions={<button type="button" className="button is-quiet" onClick={() => setAdding(true)}>Add</button>}
     >

@@ -52,7 +52,7 @@ export function RoomPage() {
           {tasks.map(({ task, info }) => (
             <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />
           ))}
-          {tasks.length === 0 && <Row title="Add a task" sub="Nothing is due in this room" to={addTask} />}
+          {tasks.length === 0 && <Row title="Add a task" to={addTask} />}
         </Group>
       </Section>
 
@@ -64,7 +64,7 @@ export function RoomPage() {
           {items.map((item) => (
             <Row key={item.id} title={item.name} sub={[item.brand, item.model].filter(Boolean).join(' ') || undefined} to={item.kind === 'key' ? `/property/keys/${item.id}` : `/property/items/${item.id}`} />
           ))}
-          {empty && <Row title="Add an item" sub="Nothing is listed in this room" to={addItem} />}
+          {empty && <Row title="Add an item" to={addItem} />}
         </Group>
       </Section>
 

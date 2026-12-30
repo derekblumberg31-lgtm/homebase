@@ -62,6 +62,7 @@ export function TaskDetailPage() {
   function exportCalendar() {
     try {
       downloadCalendar([task!], `${task!.name.replace(/[^\w]+/g, '-').toLowerCase()}.ics`);
+      toast('Calendar file saved. Open it to add this job. It won’t follow later changes.', { action: { label: 'How', run: () => navigate('/settings/calendar') } });
     } catch {
       toast('The calendar file couldn’t be saved. Try again.', { tone: 'error' });
     }
@@ -121,8 +122,7 @@ export function TaskDetailPage() {
           {task.recurring ? (
             <>
               <Row title="Last done" value={lastDoneKnown(task) ? formatDate(task.lastDoneAt) : 'Not recorded yet'} />
-              <Row title={info.status === 'overdue' ? 'Was due' : 'Due'} sub={item?.car && task.byMiles ? `At ${aboutMiles(item.car, toDateInput(info.dueDate))}` : undefined} value={formatDate(info.dueDate)} />
-              {task.nextDue && <Row title="Moved" sub="Snoozed or rescheduled. The usual rhythm returns after you mark it done." value={formatDate(task.nextDue)} wrap />}
+              <Row title={info.status === 'overdue' ? 'Was due' : 'Due'} sub={[task.nextDue && 'Moved this once', item?.car && task.byMiles && `At ${aboutMiles(item.car, toDateInput(info.dueDate))}`].filter(Boolean).join(' · ') || undefined} value={formatDate(info.dueDate)} />
             </>
           ) : (
             <Row title={task.status === 'done' ? 'Finished' : 'Do by'} value={formatDate(task.status === 'done' ? task.lastDoneAt : info.dueDate)} />
@@ -130,7 +130,7 @@ export function TaskDetailPage() {
           {task.recurring && <Row title="Repeats" value={repeatText(task)} />}
           {task.cost != null && <Row title={task.recurring ? 'Cost each time' : 'Estimated cost'} value={formatCurrency(task.cost)} />}
           {yearly > 0 && <Row title="Per year" value={formatCurrency(Math.round(yearly))} />}
-          <Row title="Priority" value={PRIORITY_LABEL[taskPriority(task)].replace(' priority', '')} />
+          {taskPriority(task) !== 'normal' && <Row title="Priority" value={PRIORITY_LABEL[taskPriority(task)].replace(' priority', '')} />}
           <Row title="Category" value={`${CATEGORY_META[taskCategory(task)].label}${task.seasonal ? ' · Seasonal' : ''}`} />
           {room && <Row title="Room" value={room.name} to={`/property/rooms/${room.id}`} />}
           {item && <Row title="For" value={item.name} to={`/property/items/${item.id}`} />}
@@ -145,12 +145,8 @@ export function TaskDetailPage() {
         </Section>
       )}
 
-      <Section title="Service history" aside={history.length ? <Link to="/records/service-history">All</Link> : undefined}>
-        {history.length === 0 ? (
-          <div className="group">
-            <EmptyState inline title="Not done in Homebase yet" body="Each time you mark it done, the date, cost and note are kept here." />
-          </div>
-        ) : (
+      {history.length > 0 && (
+        <Section title="Service history" aside={<Link to="/records/service-history">All</Link>}>
           <Group>
             {history.map((event) => (
               <Row
@@ -161,20 +157,14 @@ export function TaskDetailPage() {
               />
             ))}
           </Group>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <div className="button-stack">
         {task.status === 'open' && (
-          <>
-            <button type="button" className="button is-quiet" onClick={exportCalendar}>
-              Add to my calendar (.ics file)
-            </button>
-            <p className="section-foot">The calendar entry won’t move when you mark it done.</p>
-            <Link className="button is-quiet" to="/settings/calendar">
-              How to add it to your calendar ›
-            </Link>
-          </>
+          <button type="button" className="button is-quiet" onClick={exportCalendar}>
+            Add to my calendar
+          </button>
         )}
         <button type="button" className="button is-danger-quiet" onClick={() => setDeleting(true)}>
           Delete task

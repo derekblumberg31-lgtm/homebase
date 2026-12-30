@@ -7,7 +7,7 @@ import type { AssistantProvider } from './provider';
 export function AssistantPage({ provider }: { provider?: AssistantProvider }) {
   const [params] = useSearchParams();
   return (
-    <Page title="Homie" subtitle="Ask about your home or your car." search>
+    <Page title="Homie" search>
       <AssistantChat provider={provider} initialQuestion={params.get('q') ?? undefined} />
     </Page>
   );

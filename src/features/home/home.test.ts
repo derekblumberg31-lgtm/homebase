@@ -6,7 +6,7 @@ import { firstNameOf } from '../../session/session';
 import { LocalGuideProvider } from '../assistant/provider';
 import { systemAgeDetail } from '../property/labels';
 import { taskCategory, taskMetaLine } from '../tasks/meta';
-import { homeStatusFor, homeTitle, skyAt, seasonalTipsFor, timelineFor } from './insights';
+import { homeTitle, skyAt, seasonalTipsFor, timelineFor } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
 import { buildStarterTask, chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
@@ -192,38 +192,6 @@ describe('the sky over the house', () => {
   });
 });
 
-describe('the status sentence', () => {
-  const status = (data: HomeData) => homeStatusFor(data, NOW);
-  const late = (id: string) => task({ id, lastDoneAt: '2026-06-01' });
-  const dueNov3 = (id: string) => task({ id, lastDoneAt: '2026-08-05' });
-  const hvacNov30 = task({ id: 'next', lastDoneAt: '2026-09-01' });
-
-  it('says nothing before there are any jobs', () => {
-    expect(status(home({ records: [record({ expiresAt: '2026-11-05' })] }))).toBeNull();
-  });
-
-  it('names overdue jobs first, then the others due this week', () => {
-    expect(status(home({ tasks: [late('a'), late('b')] }))).toMatchObject({ tone: 'overdue', text: '2 jobs are overdue' });
-    expect(status(home({ tasks: [late('a'), dueNov3('b'), dueNov3('c')] }))).toMatchObject({ clauses: ['1 job is overdue', '2 more are due this week'], waiting: 3 });
-  });
-
-  it('counts jobs due within seven days', () => {
-    expect(status(home({ tasks: [dueNov3('a'), dueNov3('b')] }))).toMatchObject({ tone: 'attention', text: '2 jobs are due this week' });
-    expect(status(home({ tasks: [task({ lastDoneAt: '2026-07-29' })] }))?.text).toBe('1 job is due this week');
-  });
-
-  it('is only about jobs: a warranty ending is left to its own list', () => {
-    expect(status(home({ tasks: [hvacNov30], records: [record({ expiresAt: '2026-11-05' })] }))).toMatchObject({ tone: 'clear', text: 'No jobs are due this week' });
-    expect(status(home({ tasks: [task({ id: 'x', lastDoneAt: '2026-08-06' })] }))?.text).toBe('No jobs are due this week');
-    expect(status(home({ tasks: [{ ...hvacNov30, status: 'done' }] }))?.text).toBe('Every job is done');
-  });
-
-  it('reads "N jobs are due this week" for freshly added not-sure starter jobs', () => {
-    const starters = ['a', 'b', 'c'].map((id) => task({ id, lastDoneAt: '2026-10-27', dueDate: '2026-11-03', intervalDays: 365 }));
-    expect(status(home({ tasks: starters }))?.text).toBe('3 jobs are due this week');
-  });
-});
-
 describe('Assistant answers from home data', () => {
   const data = home({
     property: { id: 'property', nickname: 'Maple Street', yearBuilt: 1998, updatedAt: '' },
@@ -313,14 +281,13 @@ describe('starter jobs', () => {
     expect(starterSubLine(furnace, 'not-sure', NOW)).toBe('Yearly · Due within a week');
   });
 
-  it('adds one ticked job and Home reads "1 job is due this week"', async () => {
+  it('adds one ticked job, due within a week', async () => {
     const store = await freshStore();
     const [furnace] = starterJobsFor(store.getSnapshot(), NOW);
     await addStarterJobs(store, [{ job: furnace, choice: 'not-sure' }], NOW);
     const data = store.getSnapshot();
     expect(data.tasks).toHaveLength(1);
     expect(data.tasks[0].dueDate).toBe('2026-11-03');
-    expect(homeStatusFor(data, NOW)?.text).toBe('1 job is due this week');
   });
 
   it('adds two jobs, marks the tip planned, logs both, and Undo puts it all back', async () => {

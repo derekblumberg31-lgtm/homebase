@@ -12,7 +12,7 @@ import { rescheduleTask, snoozeTask, completeTask } from '../tasks/actions';
 import { inferTask, guessForJob } from '../tasks/infer';
 import { getTaskInfo, lastDoneKnown } from '../tasks/taskMath';
 import { guessFields } from '../tasks/infer';
-import { healthDoneText, healthPageSummary, healthRowText, savedLocation, starterCheckFor, STARTER_STEPS } from './starter';
+import { healthDoneText, healthPageSummary, savedLocation, starterCheckFor, STARTER_STEPS } from './starter';
 import { markNotApplicable, markTested, reopenStep, saveLocation } from './starterActions';
 
 const home = (over: Partial<HomeData> = {}): HomeData => ({ ...emptyData(), ...over });
@@ -247,15 +247,12 @@ describe('Health Check progress figures agree', () => {
     expect(check.done).toBe(n);
     const figure = `${n} of 8 done`;
     expect(healthDoneText(check)).toBe(figure);
-    expect(healthRowText(check).startsWith(figure)).toBe(true);
     expect(healthPageSummary(check).startsWith(figure)).toBe(true);
-    for (const text of [healthRowText(check), healthPageSummary(check)]) expect(text).not.toMatch(/%|set up/);
+    expect(healthPageSummary(check)).not.toMatch(/%|set up/);
   });
 
-  it('drops the minutes at 8 of 8 and pluralises steps left', () => {
-    expect(healthRowText(starterCheckFor(withDone(8)))).toBe('8 of 8 done');
-    expect(healthRowText(starterCheckFor(withDone(3)))).toMatch(/^3 of 8 done · about \d+ min$/);
-    expect(healthPageSummary(starterCheckFor(withDone(7)))).toMatch(/1 step left/);
-    expect(healthPageSummary(starterCheckFor(withDone(3)))).toMatch(/5 steps left/);
+  it('drops the minutes at 8 of 8', () => {
+    expect(healthPageSummary(starterCheckFor(withDone(8)))).toBe('8 of 8 done');
+    expect(healthPageSummary(starterCheckFor(withDone(3)))).toMatch(/^3 of 8 done, about \d+ minutes left$/);
   });
 });

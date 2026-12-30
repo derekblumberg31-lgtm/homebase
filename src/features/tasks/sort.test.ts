@@ -53,7 +53,7 @@ describe('groupTasks', () => {
   });
 
   it('lists everything by date alone, soonest first', () => {
-    expect(shape('deadline')).toEqual([['All tasks', 'late', 'late-high', 'soon', 'fine', 'later']]);
+    expect(shape('deadline')).toEqual([[undefined, 'late', 'late-high', 'soon', 'fine', 'later']]);
   });
 
   it('sorts by cost, room and newest without losing a job', () => {

@@ -81,7 +81,6 @@ function HealthStepRow({ step, onStart }: { step: StarterStep; onStart: () => vo
           <span className="health-minutes">{done ? 'Done' : na ? 'Doesn’t apply' : `About ${step.minutes} min`}</span>
         </div>
         {done && step.saved?.note ? <p className="health-why">Saved: {step.saved.note}</p> : !done && !na && <p className="health-why">{step.why}</p>}
-        {done && step.auto && <p className="health-why">Already in Homebase.</p>}
         <div className="health-actions">
           {!done && !na && (
             <button type="button" className="text-button is-strong" onClick={onStart}>

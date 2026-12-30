@@ -21,7 +21,8 @@ export type OpenStatus = keyof typeof STATUS_LABEL;
 export const OPEN_STATUSES = Object.keys(STATUS_LABEL) as OpenStatus[];
 
 export interface TaskGroup {
-  title: string;
+  /** Left out when the sort menu already says it. */
+  title?: string;
   items: TaskItem[];
 }
 
@@ -33,14 +34,14 @@ const byDeadline = (a: TaskItem, b: TaskItem) => a.info.dueDate.getTime() - b.in
 /** Orders the open jobs and splits them under headings that say why they are in that order. Empty groups are left out. */
 export function groupTasks(items: TaskItem[], sort: TaskSort, rooms: Pick<Room, 'id' | 'name'>[]): TaskGroup[] {
   const soonest = [...items].sort(compareUrgency);
-  const pick = (title: string, test: (item: TaskItem) => boolean, order?: (a: TaskItem, b: TaskItem) => number): TaskGroup => {
+  const pick = (title: string | undefined, test: (item: TaskItem) => boolean, order?: (a: TaskItem, b: TaskItem) => number): TaskGroup => {
     const found = soonest.filter(test);
     return { title, items: order ? found.sort(order) : found };
   };
   const groups = (): TaskGroup[] => {
     switch (sort) {
       case 'deadline':
-        return [pick('All tasks', () => true, byDeadline)];
+        return [pick(undefined, () => true, byDeadline)];
       case 'urgency':
         return OPEN_STATUSES.map((status) => pick(STATUS_LABEL[status], (item) => item.info.status === status, highFirst));
       case 'priority':
@@ -55,7 +56,7 @@ export function groupTasks(items: TaskItem[], sort: TaskSort, rooms: Pick<Room, 
         ];
       }
       case 'newest':
-        return [pick('Newest first', () => true, (a, b) => b.task.createdAt.localeCompare(a.task.createdAt))];
+        return [pick(undefined, () => true, (a, b) => b.task.createdAt.localeCompare(a.task.createdAt))];
     }
   };
   return groups().filter((group) => group.items.length > 0);

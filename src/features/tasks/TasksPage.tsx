@@ -5,18 +5,16 @@ import type { Task } from '../../data/types';
 import { readFlag, writeFlag } from '../../lib/deviceFlags';
 import { useCloseLink } from '../../lib/useCloseLink';
 import { Segmented } from '../../ui/controls';
-import { Plus } from '../../ui/Icons';
 import { EmptyState, Group, Page, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
-import { HomeStatusLine } from '../home/HomeStatusLine';
 import { HouseDrawing } from '../home/HouseDrawing';
-import { currentSeason, homeStatusFor, homeTitle, skyAt } from '../home/insights';
+import { currentSeason, homeTitle, skyAt } from '../home/insights';
 import { StarterJobs } from '../home/StarterJobs';
 import { TaskRow } from './components';
 import { CalendarView } from './CalendarView';
 import { CostsView } from './CostsView';
 import { addTask } from './actions';
-import { asTaskSort, groupTasks, STATUS_LABEL, TASK_SORTS, type OpenStatus } from './sort';
+import { asTaskSort, groupTasks, TASK_SORTS, type OpenStatus } from './sort';
 import { StatusBar } from './StatusBar';
 import { TaskForm, type TaskDraft } from './TaskForm';
 import { withInfo } from './taskMath';
@@ -24,7 +22,7 @@ import { useTaskActions } from './useTaskActions';
 
 type View = 'list' | 'calendar' | 'costs';
 
-/** The opening screen: the house, how its jobs stand, and every open job counting down, soonest first unless sorted another way. */
+/** The opening screen: the house, a bar for how its jobs stand, and every open job counting down, soonest first unless sorted another way. */
 export function TasksPage() {
   const data = useData();
   const store = useStore();
@@ -67,7 +65,6 @@ export function TasksPage() {
   // Finishing the last job in the picked state shows everything again, not an empty list.
   const status = items.some((item) => item.info.status === picked) ? picked : null;
   const groups = groupTasks(status ? items.filter((item) => item.info.status === status) : items, sort, data.rooms);
-  const standing = useMemo(() => homeStatusFor(data, now), [data, now]);
   const sky = skyAt(now);
   const season = currentSeason(now);
   const list = useRef<HTMLDivElement>(null);
@@ -97,52 +94,56 @@ export function TasksPage() {
     toast(`${task.name} added`);
   }
 
-  const sortBy = items.length > 1 && (
-    <label className="sort-by">
-      Sort by
-      <select
-        value={sort}
-        onChange={(event) => {
-          const next = asTaskSort(event.target.value);
-          setSort(next);
-          writeFlag('homebase:task-sort', next);
-        }}
-      >
-        {TASK_SORTS.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-
   return (
     <Page
       title={homeTitle(data.property?.nickname)}
       docTitle="Tasks"
-      subtitle={standing && <HomeStatusLine status={standing} />}
-      scene={{ sky, season, drawing: <HouseDrawing dark={standing?.waiting} sky={sky} season={season} /> }}
+      scene={{ sky, season, drawing: <HouseDrawing dark={items.filter(({ info }) => info.status !== 'healthy').length} sky={sky} season={season} /> }}
       search
-      actions={
-        <button type="button" className="round-button is-add" aria-label="Add task" onClick={() => setForm({})}>
-          <Plus size={20} />
-        </button>
-      }
     >
       {(data.tasks.length > 0 || view === 'costs') && (
-        <div className="section task-tools">
-          <Segmented<View>
-            label="View"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'list', label: 'List' },
-              { value: 'calendar', label: 'Calendar' },
-              { value: 'costs', label: 'Costs' },
-            ]}
-          />
-          {view === 'list' && items.length > 1 && <StatusBar items={items} value={status} onChange={setPicked} />}
+        <div className="task-tools">
+          {items.length > 1 && (
+            <StatusBar
+              items={items}
+              value={view === 'list' ? status : null}
+              onChange={(next) => {
+                setPicked(next);
+                if (view !== 'list') setView('list');
+              }}
+            />
+          )}
+          <div className="task-views">
+            <Segmented<View>
+              plain
+              label="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'list', label: 'List' },
+                { value: 'calendar', label: 'Calendar' },
+                { value: 'costs', label: 'Costs' },
+              ]}
+            />
+            {view === 'list' && items.length > 1 && (
+              <select
+                className="sort-by"
+                aria-label="Sort by"
+                value={sort}
+                onChange={(event) => {
+                  const next = asTaskSort(event.target.value);
+                  setSort(next);
+                  writeFlag('homebase:task-sort', next);
+                }}
+              >
+                {TASK_SORTS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
       )}
 
@@ -154,15 +155,14 @@ export function TasksPage() {
         <CalendarView now={now} onDone={(t) => complete(t)} onAdd={(dueDate) => setForm({ dueDate })} />
       ) : (
         <div className="task-list" ref={list} tabIndex={-1}>
-          {/* Keyed by place, so the menu in the first heading keeps focus when the sort changes the headings. */}
-          {groups.map((group, index) => (
-            <Section key={index} title={status && sort === 'deadline' ? STATUS_LABEL[status] : group.title} aside={index === 0 && sortBy}>
-              {index === 0 && data.serviceEvents.length === 0 && (
-                <p className="section-hint">
-                  <span className="hint-touch">Tap a ring or swipe left to mark a job done.</span>
-                  <span className="hint-pointer">Click a ring to mark a job done.</span>
-                </p>
-              )}
+          {groups.length > 0 && data.serviceEvents.length === 0 && (
+            <p className="section-hint">
+              <span className="hint-touch">Tap a ring or swipe left to mark a job done.</span>
+              <span className="hint-pointer">Click a ring to mark a job done.</span>
+            </p>
+          )}
+          {groups.map((group) => (
+            <Section key={group.title ?? 'all'} title={group.title}>
               <Group>
                 {group.items.map(({ task, info }) => (
                   <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />

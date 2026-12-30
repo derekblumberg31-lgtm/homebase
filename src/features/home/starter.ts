@@ -226,16 +226,9 @@ export function healthDoneText(check: StarterCheck): string {
   return `${check.done} of ${check.total} done`;
 }
 
-/** The Home Health Check row on Property: the same figure, plus the time left while steps remain. */
-export function healthRowText(check: StarterCheck): string {
-  return check.complete ? healthDoneText(check) : `${healthDoneText(check)} · about ${check.minutesLeft} min`;
-}
-
-/** The Health Check page subtitle: the same figure, then how many steps are left. */
+/** The Health Check page subtitle: the same figure, then the time the rest takes. */
 export function healthPageSummary(check: StarterCheck): string {
-  if (check.complete) return `${healthDoneText(check)}. Your starter checklist is done.`;
-  const left = check.steps.filter((s) => s.status === 'todo').length;
-  return `${healthDoneText(check)}. ${left} ${left === 1 ? 'step' : 'steps'} left, about ${check.minutesLeft} minutes. Safety steps come first.`;
+  return check.complete ? healthDoneText(check) : `${healthDoneText(check)}, about ${check.minutesLeft} minutes left`;
 }
 
 /** Where the homeowner said a shutoff or panel is, for Homie. The note in Records wins over the step's copy. */
