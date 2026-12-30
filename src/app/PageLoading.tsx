@@ -4,7 +4,7 @@ export function PageLoading() {
   return (
     <div className="page">
       <div className="section">
-        <Skeleton rows={4} label="Opening Homebase" />
+        <Skeleton rows={4} label="Opening Domora" />
       </div>
     </div>
   );

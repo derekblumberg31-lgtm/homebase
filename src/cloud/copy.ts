@@ -2,7 +2,7 @@ import { formatRelativeTime } from '../lib/dates';
 import { DAY_MS } from '../lib/dates';
 import type { SyncState } from './syncEngine';
 
-/** Which of the three states Homebase is in. 'off' is every build without a Supabase project: nothing changes there. */
+/** Which of the three states Domora is in. 'off' is every build without a Supabase project: nothing changes there. */
 export type CloudState = 'off' | 'signed-out' | 'signed-in';
 
 /**
@@ -18,7 +18,7 @@ export const CLOUD_COPY = {
   leaves: {
     'signed-out': 'Nothing, unless you save a backup or calendar file yourself, or sign in to sync. There’s no analytics. Homie runs on the device.',
     'signed-in':
-      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. Homie runs on the device.',
+      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Domora service. No analytics. Homie runs on the device.',
   },
   cleared: 'Sign in again to bring back your home from your account, or restore a backup file.',
   recordFilesFoot: 'Photos and PDFs are stored on this device, included in backups, and synced to your account. Large photos are made smaller to keep backups quick.',
@@ -63,7 +63,7 @@ export function statusLabel(state: Pick<SyncState, 'status' | 'lastSyncedAt'>, n
     case 'cloud-reset':
       return 'Your cloud copy was reset';
     case 'newer-version':
-      return 'Paused: update Homebase';
+      return 'Paused: update Domora';
     case 'damaged':
       return 'Paused: the cloud copy is damaged';
     case 'over-limit':

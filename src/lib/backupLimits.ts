@@ -16,15 +16,15 @@ export const MAX_RESTORE_FILE_BYTES = 1024 * MB;
 export const MAX_CLOUD_BACKUP_BYTES = 50 * MB;
 /** Attached files in one backup. Years of receipts stay inside this. */
 export const MAX_BACKUP_FILES = 5000;
-/** One attached file once decoded. Homebase refuses files over 15 MB when they are attached (records and shut-off photos); this leaves wide room for older or imported data. */
+/** One attached file once decoded. Domora refuses files over 15 MB when they are attached (records and shut-off photos); this leaves wide room for older or imported data. */
 export const MAX_BACKUP_FILE_BYTES = 50 * MB;
 
 const mb = (bytes: number) => `${Math.round(bytes / MB)} MB`;
 
-export const tooBigFileMessage = (limit = MAX_RESTORE_FILE_BYTES) => `That file is too big to be a Homebase backup (over ${mb(limit)}), so nothing was changed. Check that you chose the .json file saved from Settings.`;
+export const tooBigFileMessage = (limit = MAX_RESTORE_FILE_BYTES) => `That file is too big to be a Domora backup (over ${mb(limit)}), so nothing was changed. Check that you chose the .json file saved from Settings.`;
 export const unreadableFileMessage = 'That file is too big for this device to open, so nothing was changed. Check that you chose the .json file saved from Settings.';
-export const tooManyFilesMessage = `That backup has more than ${MAX_BACKUP_FILES} attached files, which is more than Homebase restores at once. Nothing was changed. Check that you chose the .json file saved from Settings.`;
-export const fileTooBigMessage = `One attached file in that backup is over ${mb(MAX_BACKUP_FILE_BYTES)}, which is more than Homebase keeps. Nothing was changed. Check that you chose the .json file saved from Settings.`;
+export const tooManyFilesMessage = `That backup has more than ${MAX_BACKUP_FILES} attached files, which is more than Domora restores at once. Nothing was changed. Check that you chose the .json file saved from Settings.`;
+export const fileTooBigMessage = `One attached file in that backup is over ${mb(MAX_BACKUP_FILE_BYTES)}, which is more than Domora keeps. Nothing was changed. Check that you chose the .json file saved from Settings.`;
 /** For a cloud copy over a limit. The copy is not damaged, so it has its own wording. */
 export const cloudOverLimitMessage = `The cloud copy is larger than this device can bring over (limit ${mb(MAX_CLOUD_BACKUP_BYTES)}), so nothing was changed. Your home is still safe on the device that saved it.`;
 

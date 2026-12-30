@@ -20,10 +20,10 @@ export function reminderBody(data: Pick<HomeData, 'tasks' | 'records' | 'systems
   return parts.join('. ') + '.';
 }
 
-/** Once a day, while Homebase is open, a notification lists what's due or overdue. */
+/** Once a day, while Domora is open, a notification lists what's due or overdue. */
 export function useReminders() {
   const { settings, tasks, records, systems, items } = useData();
-  // A phone can keep Homebase suspended for days, so the check also runs when the date changes.
+  // A phone can keep Domora suspended for days, so the check also runs when the date changes.
   const today = toDateInput(new Date(useNow()));
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function useReminders() {
     } catch {
       return;
     }
-    showNotification('Homebase', { body, tag: 'homebase-daily' }).catch(() => {
+    showNotification('Domora', { body, tag: 'homebase-daily' }).catch(() => {
       // Tasks still shows everything due. Clearing the mark lets the next check try again.
       try {
         localStorage.removeItem(SENT_KEY);

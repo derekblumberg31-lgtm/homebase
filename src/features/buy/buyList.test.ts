@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import type { HomeRecord, HomeSystem } from '../../data/types';
 import { freshStore } from '../../test/freshStore';
 import { filterSizeFrom, filterSizeSuggestion, findBuyRecord, formatBuyList, parseBuyList } from './buyList';
@@ -43,7 +43,7 @@ describe('buy list', () => {
     const store = await freshStore();
     await store.put('records', note('What to buy', 'Furnace filter: 16x25x1'));
     const text = await buildBackup(store.getSnapshot(), await store.allFiles());
-    const { data, files } = parseHomebaseBackup(readBackup(text)!);
+    const { data, files } = parseDomoraBackup(readBackup(text)!);
     const restored = await freshStore();
     await restored.replaceAll(data, files);
     expect(parseBuyList(findBuyRecord(restored.getSnapshot().records)?.notes)).toEqual([{ label: 'Furnace filter', value: '16x25x1' }]);

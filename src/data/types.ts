@@ -1,5 +1,5 @@
 /**
- * Homebase's data model. Everything is stored on this device (IndexedDB); one backup file holds it
+ * Domora's data model. Everything is stored on this device (IndexedDB); one backup file holds it
  * all. Fields that future features need (year built, system install years, item values, providers)
  * exist from the start so those features can grow without migrations.
  */

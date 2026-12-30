@@ -12,7 +12,7 @@ export const SEND_FAILED =
   "Couldn’t send the code. Check the address and your connection.";
 export const CODE_FAILED =
   "That code didn’t work. Check it, or send a new one.";
-export const SAFARI_ONLY_LINE = "To use Google, open Homebase in Safari.";
+export const SAFARI_ONLY_LINE = "To use Google, open Domora in Safari.";
 const GOOGLE_FAILED = "Couldn’t reach Google. Try again, or use an email code.";
 
 type CloudSignIn = Pick<

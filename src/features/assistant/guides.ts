@@ -241,7 +241,7 @@ export const GUIDES: Guide[] = [
           { label: 'Gas furnace', reply: 'Check the thermostat, power switch and filter first. Relight a pilot only by following the label on the unit exactly; never if you smell gas.', tone: 'ok' },
           { label: 'Electric or heat pump', reply: 'Check the thermostat mode and both breakers (indoor and outdoor units). A heat pump in defrost mode can blow cool air for a few minutes; that’s normal.', tone: 'ok' },
           { label: 'Boiler or radiators', reply: 'Check the thermostat and power, and that the pressure gauge reads about 12–15 psi when cold. Anything else on a boiler is for a technician.', tone: 'pro' },
-          { label: 'Not sure', reply: 'Look for a label on the unit, or add your heating system in Homebase so it’s on hand next time.', tone: 'ok' },
+          { label: 'Not sure', reply: 'Look for a label on the unit, or add your heating system in Domora so it’s on hand next time.', tone: 'ok' },
         ],
       },
       {
@@ -436,7 +436,7 @@ export const GUIDES: Guide[] = [
     id: 'locked-out',
     title: 'Locked out or need a spare key',
     keywords: ['locked', 'lockout', 'key', 'keys', 'spare', 'copy', 'duplicate', 'lost key', 'lock'],
-    summary: 'Homebase can tell you which saved key is which, and the blank you need to copy it.',
+    summary: 'Domora can tell you which saved key is which, and the blank you need to copy it.',
     steps: [
       'Check whether anyone in the household or a trusted neighbor has a spare.',
       'A licensed locksmith can open most home locks without damage. Ask for an estimate and ID before work starts.',

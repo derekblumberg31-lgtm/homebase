@@ -4,7 +4,7 @@ import { uid } from '../../data/ids';
 /**
  * A typed facade over the key engine in public/engine/ (OpenCV outline finding, cut-profile matching,
  * Tesseract stamp reading, keyway identification). It came from KeyFinder and is loaded on demand, so
- * its ~20 MB stays off Homebase's first load.
+ * its ~20 MB stays off Domora's first load.
  */
 
 export interface Candidate {
@@ -173,7 +173,7 @@ export function loadEngine(): Promise<EngineGlobals> {
   return loading;
 }
 
-// ---------- conversions between Homebase items and engine keys ----------
+// ---------- conversions between Domora items and engine keys ----------
 
 export function toEngineKey(item: Item): EngineKey {
   const key = item.key;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BACKUP_APP, BACKUP_VERSION, buildBackup, parseHomebaseBackup, readBackup } from './backup';
-import { createDatabase } from './db';
+import { BACKUP_APP, BACKUP_VERSION, buildBackup, parseDomoraBackup, readBackup } from './backup';
+import { createDatabase, DB_NAME } from './db';
 import { emptyData, HomeStore } from './store';
 import type { Room, Task } from './types';
 
@@ -26,6 +26,11 @@ const sampleTask: Task = {
   createdAt: '2026-09-01T00:00:00.000Z',
   updatedAt: '2026-09-01T00:00:00.000Z',
 };
+
+// The app was called Homebase. Renaming either of these would leave every saved home or backup behind.
+it('keeps the old name where saved homes and backups are found by it', () => {
+  expect([DB_NAME, BACKUP_APP]).toEqual(['homebase', 'Homebase']);
+});
 
 describe('HomeStore', () => {
   it('persists rows across a reload', async () => {
@@ -83,7 +88,7 @@ describe('backup', () => {
 
     const parsed = readBackup(text);
     expect(parsed).not.toBeNull();
-    const { data, files } = parseHomebaseBackup(parsed!);
+    const { data, files } = parseDomoraBackup(parsed!);
     const restored = await freshStore();
     await restored.replaceAll(data, files);
 
@@ -105,7 +110,7 @@ describe('backup', () => {
   });
 
   it('refuses a damaged backup before anything changes', () => {
-    const parse = (data: unknown, extra: object = {}) => parseHomebaseBackup({ app: BACKUP_APP, data, ...extra });
+    const parse = (data: unknown, extra: object = {}) => parseDomoraBackup({ app: BACKUP_APP, data, ...extra });
     expect(() => parse({ tasks: [{ id: 'x', name: 'No date', status: 'open', recurring: true }] })).toThrow(/damaged.*tasks/);
     expect(() => parse({ tasks: 'not a list' })).toThrow(/damaged.*tasks/);
     expect(() => parse({ records: [{ id: 'r', title: 'No files list', kind: 'note' }] })).toThrow(/damaged.*records/);
@@ -116,12 +121,12 @@ describe('backup', () => {
   });
 
   it('accepts older backups with missing collections and repairs bad settings', () => {
-    const { data, files } = parseHomebaseBackup({ app: BACKUP_APP, data: { tasks: [sampleTask], settings: { theme: 'neon', dismissedTips: 'x' } } });
+    const { data, files } = parseDomoraBackup({ app: BACKUP_APP, data: { tasks: [sampleTask], settings: { theme: 'neon', dismissedTips: 'x' } } });
     expect(data.tasks).toEqual([sampleTask]);
     expect(data.rooms).toEqual([]);
     expect(data.settings.theme).toBe('system');
     expect(data.settings.dismissedTips).toEqual([]);
-    const doorOf = (door: string) => parseHomebaseBackup({ app: BACKUP_APP, data: { settings: { door } } }).data.settings.door;
+    const doorOf = (door: string) => parseDomoraBackup({ app: BACKUP_APP, data: { settings: { door } } }).data.settings.door;
     expect([doorOf('plum'), doorOf('neon')]).toEqual(['plum', undefined]);
     expect(files).toEqual([]);
   });

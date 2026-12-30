@@ -154,7 +154,7 @@ export function ClaimSheet({ cover, onClose }: { cover: Cover; onClose: () => vo
         />
       </FormGroup>
 
-      <Section title="Your message" foot={missing.length ? `Not saved in Homebase, and they may ask for it: ${missing.map((f) => f.label.toLowerCase()).join(', ')}.` : undefined}>
+      <Section title="Your message" foot={missing.length ? `Not saved in Domora, and they may ask for it: ${missing.map((f) => f.label.toLowerCase()).join(', ')}.` : undefined}>
         <div className="group note-card">{text}</div>
       </Section>
 

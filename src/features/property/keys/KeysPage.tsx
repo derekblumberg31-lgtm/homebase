@@ -20,7 +20,7 @@ export function KeysPage() {
         <div className="section">
           <EmptyState
             title="No keys saved yet"
-            body="Lay a key flat on a plain surface and take a photo. Homebase learns its cuts, tells you which key it is next time, and finds the blank you need for a copy."
+            body="Lay a key flat on a plain surface and take a photo. Domora learns its cuts, tells you which key it is next time, and finds the blank you need for a copy."
             action={{ label: 'Scan a key', to: '/property/identify-key' }}
           />
         </div>

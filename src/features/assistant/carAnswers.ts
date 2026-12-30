@@ -52,7 +52,7 @@ export function carAnswer(question: string, data: HomeData, now: number): Answer
     };
   }
 
-  if (!cars.length && (ASKS_MILES.test(q) || ASKS_ABOUT_MINE.test(q))) return { text: 'You haven’t added your car yet. Add it once, and Homebase works out when each job is due.', source: 'Your cars', actions: [ADD_CAR] };
+  if (!cars.length && (ASKS_MILES.test(q) || ASKS_ABOUT_MINE.test(q))) return { text: 'You haven’t added your car yet. Add it once, and Domora works out when each job is due.', source: 'Your cars', actions: [ADD_CAR] };
   if (ASKS_MILES.test(q)) {
     return {
       ...each(cars, (c) => `${aboutMiles(c.car, toDateInput(new Date(now)))} by now, at ${aboutPace(c.car)}. You entered ${milesText(lastReading(c.car).miles)} on ${formatDate(lastReading(c.car).at)}.`.replace(/^a/, 'A')),

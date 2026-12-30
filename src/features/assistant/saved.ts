@@ -229,7 +229,7 @@ function lifespanAnswer(question: string, data: HomeData, now: number): Answer |
   const yours = data.systems.filter((s) => s.kind === kind && s.installYear).slice(0, 2);
   return {
     text: [typical, ...yours.map((s) => `${s.name} was installed in ${s.installYear}, so it’s ${age(new Date(now).getFullYear() - s.installYear!)}.`), 'Wear matters more than age, so have it looked at once it’s past halfway.'].join(' '),
-    source: 'Homebase guides · typical, not a promise',
+    source: 'Domora guides · typical, not a promise',
     actions: [{ label: 'See what will need replacing', href: '/property/replacements' }],
   };
 }
@@ -459,10 +459,10 @@ function endingAnswer(question: string, data: HomeData, now: number): Answer | n
     const policies = covers.filter((c) => c.record?.kind === 'insurance' && (!one || policyFor(c.record, data)[one]));
     return policies.length
       ? { text: policies.length === 1 ? 'Your policy:' : 'Your policies:', steps: policies.map((c) => `${c.title}: ${endsText(c).replace('End', 'end')}`), source: 'Your records', actions: [{ label: `Open ${policies[0].title}`, href: policies[0].to }] }
-      : { text: `You haven’t saved your ${car ? 'car' : 'home'} insurance yet. Add it with its end date and Homebase reminds you before it runs out.`, source: 'Your records', actions: [{ label: 'Add my insurance', href: '/records?new=insurance' }] };
+      : { text: `You haven’t saved your ${car ? 'car' : 'home'} insurance yet. Add it with its end date and Domora reminds you before it runs out.`, source: 'Your records', actions: [{ label: 'Add my insurance', href: '/records?new=insurance' }] };
   }
   if (!covers.length) {
-    return { text: 'You haven’t saved any warranties yet. Add one with its end date and Homebase reminds you two months before it runs out.', source: 'Your records', actions: [{ label: 'Add a warranty', href: '/records?new=warranty' }] };
+    return { text: 'You haven’t saved any warranties yet. Add one with its end date and Domora reminds you two months before it runs out.', source: 'Your records', actions: [{ label: 'Add a warranty', href: '/records?new=warranty' }] };
   }
   const ending = endingWithin(data, now, 90);
   const actions = [{ label: 'Open my warranties', href: '/records?show=warranties' }];
@@ -631,12 +631,12 @@ function costAnswer(question: string, data: HomeData, now: number): Answer | nul
   if (new RegExp(`\\b(should|need to|do) (i|we)\\b.*\\b(save|budget|set aside|put aside)\\b.*\\b${upkeep}\\b|\\bbudget for (home |house )?${upkeep}\\b|\\b${upkeep} budget\\b`).test(q)) {
     return {
       text: `A common rule is about 1% of your home’s value a year: $4,000 for a $400,000 home. Older homes often need more.${yearly ? ` The costs on your tasks add up to about ${formatCurrency(yearly)} a year.` : ''}`,
-      source: 'Homebase guides · a rule of thumb',
+      source: 'Domora guides · a rule of thumb',
       actions: [{ label: 'See what will need replacing', href: '/property/replacements' }, ...actions],
     };
   }
   if (new RegExp(`\\b${upkeep}\\b.*\\b(cost\\w*|spend|price)\\b|\\b(cost\\w*|spend) (of|on|for) (my |our |home |house |the )*${upkeep}\\b|\\byearly costs?\\b|\\bhow much do (i|we) spend\\b`).test(q)) {
-    return { text: yearly ? `Based on the costs you’ve entered, recurring upkeep runs about ${formatCurrency(yearly)} a year.` : 'Add costs to your tasks and Homebase will estimate your yearly upkeep.', source: 'Your tasks', actions };
+    return { text: yearly ? `Based on the costs you’ve entered, recurring upkeep runs about ${formatCurrency(yearly)} a year.` : 'Add costs to your tasks and Domora will estimate your yearly upkeep.', source: 'Your tasks', actions };
   }
   return null;
 }

@@ -10,7 +10,7 @@ export interface SaveBackupOptions {
   onDone?: (result: BackupResult) => void;
 }
 
-const NOTE_FAILED = 'The backup was saved, but Homebase couldn’t note the date.';
+const NOTE_FAILED = 'The backup was saved, but Domora couldn’t note the date.';
 
 export function toastFor(result: BackupResult): { text: string; tone?: 'error' } | null {
   switch (result.outcome) {

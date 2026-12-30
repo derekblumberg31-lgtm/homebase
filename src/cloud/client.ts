@@ -157,7 +157,7 @@ export function storedSessionUser(): { id: string; email: string } | null {
 
 /**
  * True when the library has something to pick up: a saved session, or Google just sent the person back
- * with a code and the matching verifier is stored. False means Homebase never loads the library.
+ * with a code and the matching verifier is stored. False means Domora never loads the library.
  */
 export function hasStoredSession(): boolean {
   return hadCodeAtStart || hasKey('-auth-token');

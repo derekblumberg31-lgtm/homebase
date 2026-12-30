@@ -281,7 +281,7 @@ export default function IdentifyKeyPage() {
       setScreen({
         kind: 'done',
         title: `Saved “${item.name}”`,
-        text: `Take ${TARGET_CAPTURES - 1} more photos of it now, turning the key a little each time. Homebase will recognize it much more reliably.`,
+        text: `Take ${TARGET_CAPTURES - 1} more photos of it now, turning the key a little each time. Domora will recognize it much more reliably.`,
         more: true,
         keyId: item.id,
       });
@@ -303,7 +303,7 @@ export default function IdentifyKeyPage() {
       setScreen({
         kind: 'done',
         title: `Added to “${item.name}”`,
-        text: `It now has ${merged.key!.captures.length} photos.${upgraded ? ' Homebase also read its brand from the stamp.' : ''}`,
+        text: `It now has ${merged.key!.captures.length} photos.${upgraded ? ' Domora also read its brand from the stamp.' : ''}`,
         more: false,
         keyId: item.id,
       });
@@ -381,7 +381,7 @@ export default function IdentifyKeyPage() {
             </Section>}
             {camera === 'blocked' && (
               <div className="section">
-                <Notice>Homebase can’t open the camera here. Use your camera app, or choose a photo.</Notice>
+                <Notice>Domora can’t open the camera here. Use your camera app, or choose a photo.</Notice>
               </div>
             )}
             <div className="button-stack">
@@ -485,7 +485,7 @@ export default function IdentifyKeyPage() {
             : screen.done
               ? 'That’s enough. Scan this key any time to check which one it is.'
               : `${TARGET_CAPTURES - screen.n} more to go.`}
-          {!low && screen.upgraded ? ' Homebase also read its brand from the stamp.' : ''}
+          {!low && screen.upgraded ? ' Domora also read its brand from the stamp.' : ''}
         </p>
         {low && screen.warnings.length > 0 && <div className="section stack-16">{screen.warnings.map((w) => <Notice key={w}>{w}</Notice>)}</div>}
         {saveFailed}
@@ -586,7 +586,7 @@ export default function IdentifyKeyPage() {
           <button type="button" className="button is-quiet" disabled={saving} onClick={() => setScan({ ...scan, forceNew: true })}>
             No, it’s a different key
           </button>
-          <p className="section-foot">Saying yes adds this photo to the key, so Homebase knows it from this angle next time.</p>
+          <p className="section-foot">Saying yes adds this photo to the key, so Domora knows it from this angle next time.</p>
         </div>
       </Page>
     );

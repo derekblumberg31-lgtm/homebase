@@ -4,7 +4,7 @@ import { useData } from '../data/DataProvider';
 import type { Member } from '../data/types';
 
 /**
- * Who is using Homebase. Today everything is local to this device, so the session is the
+ * Who is using Domora. Today everything is local to this device, so the session is the
  * household's owner and needs no sign-in. A cloud adapter (accounts, sync, shared households) can
  * implement the same interface later without screens changing.
  */

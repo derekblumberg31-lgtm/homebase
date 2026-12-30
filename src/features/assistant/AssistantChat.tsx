@@ -11,7 +11,7 @@ import { taskHref, type GuideAction } from './guides';
 import { LocalGuideProvider, suggestionsFor, type Answer, type AssistantProvider } from './provider';
 import { IssueAnswer } from './IssueAnswer';
 
-// One conversation while Homebase is open, shared by Homie's page and the Ask Homie panel, so a reply
+// One conversation while Domora is open, shared by Homie's page and the Ask Homie panel, so a reply
 // keeps arriving if the panel is closed. It is never stored.
 let conversation: Message[] = [];
 const watchers = new Set<() => void>();

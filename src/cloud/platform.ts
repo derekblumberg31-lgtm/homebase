@@ -11,4 +11,4 @@ export function googleAvailable(env: DeviceEnv): boolean {
   return !(HIDE_GOOGLE_IN_INSTALLED_IOS && env.standalone && isIOS(env));
 }
 
-export const GOOGLE_FALLBACK_LINE = 'To use Google, open Homebase in Safari, or sign in with an email code.';
+export const GOOGLE_FALLBACK_LINE = 'To use Google, open Domora in Safari, or sign in with an email code.';

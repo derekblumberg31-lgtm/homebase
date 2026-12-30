@@ -56,7 +56,7 @@ function CrashScreen() {
     <div className="onboarding">
       <div className="onboarding-card" role="alert">
         <h1>Something went wrong</h1>
-        <p className="lead">Your home’s information is still saved on this device. Try reopening Homebase. If this keeps happening, save a backup so nothing is lost.</p>
+        <p className="lead">Your home’s information is still saved on this device. Try reopening Domora. If this keeps happening, save a backup so nothing is lost.</p>
         {pending && <p className="lead">{pending.text}</p>}
         {message && <p className="lead" role="status">{message}</p>}
         <div className="button-stack">
@@ -72,7 +72,7 @@ function CrashScreen() {
           ) : (
             <>
               <button type="button" className="button is-primary is-block" onClick={reopen}>
-                Reopen Homebase
+                Reopen Domora
               </button>
               <button type="button" className="button is-block" onClick={saveBackup} disabled={busy}>
                 Save a backup

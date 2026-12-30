@@ -36,7 +36,7 @@ export const CALENDAR_GUIDES: Record<CalendarPlatform, PlatformGuide> = {
       { text: 'Open the file: tap it in the download prompt, or find it in the Files app under Downloads.', verified: false },
       { text: 'Tap Add All, choose the calendar to add the jobs to, then tap Done.', verified: false },
     ],
-    note: 'If you use Homebase from the Home Screen and nothing opens, open Homebase in Safari and download the file there.',
+    note: 'If you use Domora from the Home Screen and nothing opens, open Domora in Safari and download the file there.',
   },
   mac: {
     label: 'Mac',
@@ -54,7 +54,7 @@ export const CALENDAR_GUIDES: Record<CalendarPlatform, PlatformGuide> = {
       { text: 'Go to calendar.google.com and sign in.', verified: true },
       { text: 'Click Settings (the gear, top right), then Settings.', verified: true },
       { text: 'In the left menu, click Import & export.', verified: true },
-      { text: 'Click Select file from your computer and choose the Homebase file.', verified: true },
+      { text: 'Click Select file from your computer and choose the Domora file.', verified: true },
       { text: 'Pick the calendar to add the jobs to, then click Import.', verified: true },
       { text: 'The jobs then show in Google Calendar on your phone too.', verified: true },
     ],

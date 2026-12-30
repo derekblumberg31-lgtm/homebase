@@ -31,7 +31,7 @@ interface Props {
 
 /**
  * A homeowner problem, in the order it matters: emergency boundaries, what to do now, what
- * Homebase already knows, questions that change the advice, safe steps, professional-only work,
+ * Domora already knows, questions that change the advice, safe steps, professional-only work,
  * then actions that turn it into tasks, notes and history.
  */
 export function IssueAnswer({ answer, state, onChange, go }: Props) {
@@ -305,7 +305,7 @@ function tradeWord(trade: keyof typeof TRADE_LABEL) {
   return /^[A-Z]{2}/.test(label) ? label : label.toLowerCase();
 }
 
-/** What Homebase knows, as a compact open list. Somebody to call is a phone link; a shutoff with a photo says so. */
+/** What Domora knows, as a compact open list. Somebody to call is a phone link; a shutoff with a photo says so. */
 function FactRows({ facts, go }: { facts: ContextFact[]; go: (href: string) => void }) {
   return (
     <div className="group facts">

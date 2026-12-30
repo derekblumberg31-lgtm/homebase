@@ -14,7 +14,7 @@ const countsText = (c: Counts) => `${plural(c.tasks, 'task')}, ${plural(c.system
 export function conflictLead(conflict: ConflictInfo): string {
   const from = fromDevice(conflict.remote.deviceLabel);
   const stamp = when(conflict.remote.updatedAt);
-  const tail = 'Homebase can’t combine them yet, so pick one. The other one is saved as a backup file first, so nothing is lost.';
+  const tail = 'Domora can’t combine them yet, so pick one. The other one is saved as a backup file first, so nothing is lost.';
   return conflict.reason === 'first-link'
     ? `Your account already has a home saved from ${from} (${stamp}), and this device has its own. ${tail}`
     : `Your home changed on this device and on ${from} (${stamp}) since they last synced. ${tail}`;

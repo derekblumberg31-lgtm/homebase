@@ -1,4 +1,4 @@
--- Homebase AI answers: a daily limit, so one person (or many) can't tie up the model server.
+-- Domora AI answers: a daily limit, so one person (or many) can't tie up the model server.
 -- Run after 001_sync.sql, only if you set up AI answers (see docs/AI-SERVER.md). Safe to run again.
 --
 -- Only counts are kept: never a question or a reply. People get no access at all; the `assistant`

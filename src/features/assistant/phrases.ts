@@ -11,7 +11,7 @@ import type { GuideAction } from './guides';
 import type { Answer } from './provider';
 
 /**
- * Written replies to the things people commonly type: greetings, "how do I…" about Homebase, and
+ * Written replies to the things people commonly type: greetings, "how do I…" about Domora, and
  * everyday home questions. Plain pattern matching on this device; nothing is generated or sent.
  * The provider checks for danger before any of these.
  */
@@ -25,7 +25,7 @@ export interface Phrase {
   safety?: string;
   actions?: GuideAction[];
   own?: Answer['own'];
-  /** Only about the home or Homebase: the same words about a car mean something else. */
+  /** Only about the home or Domora: the same words about a car mean something else. */
   home?: true;
 }
 
@@ -128,16 +128,16 @@ const CAPABILITIES = [
   'Your plumber’s number, a model number or a warranty you’ve saved',
   'When a job was last done, or how often to do it',
   'Add a job: “remind me to clean the gutters”',
-  'How to do something in Homebase',
+  'How to do something in Domora',
 ];
 
 /** Whole messages only, so "hi, the sink is leaking" still gets the leak guide. */
 const CHAT: Phrase[] = [
-  { test: /^(hi|hey|hello|hiya|howdy|yo|good (morning|afternoon|evening))( there| homebase| homie| again)*$|^homie$/, text: 'Hello. Tell me what’s going on at home, or ask what’s due.', actions: [link('See what’s due', '/tasks')] },
+  { test: /^(hi|hey|hello|hiya|howdy|yo|good (morning|afternoon|evening))( there| domora| homebase| homie| again)*$|^homie$/, text: 'Hello. Tell me what’s going on at home, or ask what’s due.', actions: [link('See what’s due', '/tasks')] },
   { test: /^(how are you|hows it going|how is it going|whats up|sup)( today)?$/, text: 'Ready when you are. What’s going on at home?' },
-  { test: /^(ok |okay |great |perfect |awesome )?(thanks|thank you|thx|ty|cheers|much appreciated)( so much| a lot| very much| homebase| homie)?$/, text: 'You’re welcome. If you fixed something, log it so you’ll know when it was last done.', actions: [link('Log something done', '/records/service-history?log=1')] },
+  { test: /^(ok |okay |great |perfect |awesome )?(thanks|thank you|thx|ty|cheers|much appreciated)( so much| a lot| very much| domora| homebase| homie)?$/, text: 'You’re welcome. If you fixed something, log it so you’ll know when it was last done.', actions: [link('Log something done', '/records/service-history?log=1')] },
   { test: /^(ok|okay|k|got it|cool|great|nice|perfect|awesome|sounds good|good|understood|makes sense|yes|yeah|yep|yup|sure|no|nope|nah|no thanks)$/, text: 'Okay. Ask another question any time.' },
-  { test: /^(bye|goodbye|see you|see ya|later|good night|goodnight)$/, text: 'Bye. Homebase keeps track of what’s due while you’re away.' },
+  { test: /^(bye|goodbye|see you|see ya|later|good night|goodnight)$/, text: 'Bye. Domora keeps track of what’s due while you’re away.' },
   { test: /^(sorry|my bad|never ?mind|forget it|cancel|stop)$/, text: 'No problem. Ask whenever you’re ready.' },
   { test: /^(it|that|this) (worked|works|is fixed|did it|fixed it|helped)( now)?$|^(its|all) (fixed|working|good)( now)?$|^i fixed it$/, text: 'Good. Log it so your home’s history shows what was done and when.', actions: [link('Log it', '/records/service-history?log=1')] },
   { test: /^who (do|should|can) (i|we) call$/, text: 'That depends on what’s wrong. Say it in a few words, like “no heat” or “water under the sink”. If anyone could be in danger, call 911.', actions: [link('Contractors I’ve saved', '/records?show=contractors'), CALL_911] },
@@ -145,8 +145,8 @@ const CHAT: Phrase[] = [
   { test: /^(please )?(help|help me|i need help|can you help( me)?|sos|(its |this is )?an? emergency|emergency|(call )?911|call (the )?(police|fire department|firefighters|ambulance|an ambulance))( please)?$/, title: 'What’s happening?', own: 'danger', text: 'If anyone could be in danger, leave the home and call 911. Otherwise say what’s wrong in a few words, like “water under the sink” or “no hot water”.', actions: [CALL_911, link('Shutoffs and safety', '/property/safety')] },
   { test: /^(what (do|should|can) (i|we) do( now| next| first)?|what now|now what)$/, title: 'What’s happening?', text: 'If anyone could be in danger, leave the home and call 911. Otherwise say what’s wrong in a few words, like “water under the sink” or “no hot water”.', actions: [CALL_911, link('Shutoffs and safety', '/property/safety')] },
   { test: /\bpoison (control|help|center|hotline)\b/, title: 'Poison Help', own: 'danger', text: 'Call 1-800-222-1222. It’s free, day or night. If someone has collapsed, is having a seizure or can’t breathe, call 911 instead.', actions: [POISON_HELP, CALL_911] },
-  { test: /^(what can (you|i) (do|ask)( you)?( here)?|what do you do|(what|whats) (is |does |can )?homebase( do)?( for)?|what (are you|is this)( for)?|how do(es)? (you|this|it) work|what can you help( me)? with|options|menu|commands)$/, title: 'What I can help with', text: 'Ask in your own words. For example:', steps: CAPABILITIES },
-  { test: /^(who are you|who is homie|whats your name|are you (an? )?(ai|bot|robot|chatbot|human|person|real( person)?|chatgpt|claude|siri|alexa)|is this (an? )?(ai|bot|chatgpt))$/, text: AI_ANSWERS ? `I’m Homie, your Homebase helper. I look up written guides and what you’ve saved, on this device. ${AI_LINE}` : 'I’m Homie. I’m not an AI and not a person: I look up written guides and what you’ve saved, all on this device. Your questions aren’t sent anywhere.' },
+  { test: /^(what can (you|i) (do|ask)( you)?( here)?|what do you do|(what|whats) (is |does |can )?(domora|homebase)( do)?( for)?|what (are you|is this)( for)?|how do(es)? (you|this|it) work|what can you help( me)? with|options|menu|commands)$/, title: 'What I can help with', text: 'Ask in your own words. For example:', steps: CAPABILITIES },
+  { test: /^(who are you|who is homie|whats your name|are you (an? )?(ai|bot|robot|chatbot|human|person|real( person)?|chatgpt|claude|siri|alexa)|is this (an? )?(ai|bot|chatgpt))$/, text: AI_ANSWERS ? `I’m Homie, your Domora helper. I look up written guides and what you’ve saved, on this device. ${AI_LINE}` : 'I’m Homie. I’m not an AI and not a person: I look up written guides and what you’ve saved, all on this device. Your questions aren’t sent anywhere.' },
   { test: /^(tell me a joke|make me laugh|say something funny)$/, text: 'Why did the homeowner bring a ladder to the hardware store? The prices were through the roof.' },
   { test: /^(i (dont|do not) know( what to (do|ask))?|not sure|where do i (start|begin)|how do i (start|begin|get started)|im new( here)?|get started)$/, title: 'A good place to start', text: 'These three are worth the most in an emergency or a repair:', steps: ['Save where your main water shutoff is.', 'Add the jobs that are easy to forget, like filters and smoke alarms.', 'Photograph one warranty or receipt you’d hate to lose.'], actions: [link('Start the Health Check', '/property/health')] },
   { test: /^(this (app )?(sucks|is (bad|useless|terrible|stupid))|youre (useless|stupid|no help)|you suck|useless)$/, text: 'Sorry that didn’t help. Try naming the thing and what it’s doing, like “dryer won’t start” or “toilet keeps running”.' },
@@ -165,49 +165,49 @@ const HOW = '(how (do|can|would|should) (i|you|we)|how to|where (do|can) (i|we)|
 /** "How do I add a room?" and plain "add a room". */
 const how = (rest: string) => new RegExp(`(^|\\b)${HOW} .*\\b(${rest})|^(please )?(?=(add|save|scan|upload|create|delete|mark|snooze|reschedule) )(${rest})`);
 
-/** Using Homebase itself. */
+/** Using Domora itself. */
 const APP_HELP: Phrase[] = [
   { test: new RegExp(`${how('(add|create|make|set up|schedule|set) .*(task|job|reminder|chore|to ?dos?\\b)').source}|^(please )?(add|create|make|new|set( up)?) (a |an |another )?(new )?(task|job|reminder|chore|to ?do)( (to|on) (my|the) (list|tasks))?$`), title: 'Add a job', text: 'Tap +, then choose Task or repair for a one-off, or Maintenance reminder for something that repeats.', actions: [link('Add a reminder', '/tasks?new=1&kind=maintenance'), link('Add a one-off task', '/tasks?new=1&kind=repair')] },
   { test: how('(mark|tick|check|cross) .*(done|complete)|(tick|check|cross) (.*(task|job|it) )?off|(complete|finish) .*(task|job)'), text: 'Tap the circle beside the job, or swipe it left. Repeating jobs start counting down again from that day. To add a date, cost or note, open the job and tap Mark done.', actions: [link('Open Tasks', '/tasks')] },
   { test: how('(snooze|postpone|delay|reschedule|push back|skip) .*(task|job|reminder|date|\\bit\\b|\\bthis\\b)|move .*(task|job|reminder|due date)'), text: 'Open the job, then tap Snooze a week or Reschedule.', actions: [link('Open Tasks', '/tasks')] },
   { test: how('(delete|remove|edit|change|rename) .*(task|job|reminder)'), text: 'Open the job from Tasks, then tap Edit at the top. Changes to a repeating job apply from its next due date.', actions: [link('Open Tasks', '/tasks')] },
   { test: how('(add|save|scan|upload|store|keep|attach|photograph) .*(receipt|invoice)'), text: 'Tap +, then Receipt. Attach a photo and save. The details can wait.', actions: [link('Add a receipt', '/records?new=receipt')] },
-  { test: how('(add|save|scan|upload|store|keep|attach|register) .*(warranty|warranties)'), text: 'Add its end date and Homebase reminds you 60 days before it runs out.', actions: [link('Add a warranty', '/records?new=warranty')] },
+  { test: how('(add|save|scan|upload|store|keep|attach|register) .*(warranty|warranties)'), text: 'Add its end date and Domora reminds you 60 days before it runs out.', actions: [link('Add a warranty', '/records?new=warranty')] },
   { test: how('(add|save|scan|upload|store|keep|attach) (?!(money )?on )(\\w+ ){0,3}(manual|document|paperwork|file|photo|record|permit|insurance|policy)'), text: 'Tap +, then Record, and choose what kind it is. You can attach photos and PDFs.', actions: [link('Add a record', '/records?new=manual')] },
   { test: how('(add|save|store|keep) .*(contractor|plumber|electrician|handyman|phone number|contact)'), text: 'Save their name, trade and phone number once, and guides will show them when something breaks.', actions: [link('Save a contractor', '/records?new=contractor')] },
   { test: how('(add|save|store|keep|write) .*(note|code|password|wi ?fi)'), text: 'Tap +, then Household note.', actions: [link('Add a note', '/records?new=note')] },
-  { test: how('(add|save|register|enter) ((a|an|my|our|the|another|new) )+(\\w+ )?(car|truck|van|suv|minivan|vehicle)$'), text: 'Open Property, then Cars, and tap Add a car. With its mileage, Homebase works out when each job is due.', actions: [link('Add my car', '/property/cars?new=1')] },
+  { test: how('(add|save|register|enter) ((a|an|my|our|the|another|new) )+(\\w+ )?(car|truck|van|suv|minivan|vehicle)$'), text: 'Open Property, then Cars, and tap Add a car. With its mileage, Domora works out when each job is due.', actions: [link('Add my car', '/property/cars?new=1')] },
   { test: how('(add|create) .*\\brooms?\\b'), text: 'Open Property and tap Add a room. Jobs and belongings can then be filed under it.', actions: [link('Open Property', '/property')] },
   { test: how('(add|save) ((a|an|my|our|the|another|new) )+(\\w+ )?(appliance|item|furniture|belonging|electronics|tool|fridge|dishwasher|washer|dryer|oven|tv)s?( (to|in) .*)?$'), text: 'Add it to Home Inventory with its brand and model, so warranties and repairs can link to it.', actions: [link('Add an item', '/property/inventory?new=1')] },
-  { test: how('(add|save) ((a|an|my|our|the|another|new) )+(\\w+ )?(system|furnace|water heater|boiler|roof|air conditioner|heat pump|hvac)s?( (to|in) .*)?$'), text: 'Add it in Home Systems with the install year, and Homebase tells you when it’s getting old.', actions: [link('Open Home Systems', '/property/systems')] },
+  { test: how('(add|save) ((a|an|my|our|the|another|new) )+(\\w+ )?(system|furnace|water heater|boiler|roof|air conditioner|heat pump|hvac)s?( (to|in) .*)?$'), text: 'Add it in Home Systems with the install year, and Domora tells you when it’s getting old.', actions: [link('Open Home Systems', '/property/systems')] },
   { home: true, test: new RegExp(`${how('(add|save|copy|scan|identify) .*\\bkeys?\\b').source}|^(which|what) key\\b(?!s)|\\bwhat (does|is) this key\\b`), text: 'Save each key with a photo and what it opens. Scan a key helps you work out which one you’re holding.', actions: [link('Open Keys and Locks', '/property/keys'), link('Scan a key', '/property/identify-key')] },
   { test: how('(add|invite|share) .*\\b(person|someone|people|family|member|wife|husband|partner|roommate|spouse|user)'), text: 'In Settings, under Household, tap Add someone. This names people in your home; it doesn’t give them their own access.', actions: [link('Open Settings', '/settings')] },
-  { home: true, test: /\b(back ?up|export)\b.*\b(data|home|homebase|everything|file|app|records|tasks)\b|^(back ?up|export|save a backup)$|how .*\bback ?up\b(?!.*(drain|toilet|sink|sewer))/, text: 'In Settings, tap Save a backup. It makes one file with everything, including photos. Keep it somewhere other than this device.', actions: [link('Open backups', '/settings#data')] },
-  { home: true, test: /\b(restore|import)\b.*\b(backup|data|home|file)\b|(new|another|different|second|other) (phone|device|computer|laptop|tablet)|\b(sync|move|transfer)\b.*\b(phone|device|computer|laptop|tablet|devices)\b/, text: 'Save a backup file on the old device, then restore it on the new one from Settings. If your copy of Homebase offers sign-in, it’s at the top of Settings and does this for you.', actions: [link('Open Settings', '/settings')] },
+  { home: true, test: /\b(back ?up|export)\b.*\b(data|home|domora|homebase|everything|file|app|records|tasks)\b|^(back ?up|export|save a backup)$|how .*\bback ?up\b(?!.*(drain|toilet|sink|sewer))/, text: 'In Settings, tap Save a backup. It makes one file with everything, including photos. Keep it somewhere other than this device.', actions: [link('Open backups', '/settings#data')] },
+  { home: true, test: /\b(restore|import)\b.*\b(backup|data|home|file)\b|(new|another|different|second|other) (phone|device|computer|laptop|tablet)|\b(sync|move|transfer)\b.*\b(phone|device|computer|laptop|tablet|devices)\b/, text: 'Save a backup file on the old device, then restore it on the new one from Settings. If your copy of Domora offers sign-in, it’s at the top of Settings and does this for you.', actions: [link('Open Settings', '/settings')] },
   { test: /\b(delete|remove|close|cancel) (my |the |this )?account\b/, text: 'In Settings, open your account and tap Delete my account and cloud copy. Your home on this device isn’t touched.', actions: [link('Open Settings', '/settings')] },
-  { test: /^(can|does|will|is) (i (use|open|get|run|install) )?(it|this|homebase|the app|this app|my home)\b.*\bon\b.*\b(ipad|iphone|android|tablet|computer|laptop|mac|pc|phone)s?\b/, text: 'Yes. Homebase runs in any up-to-date browser. Each device keeps its own copy, so sign in on both, or move a backup file, to see the same home.', actions: [link('Open Settings', '/settings')] },
+  { test: /^(can|does|will|is) (i (use|open|get|run|install) )?(it|this|domora|homebase|the app|this app|my home)\b.*\bon\b.*\b(ipad|iphone|android|tablet|computer|laptop|mac|pc|phone)s?\b/, text: 'Yes. Domora runs in any up-to-date browser. Each device keeps its own copy, so sign in on both, or move a backup file, to see the same home.', actions: [link('Open Settings', '/settings')] },
   { test: how('(add|change|edit|set|enter|update) .*\\b(address|square (feet|footage)|home details)\\b'), text: 'Open Property, then Home details.', actions: [link('Open home details', '/property/details')] },
   { test: /\b(sign|log) ?(in|out|up)\b|\b(my|an|create|delete) account\b/, text: 'You don’t need an account. If sign-in is available, it’s at the top of Settings and keeps a copy of your home in your account.', actions: [link('Open Settings', '/settings')] },
   { test: /dark (mode|theme)|light (mode|theme)|(change|switch) .*(theme|appearance)/, text: 'Choose light, dark or match your device in Settings, under Appearance.', actions: [link('Open Settings', '/settings')] },
-  { test: /\b(notifications?|notify|alert me|reminders)\b|\bremind me( when\b.*)?$|\b(can|will|do|does) (you|it|homebase|this app) remind\b/, title: 'Reminders', text: 'Homebase can only notify you while it’s open. For reminders that always arrive, add your jobs to your phone’s calendar.', actions: [link('Add jobs to my calendar', '/settings/calendar'), link('Reminder settings', '/settings#reminders')] },
+  { test: /\b(notifications?|notify|alert me|reminders)\b|\bremind me( when\b.*)?$|\b(can|will|do|does) (you|it|domora|homebase|this app) remind\b/, title: 'Reminders', text: 'Domora can only notify you while it’s open. For reminders that always arrive, add your jobs to your phone’s calendar.', actions: [link('Add jobs to my calendar', '/settings/calendar'), link('Reminder settings', '/settings#reminders')] },
   { test: /\bcalendar\b/, text: 'Tasks has a month calendar with every job on its day. You can also put your jobs in your phone’s calendar.', actions: [link('Open the calendar', '/tasks?view=calendar'), link('Use my phone’s calendar', '/settings/calendar')] },
-  { test: /home ?screen|(install|download) (the |this )?(app|homebase)|app store/, text: 'Homebase installs from your browser. Settings has the steps for your device, under App.', actions: [link('Open Settings', '/settings')] },
-  { test: /\b(works?|use|used|run|open|available)\b.*\b(offline|without (the )?(internet|wi ?fi|signal|a connection))\b|^offline( mode)?$/, text: 'Yes. Once Homebase has loaded, your home and these guides work without a connection.' },
-  { test: /\b(my data|who can see|privacy( policy)?$|privacy (of|for|settings))|\b(is|are|how) .*\b(this app|the app|homebase|data)\b.*\b(private|secure|safe)\b|(is|how) (private|secure) is (this|it)|is (this|it) (private|secure)\b/, text: 'Your home is saved on this device. If you sign in, a copy is also kept in your account. Questions you type here aren’t saved.' + (AI_ANSWERS ? ` ${AI_LINE}` : ' They aren’t sent anywhere either.'), actions: [link('Privacy policy', '/legal/privacy'), link('Your data', '/settings#data')] },
-  { test: /(erase|delete|clear|wipe|reset) (everything( (in|on|from) (homebase|(the|this) app|(this|my) (device|phone)))?$|(all )?(of )?(my|the) (data|tasks|records)\b|the app\b|homebase\b)/, text: 'Settings has Erase everything on this device. It can’t be undone, so save a backup first.', actions: [link('Your data', '/settings#data')] },
+  { test: /home ?screen|(install|download) (the |this )?(app|domora|homebase)|app store/, text: 'Domora installs from your browser. Settings has the steps for your device, under App.', actions: [link('Open Settings', '/settings')] },
+  { test: /\b(works?|use|used|run|open|available)\b.*\b(offline|without (the )?(internet|wi ?fi|signal|a connection))\b|^offline( mode)?$/, text: 'Yes. Once Domora has loaded, your home and these guides work without a connection.' },
+  { test: /\b(my data|who can see|privacy( policy)?$|privacy (of|for|settings))|\b(is|are|how) .*\b(this app|the app|domora|homebase|data)\b.*\b(private|secure|safe)\b|(is|how) (private|secure) is (this|it)|is (this|it) (private|secure)\b/, text: 'Your home is saved on this device. If you sign in, a copy is also kept in your account. Questions you type here aren’t saved.' + (AI_ANSWERS ? ` ${AI_LINE}` : ' They aren’t sent anywhere either.'), actions: [link('Privacy policy', '/legal/privacy'), link('Your data', '/settings#data')] },
+  { test: /(erase|delete|clear|wipe|reset) (everything( (in|on|from) (domora|homebase|(the|this) app|(this|my) (device|phone)))?$|(all )?(of )?(my|the) (data|tasks|records)\b|the app\b|(domora|homebase)\b)/, text: 'Settings has Erase everything on this device. It can’t be undone, so save a backup first.', actions: [link('Your data', '/settings#data')] },
   { test: /\b(house|home|pet|cat|dog) ?sitter\b|\b(house|home) ?sitting\b/, text: 'The house-sitter sheet puts your shutoffs, who to call and your instructions on one page to print or send.', actions: [link('Open the sheet', '/property/sitter')] },
   { test: /insurance inventory|(list|inventory) (of|for) .*(belongings|insurance)/, text: 'The insurance inventory lists your belongings by room, with the serial numbers, values and photos you’ve saved.', actions: [link('Open the inventory', '/property/belongings')] },
   {
     test: /\bwarrant\w*\b.*\b(claims?|cover)\b|\bclaim\b.*\bwarrant/,
     title: 'Make a warranty claim',
-    text: 'Open the warranty and tap Make a claim. Homebase writes the message from what you’ve saved, and you send it.',
+    text: 'Open the warranty and tap Make a claim. Domora writes the message from what you’ve saved, and you send it.',
     steps: ['Read what it covers first. Most warranties cover faults, not wear, accidents or water damage.', 'Have the model number, serial number and receipt ready.', 'Don’t pay for a repair before you’ve asked. It can end the warranty.'],
     actions: [link('Open my warranties', '/records?show=warranties')],
   },
   { test: /^(open|go to|show( me)?|where (is|are)|wheres)( the| my)? settings$/, text: 'Settings has your appearance, reminders, backups and household.', actions: [link('Open Settings', '/settings')] },
   { test: how('(search|look up|find (something|anything|things))( |$)'), text: 'Search covers your jobs, records, systems, belongings and rooms in one place.', actions: [link('Open search', '/search')] },
   { test: /(save|budget|put aside|set aside|plan) .*(replac|new (roof|furnace|water heater))/, text: 'The replacement planner shows what’s likely to wear out next, and what to put aside each month from the costs you enter.', actions: [link('Open the planner', '/property/replacements')] },
-  { test: /\b(home|house|homebase) report\b|\bprint\b|(make|create|get) a report|sell(ing)? (my|the|our) (house|home)/, text: 'The home report gathers your systems, records and service history in one document you can print or hand to a buyer.', actions: [link('Open the home report', '/property/report')] },
+  { test: /\b(home|house|domora|homebase) report\b|\bprint\b|(make|create|get) a report|sell(ing)? (my|the|our) (house|home)/, text: 'The home report gathers your systems, records and service history in one document you can print or hand to a buyer.', actions: [link('Open the home report', '/property/report')] },
   // Home questions that would otherwise read as a lookup ("next month", "find a plumber").
   { test: /vacation|\bon (a |the |our |my )?holiday\b|\b(i|im|we|were|ill|well) (am |are |will |be |going )*away\b|\bgoing away (for|on|next|this|over)\b|leaving (the )?(house|home) for/, title: 'Before you go away', text: 'Ten minutes that can prevent a flood.', steps: ['Close the main water shutoff, unless a fire sprinkler system or heating boiler needs it.', 'In winter, leave the heat at 55°F or higher.', 'Unplug what doesn’t need to stay on.', 'Lock up, pause deliveries and tell someone you trust.'], actions: [link('Where is my shutoff?', '/property/safety'), link('Sheet for a house sitter', '/property/sitter')] },
   { test: /(find|hire|choose|pick|vet) (me )?(a|an|some|good)\b.*(contractor|plumber|electrician|roofer|handyman|someone|pro\b|professional)|(contractor|plumber|electrician).*(scam|trust|rip)|\b(get|getting|compare|comparing|need|want|ask for) (\w+ ){0,2}(quotes?|bids?)\b|\b(know|recommend|suggest)\b.*\b(contractor|plumber|electrician|roofer|handyman)s?\b/, title: 'Hire someone good', text: 'A little checking up front saves a lot later.', steps: ['Ask neighbors for names, then get three written quotes.', 'Check their license and insurance with your state or city.', 'Agree the scope, price and dates in writing.', 'Keep the deposit small and don’t pay in full until the work is finished.'], actions: [link('Contractors I’ve saved', '/records?show=contractors'), link('Save a contractor', '/records?new=contractor')] },
@@ -383,7 +383,7 @@ const DANGER: Phrase[] = [
   },
 ];
 
-const MAINTENANCE_SOURCE = 'Homebase guides · typical schedule, check your manual';
+const MAINTENANCE_SOURCE = 'Domora guides · typical schedule, check your manual';
 
 /** "How often should I…": from the same schedules the task form suggests. */
 function howOften(q: string): Answer | null {
@@ -446,7 +446,7 @@ function whereSaved(q: string, data: HomeData): Answer | null {
       text: where ? `You saved: ${where}` : `You haven’t saved where your ${name} is yet. ${look}`,
       steps: turnOff || /\bhow\b/.test(q) ? steps : undefined,
       safety,
-      source: where ? 'Your home' : 'Homebase guides',
+      source: where ? 'Your home' : 'Domora guides',
       actions: [link(where ? 'Shutoffs and safety' : 'Save where it is', where ? '/property/safety' : '/property/health')],
     };
   }
@@ -532,7 +532,7 @@ export function addJob(question: string, now: number): Answer | null {
   return {
     title: name,
     text: [(every || miles) && `${repeatText({ byMiles: miles ? { every: miles, orDays: every || undefined } : undefined, intervalDays: every || 0 })}.`, miles && !every && `That’s about ${formatInterval(typicalDays({ every: miles }))} of driving for most people.`, usual && `${formatEvery(usual)} is typical.`, due && `Due ${formatDate(due)}.`, 'It isn’t saved until you check it and tap Add.'].filter(Boolean).join(' '),
-    source: 'Homebase',
+    source: 'Domora',
     actions: [{ label: 'Add this job', task: { name, kind, every: every || usual, miles, due } }],
   };
 }
@@ -544,20 +544,20 @@ export const pick = (list: Phrase[], q: string, source: string, own?: Answer['ow
   return { own, ...answer, source };
 };
 
-export const dangerReply = (question: string): Answer | null => pick(DANGER, tidy(question), 'Homebase guides · general guidance, not a diagnosis', 'danger');
+export const dangerReply = (question: string): Answer | null => pick(DANGER, tidy(question), 'Domora guides · general guidance, not a diagnosis', 'danger');
 
 /** Before the home's own data is searched: small talk, new jobs, saved places and using the app. */
 export function commonReply(question: string, data: HomeData, now: number, car = false): Answer | null {
   const q = tidy(question);
   // "What does Homie do?" is "What do you do?"
   const toYou = q.replace(/\bhomie\b/, 'you').replace(/\bdoes you\b/, 'do you').replace(/\bis you\b/, 'are you');
-  const small = pick(CHAT, q, 'Homebase', 'chat') ?? pick(CHAT, toYou, 'Homebase', 'chat');
+  const small = pick(CHAT, q, 'Domora', 'chat') ?? pick(CHAT, toYou, 'Domora', 'chat');
   if (small) return small;
-  const known = addJob(question, now) ?? howOften(q) ?? whereSaved(q, data) ?? pick(car ? APP_HELP.filter((p) => !p.home) : APP_HELP, q, 'Homebase help');
+  const known = addJob(question, now) ?? howOften(q) ?? whereSaved(q, data) ?? pick(car ? APP_HELP.filter((p) => !p.home) : APP_HELP, q, 'Domora help');
   return known && { ...known, own: 'saved' };
 }
 
 /** After it: everyday home questions without a full problem guide. */
 export function homeReply(question: string): Answer | null {
-  return pick(HOME_HELP, tidy(question), 'Homebase guides · general guidance, not a diagnosis');
+  return pick(HOME_HELP, tidy(question), 'Domora guides · general guidance, not a diagnosis');
 }

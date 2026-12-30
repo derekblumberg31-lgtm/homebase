@@ -52,7 +52,7 @@ export function emptyData(): HomeData {
 }
 
 /**
- * The single source of truth for Homebase's data. Writes go to IndexedDB first, then the in-memory
+ * The single source of truth for Domora's data. Writes go to IndexedDB first, then the in-memory
  * snapshot is replaced (never mutated) and subscribers are told, so React re-renders only on change.
  */
 export class HomeStore {

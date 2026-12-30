@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import { freshStore } from '../../test/freshStore';
 import { belongingsFor } from '../report/belongings';
 import { reportHistory } from '../report/report';
@@ -72,8 +72,8 @@ it('removing a car takes its jobs with it, and Undo brings both back', async () 
 it('survives a backup, and a damaged car is refused before anything changes', async () => {
   const { store } = await withCar();
   const text = await buildBackup(store.getSnapshot(), []);
-  expect(parseHomebaseBackup(readBackup(text)!).data.items).toEqual([crv]);
-  const broken = (from: string, to: string) => parseHomebaseBackup(readBackup(text.replace(from, to))!);
+  expect(parseDomoraBackup(readBackup(text)!).data.items).toEqual([crv]);
+  const broken = (from: string, to: string) => parseDomoraBackup(readBackup(text.replace(from, to))!);
   expect(text).toContain('"miles":62000');
   expect(() => broken('"miles":62000', '"miles":"lots"')).toThrow(/damaged/);
   expect(() => broken('"every":5000', '"every":0')).toThrow(/damaged/);

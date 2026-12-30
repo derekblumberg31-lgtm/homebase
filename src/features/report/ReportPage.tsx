@@ -51,7 +51,7 @@ export function ReportPage() {
         <h2 className="report-name">{property?.nickname || 'Our home'}</h2>
         {property?.address && <p>{property.address}</p>}
         {facts && <p>{facts}</p>}
-        <p>Home report, prepared {longDate(now)} with Homebase.</p>
+        <p>Home report, prepared {longDate(now)} with Domora.</p>
 
         <h2>Systems</h2>
         {systems.length === 0 ? (

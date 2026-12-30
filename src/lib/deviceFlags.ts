@@ -1,5 +1,6 @@
 // Per-device flags in localStorage, and the only module that touches these keys. Every call is
-// safe when storage is missing or throws: reads return null, writes do nothing.
+// safe when storage is missing or throws: reads return null, writes do nothing. The keys keep the
+// app's old name, because devices already have them.
 //
 // One exception, by design: when cloud sync is configured, the Supabase library keeps its own sign-in
 // session in localStorage under `sb-<project-ref>-auth-token` (and a short-lived `...-code-verifier`
@@ -7,6 +8,7 @@
 
 export type DeviceFlagKey =
   | 'homebase:starter-dismissed'
+  | 'homebase:move-row-dismissed'
   | 'homebase:install-row-dismissed'
   | 'homebase:backup-row-dismissed'
   | 'homebase:alert-rows-dismissed'

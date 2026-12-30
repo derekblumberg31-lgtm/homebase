@@ -64,7 +64,7 @@ export function SystemsPage() {
         {systems.length === 0 ? (
           <EmptyState
             title="No systems yet"
-            body="Start with the water heater, heating and cooling. With an install date, Homebase can tell you when one is getting old."
+            body="Start with the water heater, heating and cooling. With an install date, Domora can tell you when one is getting old."
             action={{ label: 'Add the water heater', onClick: () => setAdding('water-heater') }}
             secondary={{ label: 'Add heating or cooling', onClick: () => setAdding('heating') }}
           />
@@ -391,7 +391,7 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
         <FormGroup>
           <TextField label="Install year" optional inputMode="numeric" value={installYear} onChange={(e) => setInstallYear(e.target.value)} error={errors.installYear} hint="A year is enough for lifespan reminders." />
           <TextField label="Install or purchase date" optional type="date" max={toDateInput()} value={installDate} onChange={(e) => setInstallDate(e.target.value)} error={errors.installDate} />
-          <TextField label="Warranty ends" optional type="date" value={warrantyExpires} onChange={(e) => setWarrantyExpires(e.target.value)} error={errors.warrantyExpires} hint="Homebase reminds you 60 days before." />
+          <TextField label="Warranty ends" optional type="date" value={warrantyExpires} onChange={(e) => setWarrantyExpires(e.target.value)} error={errors.warrantyExpires} hint="Domora reminds you 60 days before." />
           {contractors.length > 0 ? (
             <SelectField label="Contractor" optional value={contractorId} onChange={(e) => setContractorId(e.target.value)}>
               <option value="">None</option>

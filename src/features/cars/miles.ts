@@ -4,7 +4,7 @@ import { AGO, type LastDoneChoice } from '../tasks/lastDone';
 import type { CarRule } from './carJobs';
 import { lastDoneKnown } from '../tasks/taskMath';
 
-// Homebase works in dates, and cars in miles. This turns "every 5,000 miles or 6 months" into a date,
+// Domora works in dates, and cars in miles. This turns "every 5,000 miles or 6 months" into a date,
 // from what the odometer has said so far. A new reading moves the dates.
 
 /** Nothing is planned further ahead than this, in days. */

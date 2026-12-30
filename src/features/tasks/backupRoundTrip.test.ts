@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import type { HomeStore } from '../../data/store';
 import type { Task } from '../../data/types';
 import { freshStore } from '../../test/freshStore';
@@ -16,7 +16,7 @@ async function roundTrip(store: HomeStore) {
   const text = await buildBackup(store.getSnapshot(), await store.allFiles());
   const parsed = readBackup(text);
   expect(parsed).not.toBeNull();
-  return parseHomebaseBackup(parsed!);
+  return parseDomoraBackup(parsed!);
 }
 
 const at = (month: number) => new Date(2026, month, 15, 12).getTime();
@@ -105,6 +105,6 @@ describe('every task this build can save passes backup validation (intervalDays 
     const store = await freshStore();
     await store.put('tasks', oneOff({ intervalDays: 0 }));
     const text = await buildBackup(store.getSnapshot(), []);
-    expect(() => parseHomebaseBackup(readBackup(text)!)).toThrow(/damaged/);
+    expect(() => parseDomoraBackup(readBackup(text)!)).toThrow(/damaged/);
   });
 });

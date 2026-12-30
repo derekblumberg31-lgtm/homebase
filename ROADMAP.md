@@ -1,6 +1,6 @@
 # Roadmap
 
-Homebase ships local-first with offline guided help. Each future feature below names the extension point already built for it, so it can be added without reshaping the app. None of these appear in the UI as "coming soon".
+Domora ships local-first with offline guided help. Each future feature below names the extension point already built for it, so it can be added without reshaping the app. None of these appear in the UI as "coming soon".
 
 | Feature | Extension point today |
 |---|---|
@@ -51,11 +51,11 @@ Homebase ships local-first with offline guided help. Each future feature below n
 
 ## Data migrations
 
-`src/data/db.ts` keeps `DB_VERSION` and a `MIGRATIONS` map. Add a new store or index by bumping the version and adding a step, never by editing an existing step. Backups carry `version` so `parseHomebaseBackup` can upgrade older files. Only Homebase backups are accepted.
+`src/data/db.ts` keeps `DB_VERSION` and a `MIGRATIONS` map. Add a new store or index by bumping the version and adding a step, never by editing an existing step. Backups carry `version` so `parseDomoraBackup` can upgrade older files. Only Domora backups are accepted.
 
 ## Known gaps
 
 - Offline: on the live site the service worker installs and precaches the app shell (index.html, JS, CSS, icons). A reload with the network turned off hasn't been run yet.
 - Scan a key was tested with drawn photos only, never with a real key. Silver keys on white, far away or in harsh light, are the ones it misses most.
-- Reminders only fire while Homebase is open (no server, no push). Settings explains this and offers a calendar (.ics) export. Exported events don't update when dates change in the app.
+- Reminders only fire while Domora is open (no server, no push). Settings explains this and offers a calendar (.ics) export. Exported events don't update when dates change in the app.
 - Optional fields added without a schema bump: `Settings.healthSteps`, `hasGas`, `lastBackupAt`; `HomeSystem.serial`, `installDate`, `location`, `warrantyExpires`, `replaceCost`, `contractorId`, `photos`; `Item.contractorId`; `Task.systemId`, `nextDue`; `ServiceEvent.systemId`; `HomeRecord.systemId`. Older backups restore unchanged; older app versions ignore the new fields.

@@ -11,7 +11,7 @@ export function QuickAdd({ variant = 'sidebar' }: { variant?: 'sidebar' | 'fab' 
   const navigate = useNavigate();
   return (
     <Menu
-      label="Add to Homebase"
+      label="Add to Domora"
       align={variant === 'sidebar' ? 'start' : 'end'}
       placement={variant === 'fab' ? 'above' : 'below'}
       triggerClassName={variant === 'sidebar' ? 'button quick-add' : 'add-fab-button'}

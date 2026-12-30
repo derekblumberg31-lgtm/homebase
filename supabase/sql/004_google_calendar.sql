@@ -1,7 +1,7 @@
--- Homebase two-way Google Calendar: one Google key per person, and which calendar Homebase made.
+-- Domora two-way Google Calendar: one Google key per person, and which calendar Domora made.
 -- Run after 001_sync.sql, only if you set this up (see docs/GOOGLE-CALENDAR.md). Safe to run again.
 --
--- The key opens only the calendar Homebase made. People get no access to this table at all, not even
+-- The key opens only the calendar Domora made. People get no access to this table at all, not even
 -- to their own row; the `google-calendar` Edge Function reads it after checking who is asking.
 
 create table if not exists public.google_calendar_links (

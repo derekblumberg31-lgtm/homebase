@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { renderLegalPages } from './src/cloud/legalPages';
 
-// GitHub Pages serves the app from /homebase/; Netlify and local dev serve it from the root.
+// GitHub Pages serves the app from /domora/; Netlify and local dev serve it from the root.
 const base = process.env.BASE_PATH ?? '/';
 /** Matches the scanner's files. A RegExp, not a function: functions are copied into the service worker as source, where this config's variables don't exist. */
 const engineFiles = (folder = '') => new RegExp(`${base.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}engine/${folder}`);
@@ -106,8 +106,8 @@ export default defineConfig({
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'Homebase',
-        short_name: 'Homebase',
+        name: 'Domora',
+        short_name: 'Domora',
         description: 'Maintenance, property details, keys, records and help for your home, all in one place.',
         start_url: `${base}tasks`,
         scope: base,
@@ -141,7 +141,7 @@ export default defineConfig({
             options: { cacheName: 'homebase-key-engine', expiration: { maxEntries: 40 } },
           },
           {
-            // Homebase's own scanner scripts do change: ask for the newest, and use the saved copy offline.
+            // Domora's own scanner scripts do change: ask for the newest, and use the saved copy offline.
             urlPattern: engineFiles(),
             handler: 'NetworkFirst',
             options: { cacheName: 'homebase-key-scripts', networkTimeoutSeconds: 4 },

@@ -1,4 +1,4 @@
-/** Google's "G", inline so no remote asset loads. Its four colours are Google's own and are not Homebase tokens. */
+/** Google's "G", inline so no remote asset loads. Its four colours are Google's own and are not Domora tokens. */
 export function GoogleMark({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">

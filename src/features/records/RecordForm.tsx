@@ -199,7 +199,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
             </option>
           ))}
         </SelectField>
-        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={autoName || (TITLE_EXAMPLE[kind] ?? 'Closing documents')} error={errors.title} hint={autoName && !title.trim() ? 'Leave this empty and Homebase names it for you.' : undefined} />
+        <TextField label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={autoName || (TITLE_EXAMPLE[kind] ?? 'Closing documents')} error={errors.title} hint={autoName && !title.trim() ? 'Leave this empty and Domora names it for you.' : undefined} />
         {(belongings.length > 0 || systems.length > 0) && SHOWS.item.includes(kind) && (
           <SelectField label="What it’s for" optional value={forId} onChange={(e) => setForId(e.target.value)} hint="Linked records show on that system or item, and Homie can find them.">
             <option value="">Nothing in particular</option>
@@ -249,7 +249,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
               </div>
             )}
             {(EXPIRING_KINDS.includes(kind) || expiresAt) && (
-              <TextField label="Ends" optional type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={errors.expiresAt} hint="Homebase reminds you 60 days before." />
+              <TextField label="Ends" optional type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={errors.expiresAt} hint="Domora reminds you 60 days before." />
             )}
             <TextField
               label={kind === 'contractor' ? 'Trade' : 'From'}

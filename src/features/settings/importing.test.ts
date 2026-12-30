@@ -13,13 +13,13 @@ describe('prepareRestore limits', () => {
   it('refuses a file over the size cap without reading it', async () => {
     const store = await freshStore();
     const big = { size: 1025 * 1024 * 1024, text: vi.fn(async () => '') } as unknown as File;
-    await expect(prepareRestore(store, big)).rejects.toThrow(/too big to be a Homebase backup \(over 1024 MB\)/);
+    await expect(prepareRestore(store, big)).rejects.toThrow(/too big to be a Domora backup \(over 1024 MB\)/);
     expect(big.text).not.toHaveBeenCalled();
   });
   it('does not refuse a file the app itself could have saved (150 MB)', async () => {
     const store = await freshStore();
     const text = vi.fn(async () => '');
-    await expect(prepareRestore(store, { size: 150 * 1024 * 1024, text } as unknown as File)).rejects.toThrow(/isn’t a Homebase backup/);
+    await expect(prepareRestore(store, { size: 150 * 1024 * 1024, text } as unknown as File)).rejects.toThrow(/isn’t a Domora backup/);
     expect(text).toHaveBeenCalled();
   });
   it('says so plainly when the browser cannot load a huge file as text', async () => {

@@ -1,5 +1,5 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Homebase: the house from Home, with its blue front door and the lights on. Drawn inside the maskable safe area. -->
+  <!-- Domora: the house from Home, with its blue front door and the lights on. Drawn inside the maskable safe area. -->
   <rect width="1024" height="1024" fill="#cfe4f5"/>
   <rect y="744" width="1024" height="280" fill="#a3cf94"/>
   <path d="M318 744V470l194-190 194 190v274H318Z" fill="#ffffff"/>

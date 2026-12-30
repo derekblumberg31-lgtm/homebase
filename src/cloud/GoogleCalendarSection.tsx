@@ -46,7 +46,7 @@ export function GoogleCalendarSection() {
         {label}
       </button>
     ) : (
-      <p className="section-foot">To connect Google Calendar, open Homebase in Safari.</p>
+      <p className="section-foot">To connect Google Calendar, open Domora in Safari.</p>
     );
 
   return (
@@ -58,7 +58,7 @@ export function GoogleCalendarSection() {
       ) : google.phase === 'on' ? (
         <>
           <Group>
-            <Row title="Connected" sub={google.busy ? 'Syncing…' : google.failed ? 'The last sync didn’t finish. Homebase will try again.' : google.syncedAt ? `Synced ${formatRelativeTime(google.syncedAt).toLowerCase()}` : 'Not synced yet'} wrap />
+            <Row title="Connected" sub={google.busy ? 'Syncing…' : google.failed ? 'The last sync didn’t finish. Domora will try again.' : google.syncedAt ? `Synced ${formatRelativeTime(google.syncedAt).toLowerCase()}` : 'Not synced yet'} wrap />
           </Group>
           <div className="button-stack">
             <button type="button" className="button is-secondary is-block" aria-disabled={google.busy || undefined} aria-busy={google.busy || undefined} onClick={() => !google.busy && void syncGoogle(store)}>
@@ -71,14 +71,14 @@ export function GoogleCalendarSection() {
         </>
       ) : google.phase === 'reconnect' ? (
         <>
-          <p className="section-foot">Google stopped sharing the Homebase calendar, or it was deleted there. Connect again to carry on.</p>
+          <p className="section-foot">Google stopped sharing the Domora calendar, or it was deleted there. Connect again to carry on.</p>
           {connect('Connect again')}
         </>
       ) : google.phase === 'off' ? (
         connect('Connect Google Calendar')
       ) : google.failed ? (
         <>
-          <p className="section-foot">Homebase couldn’t check your Google Calendar connection.</p>
+          <p className="section-foot">Domora couldn’t check your Google Calendar connection.</p>
           <button type="button" className="button is-secondary is-block" onClick={() => void syncGoogle(store)}>
             Try again
           </button>
@@ -89,11 +89,11 @@ export function GoogleCalendarSection() {
         </p>
       )}
       <p className="section-foot">
-        Homebase adds its own calendar and can’t see your others. While Homebase is open, a job you move or rename in either place changes in both, and an event you add to the Homebase calendar becomes a job. Deleting one there leaves the job
+        Domora adds its own calendar and can’t see your others. While Domora is open, a job you move or rename in either place changes in both, and an event you add to the Domora calendar becomes a job. Deleting one there leaves the job
         here.
       </p>
       {confirm && (
-        <Confirm title="Disconnect Google Calendar?" message="Your jobs stay in Homebase. The Homebase calendar stays in Google, but stops updating." confirmLabel="Disconnect" onCancel={() => setConfirm(false)} onConfirm={() => void disconnect()} />
+        <Confirm title="Disconnect Google Calendar?" message="Your jobs stay in Domora. The Domora calendar stays in Google, but stops updating." confirmLabel="Disconnect" onCancel={() => setConfirm(false)} onConfirm={() => void disconnect()} />
       )}
     </Section>
   );

@@ -3,7 +3,7 @@ import { dueDateOf } from '../features/tasks/taskMath';
 import { formatDate, toDateInput } from './dates';
 
 /**
- * Calendar export (.ics). Browsers can't wake Homebase to send a reminder while it's closed, and
+ * Calendar export (.ics). Browsers can't wake Domora to send a reminder while it's closed, and
  * there's no server, so the dependable way to be reminded is the calendar the homeowner already
  * has. Each task becomes an all-day event with an alert at 9 a.m.; recurring tasks repeat.
  */
@@ -41,7 +41,7 @@ function stamp(now: Date) {
 }
 
 /**
- * Homebase's repeat is whole days. Calendars repeat by year, month or week, so months here are a 30-day approximation of Homebase's own.
+ * Domora's repeat is whole days. Calendars repeat by year, month or week, so months here are a 30-day approximation of Domora's own.
  * `start` is the first date (YYYY-MM-DD). A calendar skips a month that has no 29th, 30th or 31st rather than using its last day,
  * so for those start days the rule picks the last valid day from 28 up to the start day (BYMONTHDAY with BYSETPOS=-1):
  * a 31st lands on the last day of every month, a 30th on the 30th or Feb's last day, a 29th on the 29th or Feb's last day.
@@ -83,7 +83,7 @@ export function taskEvent(task: Task, now = new Date(), options: CalendarOptions
     overdue ? `Was due ${formatDate(dueDate)}.` : null,
     !options.private && task.location ? `Where: ${task.location}` : null,
     !options.private ? (task.notes ?? null) : null,
-    options.private ? 'From Homebase. This calendar updates when your jobs change.' : 'From Homebase. This entry doesn’t move when you mark the job done; export again after big changes.',
+    options.private ? 'From Domora. This calendar updates when your jobs change.' : 'From Domora. This entry doesn’t move when you mark the job done; export again after big changes.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -106,7 +106,7 @@ export function taskEvent(task: Task, now = new Date(), options: CalendarOptions
 }
 
 export function buildCalendar(tasks: Task[], now = new Date(), options: CalendarOptions = {}): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Homebase//Home maintenance//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Homebase'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Domora//Home maintenance//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Domora'];
   // A subscribed calendar is re-read by the calendar app; ask it to look about hourly.
   if (options.private) lines.push('REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
   for (const task of tasks.filter((t) => t.status === 'open')) lines.push(...taskEvent(task, now, options));
@@ -115,7 +115,7 @@ export function buildCalendar(tasks: Task[], now = new Date(), options: Calendar
 }
 
 /** Saves the file on this device. Nothing is uploaded anywhere. */
-export function downloadCalendar(tasks: Task[], name = `homebase-tasks-${toDateInput()}.ics`) {
+export function downloadCalendar(tasks: Task[], name = `domora-tasks-${toDateInput()}.ics`) {
   const blob = new Blob([buildCalendar(tasks)], { type: 'text/calendar' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -129,5 +129,5 @@ export function downloadCalendar(tasks: Task[], name = `homebase-tasks-${toDateI
 
 /** Every open job in one file, named for the day it was made. */
 export function exportSchedule(tasks: Task[]) {
-  downloadCalendar(tasks, `homebase-schedule-${toDateInput()}.ics`);
+  downloadCalendar(tasks, `domora-schedule-${toDateInput()}.ics`);
 }

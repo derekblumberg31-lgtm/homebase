@@ -1,4 +1,4 @@
-# The free Oracle server for Homebase's AI answers, as an Oracle Resource Manager stack.
+# The free Oracle server for Domora's AI answers, as an Oracle Resource Manager stack.
 # Free Arm servers are often out of stock: press Apply again to retry. The network is made once and
 # kept. Change `domain` (0, 1, 2) between tries to ask each of the region's data centres.
 # Stays inside Always Free: 1 server, 2 cores, 8 GB, default disk.

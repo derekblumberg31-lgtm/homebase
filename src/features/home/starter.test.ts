@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import { emptyData, type HomeData } from '../../data/store';
 import type { Task } from '../../data/types';
 import { buildCalendar } from '../../lib/calendar';
@@ -218,7 +218,7 @@ describe('action-oriented Assistant', () => {
 describe('backup compatibility', () => {
   it('restores an older backup without the newer optional fields', () => {
     const old = JSON.stringify({ app: 'Homebase', version: 1, exportedAt: '2026-01-01T00:00:00Z', data: { settings: { id: 'settings', theme: 'light', reminders: false, dismissedTips: [], keyDebug: false }, tasks: [task()] }, files: [] });
-    const { data } = parseHomebaseBackup(readBackup(old)!);
+    const { data } = parseDomoraBackup(readBackup(old)!);
     expect(data.settings.healthSteps).toBeUndefined();
     expect(starterCheckFor(data).steps).toHaveLength(8);
     expect(getTaskInfo(data.tasks[0], Date.now()).dueDate).toBeInstanceOf(Date);
@@ -231,7 +231,7 @@ describe('backup compatibility', () => {
       systems: [{ id: 's', kind: 'heating', name: 'Furnace', serial: 'SN1', warrantyExpires: '2027-01-01', createdAt: stamp, updatedAt: stamp }],
       tasks: [task({ nextDue: '2026-12-01', systemId: 's' })],
     });
-    const { data: back } = parseHomebaseBackup(readBackup(await buildBackup(data, []))!);
+    const { data: back } = parseDomoraBackup(readBackup(await buildBackup(data, []))!);
     expect(back.settings.healthSteps?.['water-shutoff']?.note).toBe('Basement');
     expect(back.systems[0]).toMatchObject({ serial: 'SN1', warrantyExpires: '2027-01-01' });
     expect(back.tasks[0]).toMatchObject({ nextDue: '2026-12-01', systemId: 's' });

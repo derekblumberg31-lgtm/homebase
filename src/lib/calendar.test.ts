@@ -107,7 +107,7 @@ describe('buildCalendar with private: true (the subscription link)', () => {
     expect(ics).toContain('DTSTART;VALUE=DATE:20261201');
     expect(ics).toContain('RRULE:FREQ=MONTHLY;INTERVAL=3');
     expect(ics).toContain('BEGIN:VALARM');
-    expect(ics).toContain('From Homebase.');
+    expect(ics).toContain('From Domora.');
   });
 
   it('keeps "Was due" for an overdue job, and still leaves out done jobs', () => {

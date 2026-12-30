@@ -372,7 +372,7 @@ describe('pulling', () => {
     expect(deliver).not.toHaveBeenCalled();
   });
 
-  it('rejects a cloud copy from a newer Homebase and leaves this device alone', async () => {
+  it('rejects a cloud copy from a newer Domora and leaves this device alone', async () => {
     const e = await synced();
     const before = store.getSnapshot();
     await remote.setCloud(await backupOf(['A', 'B'], BACKUP_VERSION + 1));
@@ -482,7 +482,7 @@ describe('a conflict', () => {
     const e = await conflicted();
     expect(await e.resolve('cloud')).toEqual({ ok: true });
     const file = deliver.mock.calls[0][0];
-    expect(file.name).toMatch(/^homebase-before-sync-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(file.name).toMatch(/^domora-before-sync-\d{4}-\d{2}-\d{2}\.json$/);
     expect(await file.text()).toContain('Edited here');
     expect(store.getSnapshot().tasks.map((t) => t.name).sort()).toEqual(['A', 'And there', 'Edited there']);
     expect(e.getState().status).toBe('in-sync');

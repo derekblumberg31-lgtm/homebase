@@ -13,6 +13,7 @@ import type { Member, Settings, ThemePreference } from '../../data/types';
 import { formatRelativeTime } from '../../lib/dates';
 import { changesSince, changesText, deviceLabel, installMatters, installRowCopy, isStandalone, readDeviceEnv, storageCopy, storageCopyOptions, storageStatus } from '../../lib/dataSafety';
 import { clearHomeFlags } from '../../lib/deviceFlags';
+import { MOVED_TO } from '../../lib/moved';
 import { storagePersisted } from '../../lib/storage';
 import { FormGroup, Segmented, Switch, TextField } from '../../ui/controls';
 import { X } from '../../ui/Icons';
@@ -23,6 +24,7 @@ import { ConfirmWithBackup } from './ConfirmWithBackup';
 import { DoorPicker } from './DoorPicker';
 import { ImportButton } from './ImportButton';
 import { InstallSheet } from './InstallSheet';
+import { MoveSheet } from './MoveSheet';
 import type { DeviceNotice } from './useDeviceNotice';
 import { useSaveBackup } from './useSaveBackup';
 
@@ -110,7 +112,7 @@ export function SettingsPage() {
   }
 
   async function share() {
-    const url = new URL(import.meta.env.BASE_URL, location.href).href;
+    const url = new URL(MOVED_TO || import.meta.env.BASE_URL, location.href).href;
     try {
       if (navigator.share) await navigator.share({ title: PRODUCT.name, url });
       else {
@@ -132,7 +134,7 @@ export function SettingsPage() {
                 title={notice.title}
                 sub={notice.detail}
                 wrap
-                onClick={() => (notice.kind === 'install' ? setInstallOpen(true) : void saveBackup())}
+                onClick={() => (notice.kind === 'backup' ? void saveBackup() : setInstallOpen(true))}
               />
               <button
                 type="button"
@@ -142,7 +144,7 @@ export function SettingsPage() {
                   notice.hide();
                   // The button has gone with its row.
                   document.getElementById('main')?.focus({ preventScroll: true });
-                  toast(`Hidden. It’s still under ${notice.kind === 'install' ? 'App' : 'Your data and privacy'}.`, { action: { label: 'Undo', run: notice.show } });
+                  toast(`Hidden. It’s still under ${notice.kind === 'backup' ? 'Your data and privacy' : 'App'}.`, { action: { label: 'Undo', run: notice.show } });
                 }}
               >
                 <X size={16} />
@@ -181,10 +183,10 @@ export function SettingsPage() {
         <Group>
           <div className="row">
             <span className="row-main">
-              <span className="row-title is-wrap">Notify me while Homebase is open</span>
+              <span className="row-title is-wrap">Notify me while Domora is open</span>
               {!notificationsSupported && <span className="row-sub is-wrap">Not available in this browser</span>}
             </span>
-            <Switch checked={data.settings.reminders} onChange={toggleReminders} label="Notify me while Homebase is open" />
+            <Switch checked={data.settings.reminders} onChange={toggleReminders} label="Notify me while Domora is open" />
           </div>
           <Row title="Add jobs to my calendar" to="/settings/calendar" />
         </Group>
@@ -215,8 +217,9 @@ export function SettingsPage() {
 
       <Section title="App">
         <Group>
+          {MOVED_TO && <Row title="Move to the new app" onClick={() => setInstallOpen(true)} chevron />}
           {!isStandalone() && <Row title={installRowCopy(deviceLabel(readDeviceEnv())).title} onClick={() => setInstallOpen(true)} chevron />}
-          <Row title="Share Homebase" onClick={share} chevron />
+          <Row title="Share Domora" onClick={share} chevron />
           <Row title="Privacy policy" to="/legal/privacy" />
           <Row title="Terms of use" to="/legal/terms" />
           <Row title="Open-source licenses" to="/legal/licences" />
@@ -283,7 +286,7 @@ export function SettingsPage() {
         />
       )}
 
-      {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
+      {installOpen && (MOVED_TO ? <MoveSheet onClose={() => setInstallOpen(false)} /> : <InstallSheet onClose={() => setInstallOpen(false)} />)}
       {privacyOpen && (
         <Sheet title="How your data is kept" onClose={() => setPrivacyOpen(false)}>
           <dl className="privacy-list">

@@ -1,4 +1,4 @@
-# HTTPS with an automatic certificate. Only the one address Homebase uses is passed through;
+# HTTPS with an automatic certificate. Only the one address Domora uses is passed through;
 # the model server checks the key.
 {$AI_HOST} {
 	handle /v1/chat/completions {

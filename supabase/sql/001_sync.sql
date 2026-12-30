@@ -1,4 +1,4 @@
--- Homebase cloud sync. Run in the Supabase SQL editor (see docs/CLOUD-SETUP.md).
+-- Domora cloud sync. Run in the Supabase SQL editor (see docs/CLOUD-SETUP.md).
 -- Safe to run again: tables are created only if missing, policies are replaced, functions are
 -- replaced, and grants are repeated. Running it again never touches stored data.
 --

@@ -320,7 +320,7 @@ export function CategoryIcon({ category, size = 20 }: { category: Category; size
   return <Component size={size} />;
 }
 
-// ---------- Homebase navigation and areas ----------
+// ---------- Domora navigation and areas ----------
 
 export const House = (props: IconProps) => (
   <IconBase {...props}>

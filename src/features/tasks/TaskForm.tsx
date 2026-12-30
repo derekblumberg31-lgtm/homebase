@@ -59,7 +59,7 @@ interface TaskFormProps {
 type Field = 'kind' | 'typeId' | 'interval' | 'priority' | 'category' | 'seasonal' | 'notes' | 'cost' | 'thing' | 'room';
 
 /**
- * Add or edit a task. The first step asks only what, where and when; Homebase fills in the kind,
+ * Add or edit a task. The first step asks only what, where and when; Domora fills in the kind,
  * category, repeat interval, priority, seasonal flag and notes from what was typed. Everything
  * else is under "More options".
  */

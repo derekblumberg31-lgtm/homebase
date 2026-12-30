@@ -1,9 +1,10 @@
 import { STORES, type StoreName } from './types';
 
 /**
- * One IndexedDB database for everything Homebase keeps. Each schema version adds its changes in
+ * One IndexedDB database for everything Domora keeps. Each schema version adds its changes in
  * MIGRATIONS; IndexedDB runs every step between the stored version and DB_VERSION in order.
  */
+/** The app's old name. Every saved home is stored under it, so it never changes. */
 export const DB_NAME = 'homebase';
 export const DB_VERSION = 1;
 
@@ -38,7 +39,7 @@ export function openDatabase(name = DB_NAME): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('Close other Homebase tabs to finish updating.'));
+    request.onblocked = () => reject(new Error('Close other Domora tabs to finish updating.'));
   });
   if (name === DB_NAME) opening = promise;
   return promise;

@@ -21,7 +21,7 @@ export interface Answer {
   unmatched?: boolean;
   /**
    * What makes this Homie's own to answer even with AI on: danger, what the home has saved (or how
-   * Homebase works), or small talk. Everything else is general advice, which the AI can put better.
+   * Domora works), or small talk. Everything else is general advice, which the AI can put better.
    */
   own?: 'danger' | 'saved' | 'chat';
   /** A homeowner problem: the guide, plus what this home already knows about it. */
@@ -89,7 +89,7 @@ export function suggestionsFor(data: HomeData, now: number, ai = false): { title
 }
 
 /** What a job or a new thing costs, not how to do it. */
-const PRICE_OF = /^(?!.*\b(worth|app|homebase)\b).*(\bhow much (does|do|would|will|is|are|to)\b|\b(what|how much)\b.*\bcosts?\b|\bcosts? (of|to)\b|\bestimate\b)/;
+const PRICE_OF = /^(?!.*\b(worth|app|domora|homebase)\b).*(\bhow much (does|do|would|will|is|are|to)\b|\b(what|how much)\b.*\bcosts?\b|\bcosts? (of|to)\b|\bestimate\b)/;
 const ASKS = /^(who|what|whats|when|where|wheres|which|why|how|is|are|am|do|does|did|can|could|should|would|will|tell|show|find|help)\b/;
 
 /**
@@ -114,14 +114,14 @@ function carHelp(question: string, typed: string, data: HomeData, now: number): 
     homeReply(question) ?? {
       text: `I don’t have an answer for that yet. ${ASKS.test(q) ? 'If something’s wrong with the car, say' : 'If it isn’t safe to drive, stop and have it towed. Say'} what it’s doing, like “grinds when I brake”.`,
       actions: ASKS.test(q) ? undefined : [{ label: 'Add it as a task', task: { name: asJobName(typed), kind: 'repair' } }],
-      source: 'Homebase guides',
+      source: 'Domora guides',
       unmatched: true,
     }
   );
 }
 
 export const LocalGuideProvider: AssistantProvider = {
-  name: 'Homebase guides',
+  name: 'Domora guides',
   async answer(message, data, now) {
     const typed = withoutHello(message);
     const question = spell(typed);
@@ -156,7 +156,7 @@ export const LocalGuideProvider: AssistantProvider = {
     return {
       text: 'I don’t have a guide for that yet. If anyone could be in danger, leave the home and call 911. If something’s broken, name it and say what it’s doing, like “dryer won’t start”.',
       actions: ASKS.test(q) ? undefined : [{ label: 'Add it as a task', task: { name: asJobName(typed), kind: 'repair' } }],
-      source: 'Homebase guides',
+      source: 'Domora guides',
       unmatched: true,
     };
   },

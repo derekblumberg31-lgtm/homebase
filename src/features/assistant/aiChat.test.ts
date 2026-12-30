@@ -104,7 +104,7 @@ it('sends the last turns of typed text and AI replies, and nothing a built-in an
   const chat: Message[] = [{ id: '1', role: 'user', text: 'Where is the shutoff?' }, built, { id: '3', role: 'user', text: 'The sink leaks' }, { id: '4', role: 'assistant', text: 'Close the valve.' }, { id: '5', role: 'user', text: 'Done' }, { id: '6', role: 'assistant', writing: true, text: 'Next' }];
   expect(turnsFor(chat)).toEqual([
     { role: 'user', content: 'Where is the shutoff?' },
-    { role: 'assistant', content: '(Homebase showed its own answer to this.)' },
+    { role: 'assistant', content: '(Domora showed its own answer to this.)' },
     { role: 'user', content: 'The sink leaks' },
     { role: 'assistant', content: 'Close the valve.' },
     { role: 'user', content: 'Done' },

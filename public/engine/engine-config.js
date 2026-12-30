@@ -1,5 +1,5 @@
 /* engine-config.js — KeyFinder's matcher tuning, moved out of its old app.js so the engine loads
- * on its own inside Homebase. match.js and vision.js read these as globals; load this first. */
+ * on its own inside Domora. match.js and vision.js read these as globals; load this first. */
 const MATCH_THRESHOLD = 72;     // 0–100. A score at or above this counts as "same key".
 const RATIO_TOLERANCE = 0.5;    // pre-filter: max relative difference in blade length/height ratio
 const HEAD_SHAPE_PENALTY = 4;   // points subtracted when head-shape classes differ

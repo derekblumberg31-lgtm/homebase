@@ -24,7 +24,7 @@ export function Page({ title, docTitle, subtitle, actions, back, wide = false, c
   // Each page names its own tab, so history, bookmarks and screen readers can tell them apart.
   const tabTitle = docTitle ?? title;
   useEffect(() => {
-    document.title = `${tabTitle} · Homebase`;
+    document.title = `${tabTitle} · Domora`;
   }, [tabTitle]);
   if (search) {
     actions = (

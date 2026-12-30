@@ -30,7 +30,7 @@ export function CarsPage() {
         <div className="section">
           <EmptyState
             title="No cars yet"
-            body="Add one with its mileage. Homebase works out when the oil, tires and brake fluid are due from how much you drive, and points out what most people forget."
+            body="Add one with its mileage. Domora works out when the oil, tires and brake fluid are due from how much you drive, and points out what most people forget."
             action={{ label: 'Add a car', onClick: () => setAdding(true) }}
           />
         </div>

@@ -40,13 +40,15 @@ jobs:
           VITE_AI_ANSWERS: ${{ vars.VITE_AI_ANSWERS }}
           # Two-way Google Calendar. The client id is public. Leave unset until docs/GOOGLE-CALENDAR.md is done.
           VITE_GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.VITE_GOOGLE_CALENDAR_CLIENT_ID }}
+          # Only for the old address (the homebase repository): where it sends people, "/domora/". Leave unset everywhere else.
+          VITE_MOVED_TO: ${{ vars.VITE_MOVED_TO }}
           # The privacy page needs these three (and the two values above); the terms page also needs the
           # governing law. A page whose values are missing is simply not published (see docs/CLOUD-SETUP.md).
           VITE_PRIVACY_CONTACT: ${{ vars.VITE_PRIVACY_CONTACT }}
           VITE_LEGAL_OPERATOR: ${{ vars.VITE_LEGAL_OPERATOR }}
           VITE_LEGAL_JURISDICTION: ${{ vars.VITE_LEGAL_JURISDICTION }}
           VITE_LEGAL_EFFECTIVE_DATE: ${{ vars.VITE_LEGAL_EFFECTIVE_DATE }}
-      # Pages has no rewrite rules: serve the app for any deep link like /homebase/tasks/abc.
+      # Pages has no rewrite rules: serve the app for any deep link like /domora/tasks/abc.
       - run: cp dist/index.html dist/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

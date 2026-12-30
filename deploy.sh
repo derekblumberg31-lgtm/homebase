@@ -1,7 +1,7 @@
 #!/bin/sh
-# Publish Homebase to https://homebase-derek.netlify.app
+# Publish Domora to https://homebase-derek.netlify.app
 # Builds dist/ (typecheck + tests + Vite + service worker) and deploys it. Installed devices pick up
-# the new version the next time Homebase is opened online.
+# the new version the next time Domora is opened online.
 # First time on a new Mac: npx netlify-cli login
 set -e
 cd "$(dirname "$0")"

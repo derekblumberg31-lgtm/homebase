@@ -3,10 +3,11 @@ import { defaultSettings, type HomeData } from './store';
 import { DOORS, type Household, type Property, type Settings, type StoredFile } from './types';
 
 /**
- * One backup file holds everything Homebase keeps on this device. Files (attachments) are embedded
+ * One backup file holds everything Domora keeps on this device. Files (attachments) are embedded
  * as base64 so the backup restores on any device.
  */
 
+/** The app's old name. Every saved backup and cloud copy carries it, so it never changes. */
 export const BACKUP_APP = 'Homebase';
 export const BACKUP_VERSION = 1;
 
@@ -19,7 +20,7 @@ interface BackupFile {
   base64: string;
 }
 
-interface HomebaseBackup {
+interface DomoraBackup {
   app: typeof BACKUP_APP;
   version: number;
   exportedAt: string;
@@ -46,7 +47,7 @@ function base64ToBlob(base64: string, type: string): Blob {
 }
 
 export async function buildBackup(data: HomeData, files: StoredFile[]): Promise<string> {
-  const backup: HomebaseBackup = {
+  const backup: DomoraBackup = {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -65,7 +66,7 @@ export async function buildBackup(data: HomeData, files: StoredFile[]): Promise<
   return JSON.stringify(backup);
 }
 
-/** The parsed backup, or null when the file isn't a Homebase backup. */
+/** The parsed backup, or null when the file isn't a Domora backup. */
 export function readBackup(text: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -206,9 +207,9 @@ function validFiles(value: unknown): StoredFile[] {
 }
 
 /** Checks the whole backup before anything on the device changes. Throws a message to show if it's unusable. */
-export function parseHomebaseBackup(parsed: Record<string, unknown>): { data: HomeData; files: StoredFile[] } {
+export function parseDomoraBackup(parsed: Record<string, unknown>): { data: HomeData; files: StoredFile[] } {
   if (typeof parsed.version === 'number' && parsed.version > BACKUP_VERSION) {
-    throw new Error('This backup came from a newer version of Homebase, so nothing was changed. Update Homebase, then try again.');
+    throw new Error('This backup came from a newer version of Domora, so nothing was changed. Update Domora, then try again.');
   }
   if (!isRecord(parsed.data)) throw damaged('data');
   const raw = parsed.data;

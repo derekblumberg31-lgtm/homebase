@@ -1,5 +1,5 @@
 /**
- * Opening a stored attachment safely. A `blob:` URL belongs to Homebase's own origin, so a file typed `text/html` or
+ * Opening a stored attachment safely. A `blob:` URL belongs to Domora's own origin, so a file typed `text/html` or
  * `image/svg+xml` that is navigated to would run its script with access to the sign-in token and every saved record.
  * The type of a stored file is only a label (a restored or synced backup can say anything), so every place that opens or
  * shows a stored file goes through this one module: only a short list of inert types is ever opened, everything else is

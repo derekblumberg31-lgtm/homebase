@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasAgreed, knewHomebase, recordAgreement } from './agreement';
 import { legalContact, licenceList, privacyDoc, termsDoc, type LegalDoc } from './legal';
 
 const text = (doc: LegalDoc) => doc.sections.flatMap((s) => [s.title, ...s.body.flat()]).join('\n');
@@ -79,5 +80,19 @@ describe('the licence list', () => {
     expect(ai).not.toMatch(/not sent anywhere/);
     expect(text(termsDoc(true, null, true))).toMatch(/AI answers/);
     expect(text(termsDoc(true, null))).not.toMatch(/AI answers/);
+  });
+});
+
+describe('agreeing after the new name', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks everyone again, and explains the name only to people who knew the old one', () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value) });
+    expect([hasAgreed(), knewHomebase()]).toEqual([false, false]);
+    saved.set('homebase:terms-accepted', '2026-12-29-ai-google');
+    expect([hasAgreed(), knewHomebase()]).toEqual([false, true]);
+    recordAgreement();
+    expect([hasAgreed(), knewHomebase()]).toEqual([true, false]);
   });
 });

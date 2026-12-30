@@ -52,7 +52,7 @@ export function BelongingsPage() {
         <p>
           {plural(count, 'item')}, {formatCurrency(Math.round(total))} recorded value.{unvalued > 0 && ` ${unvalued} ${unvalued === 1 ? 'has' : 'have'} no value recorded.`}
         </p>
-        <p>Insurance inventory, prepared {longDate(now)} with Homebase.</p>
+        <p>Insurance inventory, prepared {longDate(now)} with Domora.</p>
 
         {rooms.map((group) => (
           <section key={group.room}>

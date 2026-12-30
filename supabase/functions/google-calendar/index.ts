@@ -46,12 +46,23 @@ async function googleTokens(form: Record<string, string>): Promise<Tokens> {
   return (await response.json().catch(() => ({ error: `status ${response.status}` }))) as Tokens;
 }
 
+const CALENDAR = JSON.stringify({ summary: 'Domora', description: 'Home jobs from Domora. Changes here change Domora too.' });
+
 /** The calendar made last time if this Google account still has it, or a new one. */
 async function findOrMakeCalendar(token: string, known: string | null): Promise<string> {
   const api = 'https://www.googleapis.com/calendar/v3/calendars';
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-  if (known && (await fetch(`${api}/${encodeURIComponent(known)}/events?maxResults=1`, { headers })).ok) return known;
-  const made = await fetch(api, { method: 'POST', headers, body: JSON.stringify({ summary: 'Homebase', description: 'Home jobs from Homebase. Changes here change Homebase too.' }) });
+  if (known) {
+    const last = `${api}/${encodeURIComponent(known)}`;
+    const found = await fetch(`${last}/events?maxResults=1`, { headers });
+    if (found.ok) {
+      // The app was called Homebase until December 2026. A name the person chose themselves is left alone.
+      const { summary } = (await found.json().catch(() => ({}))) as { summary?: string };
+      if (summary === 'Homebase') await fetch(last, { method: 'PATCH', headers, body: CALENDAR });
+      return known;
+    }
+  }
+  const made = await fetch(api, { method: 'POST', headers, body: CALENDAR });
   const id = ((await made.json().catch(() => null)) as { id?: string } | null)?.id;
   if (!made.ok || !id) throw new Error(`calendar status ${made.status}`);
   return id;
@@ -105,7 +116,7 @@ Deno.serve(async (req) => {
     if (body?.action !== 'token') return reply(400, { error: 'request' });
     if (!link?.refresh_token) return reply(200, { connected: false });
     const tokens = await googleTokens({ grant_type: 'refresh_token', refresh_token: link.refresh_token, client_id, client_secret });
-    // The person removed Homebase in their Google account, or the key expired.
+    // The person removed Domora in their Google account, or the key expired.
     if (tokens.error === 'invalid_grant') return reply(200, { connected: false, reconnect: true });
     if (!tokens.access_token) throw new Error(`refresh ${tokens.error ?? 'failed'}`);
     return reply(200, { connected: true, token: tokens.access_token, calendarId: link.calendar_id, expiresIn: tokens.expires_in });

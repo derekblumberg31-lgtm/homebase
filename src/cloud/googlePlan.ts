@@ -52,7 +52,7 @@ function googleEntry(event: GoogleEvent | undefined): Entry {
 
 /**
  * Compares the two sides with what was last seen and says what to do. `memory` is the part already settled.
- * Removing an event in Google never deletes the job: the job stays in Homebase and out of the calendar until it next changes.
+ * Removing an event in Google never deletes the job: the job stays in Domora and out of the calendar until it next changes.
  */
 export function planSync(tasks: Task[], events: GoogleEvent[], seen: Memory): { steps: Step[]; memory: Memory } {
   const byTask = new Map(tasks.map((task) => [task.id, task]));
@@ -73,7 +73,7 @@ export function planSync(tasks: Task[], events: GoogleEvent[], seen: Memory): { 
     if (!home) {
       const ours = task || last || event?.extendedProperties?.private?.homebase || !id.startsWith(FROM_GOOGLE);
       if (ours) steps.push({ kind: 'remove', taskId: id });
-      // Repeating events made in Google are left alone: Homebase counts repeats from when a job is done.
+      // Repeating events made in Google are left alone: Domora counts repeats from when a job is done.
       else if (!event?.recurrence && google!.title) steps.push({ kind: 'import', taskId: id, entry: google! });
       continue;
     }

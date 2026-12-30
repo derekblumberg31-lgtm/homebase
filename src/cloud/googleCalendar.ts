@@ -9,7 +9,7 @@ import { cloudConfig } from './config';
 import { eventIdFor, homeEntry, planSync, type Entry, type GoogleEvent, type Memory } from './googlePlan';
 
 /**
- * Two-way Google Calendar. Homebase makes one calendar of its own and can only see that one (the
+ * Two-way Google Calendar. Domora makes one calendar of its own and can only see that one (the
  * calendar.app.created permission). The long-lived Google key stays in the `google-calendar` Edge
  * Function; this device gets an hour-long one and talks to Google itself.
  */
@@ -227,7 +227,7 @@ export async function syncGoogle(store: HomeStore): Promise<void> {
     } while (again);
   } catch (error) {
     access = null;
-    // 404 or 410 on the list: the Homebase calendar was deleted in Google. Connecting again makes a new one.
+    // 404 or 410 on the list: the Domora calendar was deleted in Google. Connecting again makes a new one.
     if (error instanceof GoogleError && (error.status === 404 || error.status === 410)) set({ phase: 'reconnect' });
     else set({ failed: true });
   } finally {

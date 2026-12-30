@@ -1,4 +1,4 @@
--- Homebase calendar subscription feed. Run after 001_sync.sql (see docs/CLOUD-SETUP.md).
+-- Domora calendar subscription feed. Run after 001_sync.sql (see docs/CLOUD-SETUP.md).
 -- Safe to run again, like 001: it never changes stored calendar links or text.
 -- Needs the pgcrypto extension (Database > Extensions): extensions.gen_random_bytes and extensions.digest.
 --
@@ -10,7 +10,7 @@ create table if not exists public.calendar_feeds (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   token_hash text not null unique,            -- sha256 hex of the secret; the secret itself is never stored
   -- A valid, empty calendar until the first save, so a new link never serves something calendar apps reject.
-  ics        text not null default E'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Homebase//Jobs//EN\r\nEND:VCALENDAR\r\n'
+  ics        text not null default E'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Domora//Jobs//EN\r\nEND:VCALENDAR\r\n'
              check (octet_length(ics) < 1000000),
   updated_at timestamptz not null default now()
 );

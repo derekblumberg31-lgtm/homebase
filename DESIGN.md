@@ -1,5 +1,5 @@
 ---
-name: Homebase
+name: Domora
 description: A calm paper-white app that wears the color of your front door, with one drawn house on the opening screen and a ring that counts down beside every job.
 colors:
   door-blue: "#1f5fbf"
@@ -133,7 +133,7 @@ components:
     rounded: "{rounded.lg}"
 ---
 
-# Design System: Homebase
+# Design System: Domora
 
 ## Overview
 
@@ -148,7 +148,7 @@ People choose the color of their front door, and the app wears it. It opens on a
 - **Say it once.** A line stays on a screen only if it's a fact about this home, a warning, or an instruction needed right there. A row's name isn't explained under it, no count shows twice, and space separates rows, not lines.
 - **Stamped figures:** a warranty's time left, a car's mileage and key codes are set in IBM Plex Mono.
 
-Two things carry over from the apps Homebase replaces: the countdown in the largest whole unit ("3 months left", "Due today", "4 days overdue"), and the rimmed code tag that names a key's blank.
+Two things carry over from the apps Domora replaces: the countdown in the largest whole unit ("3 months left", "Due today", "4 days overdue"), and the rimmed code tag that names a key's blank.
 
 The tokens in `src/styles/app.css` are the source of truth for every value here.
 
@@ -282,7 +282,7 @@ All of these live in `src/ui/` and `src/features/*/components`.
 - **CodeTag, ReplacementCard, PhotoCanvas** (`features/property/keys`): the key visuals.
   - A result page says in its subtitle whether the key matches. The match gets no colour of its own.
   - The replacement card leads with where to get the copy cut, and ends with one line of caution.
-  - When Homebase isn't sure, it lays the photo's outline over the saved key's and asks.
+  - When Domora isn't sure, it lays the photo's outline over the saved key's and asks.
   - A photo takes at most 44% of the screen height and never blocks scrolling, except while you draw on it.
 - **Warranties** (`features/records/CoverParts.tsx`): one set of parts wherever a warranty shows.
   - CoverRow has the time left on the right: amber when it ends soon, neutral otherwise, nothing once it has ended. Never green or red.
@@ -310,7 +310,7 @@ All of these live in `src/ui/` and `src/features/*/components`.
   - An empty chat is a left-aligned question over a group of common problems, for the home and the car, each a row with a chevron.
   - Your messages sit in a bubble in the door's color (a soft tint of it in the dark theme). Answers are unboxed, in the app's own type, with sentence-case section heads.
   - AI replies stream in as plain text and lists, with a line saying they can be wrong. Emergencies never wait for the AI: they get the built-in guide at once.
-  - Callouts are tinted panels with a status icon and no side stripe. What Homebase knows is a group of key and value rows.
+  - Callouts are tinted panels with a status icon and no side stripe. What Domora knows is a group of key and value rows.
   - Next steps are one group of rows, four at a time with a More row. Emergency answers put the Call button first.
   - The composer is a bordered field with a 44px round send button inside it.
 

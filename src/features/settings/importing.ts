@@ -1,4 +1,4 @@
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import type { HomeStore } from '../../data/store';
 import { toDateInput } from '../../lib/dates';
 import { checkBackupFiles, MAX_RESTORE_FILE_BYTES, tooBigFileMessage, unreadableFileMessage } from '../../lib/backupLimits';
@@ -19,10 +19,10 @@ export async function prepareRestore(store: HomeStore, file: File): Promise<Rest
     throw new Error(unreadableFileMessage);
   });
   const parsed = readBackup(text);
-  if (!parsed) throw new Error('That file isn’t a Homebase backup. Choose the .json file saved from Settings.');
+  if (!parsed) throw new Error('That file isn’t a Domora backup. Choose the .json file saved from Settings.');
   const tooMuch = checkBackupFiles(parsed);
   if (tooMuch) throw new Error(tooMuch);
-  const { data, files } = parseHomebaseBackup(parsed);
+  const { data, files } = parseDomoraBackup(parsed);
   const when = typeof parsed.exportedAt === 'string' ? new Date(parsed.exportedAt) : null;
   const current = store.getSnapshot();
   const hasData = current.tasks.length + current.items.length + current.records.length + current.systems.length > 0;
@@ -44,7 +44,7 @@ export async function prepareRestore(store: HomeStore, file: File): Promise<Rest
 }
 
 function backupName() {
-  return `homebase-backup-${toDateInput()}.json`;
+  return `domora-backup-${toDateInput()}.json`;
 }
 
 /** Builds the backup as a file. Throws if the data can't be read. */

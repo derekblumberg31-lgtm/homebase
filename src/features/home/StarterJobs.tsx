@@ -184,7 +184,7 @@ export function StarterJobs({ onAdded }: { onAdded: () => void }) {
       <div ref={root}>
         <EmptyState
           title="Start with the jobs you always forget"
-          body="The furnace filter, smoke alarm batteries, the gutters. Add one and Homebase counts down to it."
+          body="The furnace filter, smoke alarm batteries, the gutters. Add one and Domora counts down to it."
           action={{ label: 'Add a maintenance job', to: '/tasks?new=1&kind=maintenance' }}
         />
       </div>

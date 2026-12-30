@@ -10,7 +10,7 @@ import { isCarGuide, TRADE_LABEL, TRADE_WORDS, type Guide } from './guides';
 import { findThings } from './saved';
 import { plural } from '../../lib/plural';
 
-/** One thing Homebase already knows that matters for this problem. */
+/** One thing Domora already knows that matters for this problem. */
 export interface ContextFact {
   label: string;
   text: string;
@@ -154,7 +154,7 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
     if (manual) facts.push({ label: 'Manual', text: manual.title, href: `/records/${manual.id}` });
   } else if (guide.systemKinds?.length && ['heating', 'cooling', 'water-heater'].includes(guide.systemKinds[0])) {
     const kind = guide.systemKinds[0];
-    facts.push({ label: SYSTEM_LABEL[kind], text: 'Not in Homebase yet. Adding the brand, model and age helps a technician.', href: `/property/systems?new=${kind}`, warn: false });
+    facts.push({ label: SYSTEM_LABEL[kind], text: 'Not in Domora yet. Adding the brand, model and age helps a technician.', href: `/property/systems?new=${kind}`, warn: false });
   }
 
   if (!warranty) {

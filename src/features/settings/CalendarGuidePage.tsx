@@ -33,7 +33,7 @@ export function CalendarGuidePage() {
   }
 
   return (
-    <Page title="Add jobs to your calendar" subtitle="Homebase can’t remind you while it’s closed. Your phone’s calendar can." back={{ to: '/settings', label: 'Settings' }}>
+    <Page title="Add jobs to your calendar" subtitle="Domora can’t remind you while it’s closed. Your phone’s calendar can." back={{ to: '/settings', label: 'Settings' }}>
       <div className="section">
         <button type="button" className="button is-primary is-block" aria-disabled={empty || undefined} aria-describedby={empty ? 'calendar-empty' : undefined} onClick={download}>
           Download the calendar file

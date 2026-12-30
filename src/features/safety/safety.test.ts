@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBackup, parseHomebaseBackup, readBackup } from '../../data/backup';
+import { buildBackup, parseDomoraBackup, readBackup } from '../../data/backup';
 import { emptyData, type HomeData } from '../../data/store';
 import type { HomeRecord } from '../../data/types';
 import { freshStore } from '../../test/freshStore';
@@ -97,7 +97,7 @@ describe('backup regression', () => {
       await saveLocation(store, s.id, `Place ${i}`, { fileIds: [file.id] });
     }
     const text = await buildBackup(store.getSnapshot(), await store.allFiles());
-    const { data, files } = parseHomebaseBackup(readBackup(text)!);
+    const { data, files } = parseDomoraBackup(readBackup(text)!);
 
     const restored = await freshStore();
     await restored.replaceAll(data, files);
@@ -119,7 +119,7 @@ describe('backup regression', () => {
     await store.put('records', note({ id: 'r1', title: 'Receipt', fileIds: [a.id, b.id] }));
 
     const text = await buildBackup(store.getSnapshot(), await store.allFiles());
-    const { data, files } = parseHomebaseBackup(readBackup(text)!);
+    const { data, files } = parseDomoraBackup(readBackup(text)!);
     const restored = await freshStore();
     await restored.replaceAll(data, files);
 

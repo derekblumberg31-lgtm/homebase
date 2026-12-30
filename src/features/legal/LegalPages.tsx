@@ -57,7 +57,7 @@ export function LicencesPage() {
   const back = useBack();
   return (
     <main className="legal-shell" id="main">
-      <Page title="Open-source licenses" subtitle="Software that ships inside Homebase, and the license each is under." back={back}>
+      <Page title="Open-source licenses" subtitle="Software that ships inside Domora, and the license each is under." back={back}>
         <article className="legal">
           <ul>
             {licenceList(Boolean(cloudConfig())).map((item) => (

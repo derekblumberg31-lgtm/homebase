@@ -156,7 +156,7 @@ export const STARTER_STEPS: StarterStepDef[] = [
   {
     id: 'hvac',
     title: 'Add HVAC information',
-    why: 'Brand, model and age let Homebase put filters and service on your list, and tell a technician what you have.',
+    why: 'Brand, model and age let Domora put filters and service on your list, and tell a technician what you have.',
     minutes: 5,
     priority: 'normal',
     action: { type: 'system', label: 'Add heating or cooling', kind: 'heating' },

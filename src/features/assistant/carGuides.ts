@@ -612,7 +612,7 @@ export const CAR_HELP: Phrase[] = [
   { test: /\b(mechanics?|repair shop|body shop|dealer(ship)?|quotes?|estimates?|overcharg\w*|rip(ped)? ?off|costs?|price|expensive|how much)\b/, title: 'Find a good shop and a fair price', text: 'A second price is the quickest way to know.', steps: ['Check for a recall and your warranty first. Either can make it free.', 'Ask for a written estimate, with parts and labor apart, before any work starts.', 'Ask to see the worn part.', 'For anything costly, get another price.', 'Ask how long the repair is guaranteed, and whether the mechanics are ASE-certified.'], actions: [link('Save a mechanic', '/records?new=contractor&vendor=Mechanic')] },
 ];
 
-export const CAR_SOURCE = 'Homebase guides · typical, your owner’s manual decides';
+export const CAR_SOURCE = 'Domora guides · typical, your owner’s manual decides';
 
 /** Everyday car questions, then what a job is for: "do I really need to change the brake fluid?" */
 export function carReply(question: string): Answer | null {

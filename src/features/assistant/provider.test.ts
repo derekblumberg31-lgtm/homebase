@@ -221,7 +221,7 @@ describe('reads the question, not one word in it', () => {
     // "How much" isn't always what upkeep costs.
     ['How much paint do I need?', 'How much paint you need'],
     ['How much is a new water heater?', 'Planning and estimating a project'],
-    // Words Homebase uses for its own features.
+    // Words Domora uses for its own features.
     ['My thermostat is offline', 'Thermostat is blank or not responding'],
     ['Clear all the snow off the roof', 'Ice or heavy snow on the roof'],
     ['What permits do I need to finish a basement?', 'Do I need a permit?'],
@@ -238,7 +238,7 @@ describe('reads the question, not one word in it', () => {
     }
     expect((await ask('Hey Homie, the wallpaper is peeling')).actions?.[0].task?.name).toBe('The wallpaper is peeling');
     for (const hello of ['hey', 'Hey there Homie!', 'Homie', 'hi homie']) expect((await ask(hello)).text, hello).toContain('Hello');
-    for (const q of ['What does Homie do?', 'what is homebase', 'what can homie do']) expect((await ask(q)).title, q).toBe('What I can help with');
+    for (const q of ['What does Homie do?', 'what is Domora?', 'what is homebase', 'what can homie do']) expect((await ask(q)).title, q).toBe('What I can help with');
     for (const q of ['Is Homie an AI?', 'Who is Homie?']) expect((await ask(q)).text, q).toContain('I’m Homie');
   });
 

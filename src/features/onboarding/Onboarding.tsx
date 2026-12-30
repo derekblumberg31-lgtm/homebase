@@ -49,7 +49,7 @@ export function Onboarding() {
     event.preventDefault();
     const firstName = name.trim();
     if (!firstName) {
-      setError('Add your first name so Homebase knows who you are.');
+      setError('Add your first name so Domora knows who you are.');
       return;
     }
     setError('');
@@ -86,7 +86,7 @@ export function Onboarding() {
             {tabMatters && (
               <>
                 <p className="lead">
-                  {label === 'Mac' ? 'Using Safari? Add Homebase to your Dock first, then set it up there.' : `On ${label}? Add Homebase to your Home Screen first, then set it up there.`}
+                  {label === 'Mac' ? 'Using Safari? Add Domora to your Dock first, then set it up there.' : `On ${label}? Add Domora to your Home Screen first, then set it up there.`}
                 </p>
                 <button type="button" className="text-button" onClick={() => setInstallOpen(true)}>
                   How to add it
@@ -104,7 +104,7 @@ export function Onboarding() {
               >
                 Set up your home
               </button>
-              <ImportButton label={fromSafari ? 'Started in Safari? Restore your backup' : 'Restore from a backup'} className="button is-quiet is-block" />
+              <ImportButton label={fromSafari ? 'Used it before? Restore your backup' : 'Restore from a backup'} className="button is-quiet is-block" />
               {cloud && cloud.phase !== 'signed-in' && (
                 <button type="button" className="button is-quiet is-block" onClick={() => setSignInOpen(true)}>
                   Sign in to bring your home here
@@ -113,7 +113,7 @@ export function Onboarding() {
               <AgreeLine lead="By setting up, restoring or signing in" />
             </div>
             {signInOpen && cloud && <SignInSheet cloud={cloud} onClose={() => setSignInOpen(false)} />}
-            {fromSafari && <p className="section-foot">To make one, open Homebase in Safari, go to Settings and choose Save a backup.</p>}
+            {fromSafari && <p className="section-foot">To make one, open it where you used it before, go to Settings and choose Save a backup.</p>}
           </>
         )}
 
@@ -171,7 +171,7 @@ export function Onboarding() {
             </div>
             <div className="button-stack">
               <button type="submit" className="button is-primary is-block" aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
-                Open Homebase
+                Open Domora
               </button>
             </div>
           </form>

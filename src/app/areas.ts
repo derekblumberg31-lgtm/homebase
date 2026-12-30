@@ -23,5 +23,5 @@ export const AREAS: Area[] = [
 ];
 
 export const PRODUCT = {
-  name: 'Homebase',
+  name: 'Domora',
 };

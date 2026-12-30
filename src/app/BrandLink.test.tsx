@@ -13,12 +13,12 @@ describe('BrandLink', () => {
   it('is a link to the opening screen with a name that says where it goes', () => {
     expect(html).toContain('<a ');
     expect(html).toContain('href="/tasks"');
-    expect(html).toContain('aria-label="Homebase, go to Tasks"');
+    expect(html).toContain('aria-label="Domora, go to Tasks"');
   });
 
   it('keeps the logo decorative and shows the name', () => {
     expect(html).toContain('alt=""');
-    expect(html).toContain('Homebase</div>');
+    expect(html).toContain('Domora</div>');
   });
 
   it('is focusable like any link: no tabindex override', () => {

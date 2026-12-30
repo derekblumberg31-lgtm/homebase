@@ -44,7 +44,7 @@ function seasonOf(month: number): Season {
 
 export type Sky = 'dawn' | 'day' | 'dusk' | 'night';
 
-/** Sunrise and sunset, in hours. shortcut: one middle-latitude clock for every home; use the home's own place if Homebase ever knows it. */
+/** Sunrise and sunset, in hours. shortcut: one middle-latitude clock for every home; use the home's own place if Domora ever knows it. */
 const SUN: Record<Season, [rise: number, set: number]> = { spring: [6.5, 19.5], summer: [5.5, 20.5], fall: [7, 18.5], winter: [7, 17] };
 
 /** What the sky over the house looks like at this time of day. */

@@ -101,7 +101,7 @@ export function guideNotes({ own, unmatched, issue, title, text, steps, safety }
 }
 
 /** Stands in for a built-in answer, which can hold what's saved. Without it, the model would answer that question again. */
-const ANSWERED = '(Homebase showed its own answer to this.)';
+const ANSWERED = '(Domora showed its own answer to this.)';
 
 /** The chat so far: what was typed and what the AI wrote. */
 export function turnsFor(messages: Message[]): ChatTurn[] {

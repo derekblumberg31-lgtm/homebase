@@ -6,7 +6,7 @@ import { useToast } from '../../ui/overlays';
 import { ConfirmWithBackup } from './ConfirmWithBackup';
 import { prepareRestore, type RestoreSummary } from './importing';
 
-/** Pick a Homebase backup, see what restoring it will do, then confirm. */
+/** Pick a Domora backup, see what restoring it will do, then confirm. */
 export function ImportButton({ label = 'Restore from a backup', className = 'row is-action', onDone }: { label?: string; className?: string; onDone?: () => void }) {
   const store = useStore();
   const cloudState = useCloudState();

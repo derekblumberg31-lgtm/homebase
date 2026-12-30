@@ -7,12 +7,12 @@
 web
 
 ## Users
-Anchor: someone who owns a 1990s house, keeps forgetting the furnace filter and gutters, and can never find the water heater warranty when something breaks. They open Homebase for a few seconds, usually standing in front of the thing that needs attention.
+Anchor: someone who owns a 1990s house, keeps forgetting the furnace filter and gutters, and can never find the water heater warranty when something breaks. They open Domora for a few seconds, usually standing in front of the thing that needs attention.
 
 Homeowners (and renters) who want one calm place for their home: what needs doing, what they own, where the paperwork is, and what to do when something breaks. Mostly on an iPhone installed to the Home Screen, sometimes on a laptop or tablet when entering details.
 
 ## Product Purpose
-Homebase is "Your intelligent homeowner assistant". It brings together two earlier apps: Replacely (recurring maintenance countdowns) and KeyFinder (identifying house keys from photos). It adds a property profile, Home Inventory, cars and their upkeep, Warranty Vault, Service History, and Homie, an assistant with offline guides and optional AI answers. Success means the homeowner trusts Home to tell them what needs attention, and finds any record in seconds.
+Domora is "Your intelligent homeowner assistant". It brings together two earlier apps: Replacely (recurring maintenance countdowns) and KeyFinder (identifying house keys from photos). It adds a property profile, Home Inventory, cars and their upkeep, Warranty Vault, Service History, and Homie, an assistant with offline guides and optional AI answers. Success means the homeowner trusts Home to tell them what needs attention, and finds any record in seconds.
 
 ## Positioning
 A local-first home manager: no account needed, everything on the device, with one backup file covering all of it. Signing in is optional and keeps a copy in the owner's account. It is proactive (alerts, seasonal recommendations, a Home Health Check) without turning into a dashboard.
@@ -31,12 +31,12 @@ A local-first home manager: no account needed, everything on the device, with on
   - Records: warranties and claims, documents, Service History
   - Search across everything
   - Settings
-- Data is in IndexedDB (`homebase`, versioned migrations). Files are kept as blobs. JSON backup and restore of a Homebase backup.
+- Data is in IndexedDB (`homebase`, the old name, kept so saved homes still open; versioned migrations). Files are kept as blobs. JSON backup and restore of a Domora backup.
 - The key engine (OpenCV + Tesseract, about 21 MB) loads only on Scan a key and is cached after first use.
 - Stack: React 19, TypeScript, Vite 7, react-router 7, vite-plugin-pwa. Deployed to GitHub Pages on every push to `main`.
 
 ## Brand Commitments
-- Name: Homebase. Tagline: "Your intelligent homeowner assistant".
+- Name: Domora (Homebase until December 30, 2026). Tagline: "Your intelligent homeowner assistant".
 - The app wears the color of the owner's front door (five to choose from, never red), and it opens on a drawing of the house.
 - An iPhone-native feel: grouped lists, sheets with drag to dismiss, native-style alerts, a bottom tab bar on phones and a sidebar from 768px up. No Apple logos or assets.
 

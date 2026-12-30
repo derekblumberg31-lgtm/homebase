@@ -20,9 +20,9 @@ describe('showNotification', () => {
     const show = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: {}, showNotification: show }) } });
 
-    await showNotification('Homebase', options);
+    await showNotification('Domora', options);
 
-    expect(show).toHaveBeenCalledWith('Homebase', options);
+    expect(show).toHaveBeenCalledWith('Domora', options);
     expect(constructor).not.toHaveBeenCalled();
   });
 
@@ -31,7 +31,7 @@ describe('showNotification', () => {
     vi.stubGlobal('Notification', constructor);
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => undefined } });
 
-    await showNotification('Homebase', options);
+    await showNotification('Domora', options);
 
     expect(constructor).toHaveBeenCalledOnce();
   });
@@ -40,6 +40,6 @@ describe('showNotification', () => {
     stubThrowingConstructor();
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: null }) } });
 
-    await expect(showNotification('Homebase', options)).rejects.toThrow('Illegal constructor');
+    await expect(showNotification('Domora', options)).rejects.toThrow('Illegal constructor');
   });
 });

@@ -1,4 +1,4 @@
-# The open-source model behind Homebase's AI answers. See docs/AI-SERVER.md.
+# The open-source model behind Domora's AI answers. See docs/AI-SERVER.md.
 # Sized for a free 2-core Arm server with 8 GB of memory; also runs on ordinary x86 servers.
 services:
   model:

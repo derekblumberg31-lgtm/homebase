@@ -120,7 +120,7 @@ describe('copy that changes when sync exists (exact strings)', () => {
       'Everyone here shares this device. Sign in on another one to get the same home there.',
     );
     expect(pick('signed-in', today, CLOUD_COPY.leaves['signed-out'], CLOUD_COPY.leaves['signed-in'])).toBe(
-      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Homebase service. No analytics. Homie runs on the device.',
+      'Your whole home, including photos and files, is copied to your account after changes. It’s stored with Supabase and only your sign-in can read it through the app. It isn’t end-to-end encrypted, so it could be accessed by whoever runs the Domora service. No analytics. Homie runs on the device.',
     );
     expect(CLOUD_COPY.cleared).toBe('Sign in again to bring back your home from your account, or restore a backup file.');
     expect(CLOUD_COPY.recordFilesFoot).toContain('stored on this device, included in backups, and synced to your account.');
@@ -146,7 +146,7 @@ describe('copy that changes when sync exists (exact strings)', () => {
         remoteCounts: { tasks: 1, systems: 0, records: 0, files: 0 },
       }),
     ).toBe(
-      'Your home changed on this device and on your iPhone (Nov 10, 9:12 AM) since they last synced. Homebase can’t combine them yet, so pick one. The other one is saved as a backup file first, so nothing is lost.',
+      'Your home changed on this device and on your iPhone (Nov 10, 9:12 AM) since they last synced. Domora can’t combine them yet, so pick one. The other one is saved as a backup file first, so nothing is lost.',
     );
   });
 });
@@ -156,7 +156,7 @@ describe('Google on an installed iPhone', () => {
   it('is hidden there until it is tested, and the fallback line is the one in the spec', () => {
     expect(googleAvailable({ ua: iphone, platform: 'iPhone', maxTouchPoints: 5, standalone: true })).toBe(false);
     expect(googleAvailable({ ua: iphone, platform: 'iPhone', maxTouchPoints: 5, standalone: false })).toBe(true);
-    expect(GOOGLE_FALLBACK_LINE).toBe('To use Google, open Homebase in Safari, or sign in with an email code.');
+    expect(GOOGLE_FALLBACK_LINE).toBe('To use Google, open Domora in Safari, or sign in with an email code.');
   });
 });
 
@@ -191,7 +191,7 @@ describe('the sign-in sheet by method', () => {
   });
   it('google only in an installed iPhone app: the Safari line, no empty sheet, no email', () => {
     const html = sheet({ email: false, google: true }, false);
-    expect(SAFARI_ONLY_LINE).toBe('To use Google, open Homebase in Safari.');
+    expect(SAFARI_ONLY_LINE).toBe('To use Google, open Domora in Safari.');
     expect(html).toContain(SAFARI_ONLY_LINE);
     expect(html).not.toContain('Continue with Google');
     expect(html).not.toContain('type="email"');

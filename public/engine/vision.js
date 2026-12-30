@@ -920,7 +920,7 @@ const Vision = (() => {
       out.metrics.rotated180 = a.flip;
       out.metrics.backEdge = a.back;
 
-      if (a.bladeLen < a.L * 0.3) return fail('Homebase couldn’t tell the head of the key from the blade. Lay it flat, with the whole key in view.');
+      if (a.bladeLen < a.L * 0.3) return fail('Domora couldn’t tell the head of the key from the blade. Lay it flat, with the whole key in view.');
       const ratio = a.bladeLen / a.bladeMax;
       out.metrics.ratio = +ratio.toFixed(3);
       if (ratio < 1.5 || ratio > 12) return fail('That doesn’t look like a key. Make sure only the key is in the photo.');
@@ -952,7 +952,7 @@ const Vision = (() => {
       const maxTop = Math.max(...sg.top.slice(0, body)), maxBot = Math.max(...sg.bot.slice(0, body));
       out.metrics.maxEdgeCut = +Math.max(maxTop, maxBot).toFixed(3);
       if (Math.max(maxTop, maxBot) < MIN_EDGE_CUT)
-        return fail('No cuts found along the edge. It may be a dimple key, a laser-cut key or a blank, and Homebase can only read keys cut along the edge. A locksmith can identify it.');
+        return fail('No cuts found along the edge. It may be a dimple key, a laser-cut key or a blank, and Domora can only read keys cut along the edge. A locksmith can identify it.');
 
       // Photo-quality checks: focus (edge transition width) and glare on the key.
       {

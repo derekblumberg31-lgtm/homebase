@@ -140,7 +140,7 @@ export function storageCopy(status: StorageStatus, label: DeviceLabel): string {
     case 'protected':
       return 'Protected by this browser. It won’t be cleared to free up space.';
     case 'tab-at-risk':
-      return `Safari can clear it after a week without a visit. Add Homebase to your ${installPlace(label)} so the 7-day rule doesn’t apply.`;
+      return `Safari can clear it after a week without a visit. Add Domora to your ${installPlace(label)} so the 7-day rule doesn’t apply.`;
     case 'best-effort':
       return 'Kept on this device. The browser may clear it if space runs low.';
     case 'unknown':

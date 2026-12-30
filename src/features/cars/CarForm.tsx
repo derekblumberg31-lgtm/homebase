@@ -92,7 +92,7 @@ export function CarForm({ item, onClose, onSave }: { item?: Car; onClose: () => 
       </Section>
 
       {(!item || measuredPace(item.car) === undefined) && (
-        <Section title="Miles in a usual year" foot="A rough guess is fine. After two mileage readings Homebase goes by those.">
+        <Section title="Miles in a usual year" foot="A rough guess is fine. After two mileage readings Domora goes by those.">
           <Chips<number> label="Miles in a usual year" single value={pace} onChange={setPace} options={PACES} />
         </Section>
       )}

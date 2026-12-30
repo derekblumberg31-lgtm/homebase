@@ -1,5 +1,5 @@
 import { checkBackupFiles, checkCloudBackupSize, cloudOverLimitMessage, MAX_CLOUD_BACKUP_BYTES } from '../lib/backupLimits';
-import { BACKUP_VERSION, buildBackup, parseHomebaseBackup, readBackup } from '../data/backup';
+import { BACKUP_VERSION, buildBackup, parseDomoraBackup, readBackup } from '../data/backup';
 import type { HomeData, HomeStore } from '../data/store';
 import type { StoredFile } from '../data/types';
 import { toDateInput } from '../lib/dates';
@@ -105,7 +105,7 @@ export const CHECK_INTERVAL_MS = 15 * 60_000;
 export const ORPHAN_AGE_MS = 15 * 60_000;
 export const NOT_SAVED_MESSAGE = 'Nothing changed. The backup file wasn’t saved.';
 export const CHANGED_MESSAGE = 'Your home changed while the file was being saved, so nothing was replaced. Try again.';
-export const NEWER_VERSION_MESSAGE = 'The cloud copy came from a newer Homebase. Reload Homebase to update it, then sync again.';
+export const NEWER_VERSION_MESSAGE = 'The cloud copy came from a newer Domora. Reload Domora to update it, then sync again.';
 export const MISSING_FILE_MESSAGE = 'The cloud copy’s file is missing. Saving this device’s home again will fix it.';
 /** Written in place of a fingerprint after Undo, so the engine sees this device as holding changes the account hasn't. */
 const UNDONE_HASH = 'undone-pull';
@@ -153,7 +153,7 @@ function readCloudDoc(text: string): CloudDoc {
   const tooMuch = checkBackupFiles(parsed);
   if (tooMuch) throw new CloudDocError('over-limit', cloudOverLimitMessage);
   try {
-    return parseHomebaseBackup(parsed);
+    return parseDomoraBackup(parsed);
   } catch (error) {
     throw new CloudDocError('damaged', error instanceof Error ? error.message : 'The cloud copy is damaged, so nothing was changed.');
   }
@@ -839,7 +839,7 @@ export class SyncEngine {
       if (this.stopped || this.state.status !== 'conflict' || !conflict || !pending || !head) return { ok: false, message: 'Nothing to choose right now.' };
       const { data, files } = await this.local();
       const hash = await canonicalHash(data, files);
-      const name = `homebase-before-sync-${toDateInput()}.json`;
+      const name = `domora-before-sync-${toDateInput()}.json`;
       let outcome: 'saved' | 'cancelled' | 'failed';
       try {
         const text = choice === 'local' ? pending.text : await buildBackup(data, files);

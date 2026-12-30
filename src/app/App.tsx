@@ -63,9 +63,9 @@ function StorageError({ message }: { message: string }) {
   return (
     <div className="onboarding">
       <div className="onboarding-card">
-        <h1>Homebase can’t open its storage</h1>
+        <h1>Domora can’t open its storage</h1>
         <p className="lead">{message}</p>
-        <p className="lead">Open Homebase in a regular browser window, or check that site data isn’t blocked, then reload.</p>
+        <p className="lead">Open Domora in a regular browser window, or check that site data isn’t blocked, then reload.</p>
         <div className="button-stack">
           <button type="button" className="button is-primary is-block" onClick={() => location.reload()}>
             Reload
