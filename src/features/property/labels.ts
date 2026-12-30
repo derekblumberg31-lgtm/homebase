@@ -1,4 +1,4 @@
-import type { ItemKind, PropertyType, SystemKind } from '../../data/types';
+import type { Item, ItemKind, PropertyType, SystemKind } from '../../data/types';
 
 export const PROPERTY_TYPE_LABEL: Record<PropertyType, string> = {
   house: 'House',
@@ -30,7 +30,12 @@ export const SYSTEM_LIFESPAN: Partial<Record<SystemKind, number>> = {
   electrical: 35,
 };
 
-export const ITEM_KIND_LABEL: Record<Exclude<ItemKind, 'key'>, string> = {
+/** Keys and cars have pages of their own, so they aren’t kinds to pick for a belonging. */
+export type BelongingKind = Exclude<ItemKind, 'key' | 'vehicle'>;
+/** In Home Inventory and on the insurance list. Keys and cars have their own pages. */
+export const isBelonging = (item: Pick<Item, 'kind'>) => item.kind !== 'key' && item.kind !== 'vehicle';
+
+export const ITEM_KIND_LABEL: Record<BelongingKind, string> = {
   appliance: 'Appliance',
   electronics: 'Electronics',
   furniture: 'Furniture',

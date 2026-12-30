@@ -10,7 +10,8 @@ import { TaskRow } from '../tasks/components';
 import { compareUrgency, withInfo } from '../tasks/taskMath';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { HomeAlertRows, HomeStatusLine } from './HomeSections';
-import { arrangeAttention, attentionFor, homeStatusFor, homeTitle, seasonalTipsFor, timelineFor, type AttentionItem } from './insights';
+import { HouseDrawing } from './HouseDrawing';
+import { arrangeAttention, attentionFor, currentSeason, homeStatusFor, homeTitle, seasonalTipsFor, skyAt, timelineFor, type AttentionItem } from './insights';
 import { healthRowText, starterCheckFor } from './starter';
 import { StarterJobs } from './StarterJobs';
 import { useAlertDismissals } from './useAlertDismissals';
@@ -62,7 +63,9 @@ export function HomePage() {
   const { rows, more } = useMemo(() => arrangeAttention(attention, dismissed, allAlerts ? Infinity : undefined), [attention, dismissed, allAlerts]);
   const status = useMemo(() => homeStatusFor(data, now), [data, now]);
   const starter = useMemo(() => starterCheckFor(data), [data]);
-  const season = useMemo(() => seasonalTipsFor(data, now).tips.filter((t) => !t.status).length, [data, now]);
+  const seasonJobs = useMemo(() => seasonalTipsFor(data, now).tips.filter((t) => !t.status).length, [data, now]);
+  const sky = skyAt(now);
+  const season = currentSeason(now);
   const comingUp = useMemo(() => timelineFor(data, now).reduce((sum, m) => sum + m.entries.length, 0), [data, now]);
 
   useEffect(() => {
@@ -102,8 +105,8 @@ export function HomePage() {
       title={homeTitle(data.property?.nickname)}
       docTitle="Home"
       subtitle={status && <HomeStatusLine status={status} />}
+      scene={{ sky, season, drawing: <HouseDrawing dark={status?.waiting} sky={sky} season={season} /> }}
       profile
-      compact
     >
       <section className="home-next" aria-label="Next jobs" ref={nextRef} tabIndex={-1}>
         {next.length === 0 ? (
@@ -151,7 +154,7 @@ export function HomePage() {
         </div>
         <Group>
           <Row title="Coming up" sub={comingUp ? `${comingUp} in the next three months` : 'Nothing in the next three months'} to="/home/coming-up" />
-          <Row title="This season" sub={season ? `${season} ${season === 1 ? 'job' : 'jobs'} to plan` : 'All planned or done'} to="/home/season" />
+          <Row title="This season" sub={seasonJobs ? `${seasonJobs} ${seasonJobs === 1 ? 'job' : 'jobs'} to plan` : 'All planned or done'} to="/home/season" />
           <Row title="Home Health Check" sub={healthRowText(starter)} to="/home/health" />
           <Row title="Activity" sub={data.activity.length ? 'What’s been done and added' : 'Fills in as you mark jobs done'} to="/home/activity" />
         </Group>

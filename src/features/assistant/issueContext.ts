@@ -1,10 +1,12 @@
 import type { HomeData } from '../../data/store';
 import type { HomeRecord, HomeSystem, Item } from '../../data/types';
-import { formatDate } from '../../lib/dates';
+import { formatDate, toDateInput } from '../../lib/dates';
+import { aboutMiles } from '../cars/miles';
+import { carMeant } from '../cars/upkeep';
 import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from '../property/labels';
 import { coversFor, coversOf, type Cover } from '../records/coverage';
-import { contactsFor, noGas, shutoffLocation, shutoffRecord, telHref } from '../safety/safety';
-import { TRADE_LABEL, TRADE_WORDS, type Guide } from './guides';
+import { contactsFor, noGas, policyFor, shutoffLocation, shutoffRecord, telHref } from '../safety/safety';
+import { isCarGuide, TRADE_LABEL, TRADE_WORDS, type Guide } from './guides';
 import { findThings } from './saved';
 import { plural } from '../../lib/plural';
 
@@ -44,6 +46,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[’']/g, '');
 
 /** A system or appliance the question names: "my Rheem water heater", "the dishwasher". */
 export function findSubject(question: string, data: HomeData, guide?: Guide): { system?: HomeSystem; item?: Item } {
+  if (guide && isCarGuide(guide)) return { item: carMeant(question, data.items) };
   const things = findThings(question, data);
   const [thing] = things.filter((t) => t.system).concat(things);
   if (thing) return thing.system ? { system: thing.system } : { item: thing.item };
@@ -62,7 +65,7 @@ function contractorFor(data: HomeData, guide: Guide, linkedId?: string): HomeRec
     if (linked) return linked;
   }
   if (!guide.trade) return undefined;
-  if (guide.trade === 'plumber' || guide.trade === 'electrician' || guide.trade === 'hvac') return contactsFor(data, guide.trade)[0];
+  if (guide.trade === 'plumber' || guide.trade === 'electrician' || guide.trade === 'hvac' || guide.trade === 'mechanic') return contactsFor(data, guide.trade)[0];
   const words = TRADE_WORDS[guide.trade];
   return data.records.find((r) => r.kind === 'contractor' && words.test([r.title, r.vendor, r.notes].filter(Boolean).join(' ')));
 }
@@ -84,6 +87,7 @@ function coverFact(facts: ContextFact[], cover: Cover | undefined, addHref: stri
 export function issueContextFor(guide: Guide, question: string, data: HomeData, now: number): IssueContext {
   const facts: ContextFact[] = [];
   const year = new Date(now).getFullYear();
+  const car = isCarGuide(guide);
 
   // Where the shutoffs and panel are, for the problems that need them.
   const where = (id: 'water-shutoff' | 'electrical-panel' | 'gas-shutoff', label: string) => {
@@ -106,9 +110,9 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
   // The insurer, for the problems where someone is likely to need a claim line.
   let insurerShown = false;
   if (['water-leak', 'fire-smoke'].includes(guide.id) || guide.damage) {
-    const insurer = contactsFor(data, 'insurer').find((r) => telHref(r.phone));
+    const insurer = contactsFor(data, car ? 'car-insurer' : 'insurer').find((r) => telHref(r.phone));
     if (insurer) {
-      facts.push({ label: 'Home insurance', text: insurer.title, href: `/records/${insurer.id}`, tel: dial(insurer.phone), phoneText: insurer.phone, callName: insurer.title });
+      facts.push({ label: car ? 'Car insurance' : 'Home insurance', text: insurer.title, href: `/records/${insurer.id}`, tel: dial(insurer.phone), phoneText: insurer.phone, callName: insurer.title });
       insurerShown = true;
     }
   }
@@ -139,7 +143,10 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
     subject = { kind: 'item', id: item.id, name: item.name };
     facts.push({
       label: item.name,
-      text: [[item.brand, item.model].filter(Boolean).join(' ') || 'Brand and model not added', item.serial ? `serial ${item.serial}` : null, item.purchaseDate ? `bought ${formatDate(item.purchaseDate)}` : null].filter(Boolean).join(' · '),
+      text: (item.car
+        ? [`A${aboutMiles(item.car, toDateInput(new Date(now))).slice(1)}`, item.serial && `VIN ${item.serial}`]
+        : [[item.brand, item.model].filter(Boolean).join(' ') || 'Brand and model not added', item.serial ? `serial ${item.serial}` : null, item.purchaseDate ? `bought ${formatDate(item.purchaseDate)}` : null]
+      ).filter(Boolean).join(' · '),
       href: `/property/items/${item.id}`,
     });
     warranty = coverFact(facts, warrantyOn({ itemId: item.id }), `/records?new=warranty&itemId=${item.id}`);
@@ -153,13 +160,13 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
   if (!warranty) {
     // No subject: any warranty or insurance policy that might apply.
     const words = (guide.systemKinds ?? []).map((k) => SYSTEM_LABEL[k].toLowerCase().split(' ')[0]);
-    const record = data.records.find((r) => (r.kind === 'warranty' || r.kind === 'insurance') && (r.kind === 'insurance' ? guide.damage : words.some((w) => r.title.toLowerCase().includes(w))));
+    const record = data.records.find((r) => (r.kind === 'warranty' || r.kind === 'insurance') && (r.kind === 'insurance' ? guide.damage && policyFor(r, data)[car ? 'car' : 'home'] : words.some((w) => r.title.toLowerCase().includes(w))));
     warranty = record ? { label: `Open ${record.title}`, href: `/records/${record.id}`, found: true } : { label: 'Find a warranty', href: '/records?show=warranties', found: false };
     if (record?.kind === 'insurance' && !insurerShown) facts.push({ label: 'Insurance', text: record.title, href: `/records/${record.id}` });
   }
 
   const contractor = contractorFor(data, guide, system?.contractorId ?? item?.contractorId);
-  if (contractor) facts.push({ label: 'Your contractor', text: [contractor.title, contractor.phone].filter(Boolean).join(' · '), href: `/records/${contractor.id}`, tel: dial(contractor.phone), phoneText: contractor.phone, callName: contractor.title });
+  if (contractor) facts.push({ label: guide.trade === 'mechanic' ? 'Your mechanic' : 'Your contractor', text: [contractor.title, contractor.phone].filter(Boolean).join(' · '), href: `/records/${contractor.id}`, tel: dial(contractor.phone), phoneText: contractor.phone, callName: contractor.title });
   else if (guide.trade && guide.trade !== 'general') facts.push({ label: TRADE_LABEL[guide.trade], text: 'None saved yet. Save the one you call, so it’s here next time.', warn: false });
 
   // When this was last dealt with.

@@ -74,6 +74,10 @@ describe('the licence list', () => {
     expect(text(privacyDoc(true, null))).toMatch(/questions are not sent anywhere/);
     const ai = text(privacyDoc(true, null, true));
     expect(ai).toMatch(/off unless you sign in and turn them on/);
+    expect(ai).toMatch(/a short list about your home go through Supabase.* to Cloudflare/);
+    expect(ai).toMatch(/leaves out your address, contacts, notes/);
     expect(ai).not.toMatch(/not sent anywhere/);
+    expect(text(termsDoc(true, null, true))).toMatch(/AI answers/);
+    expect(text(termsDoc(true, null))).not.toMatch(/AI answers/);
   });
 });

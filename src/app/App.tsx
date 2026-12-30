@@ -37,6 +37,7 @@ const RoomsPage = lazyPage(() => import('../features/property/RoomsPage'), 'Room
 const RoomPage = lazyPage(() => import('../features/property/RoomPage'), 'RoomPage');
 const InventoryPage = lazyPage(() => import('../features/property/InventoryPage'), 'InventoryPage');
 const ItemPage = lazyPage(() => import('../features/property/ItemPage'), 'ItemPage');
+const CarsPage = lazyPage(() => import('../features/cars/CarsPage'), 'CarsPage');
 const systems = () => import('../features/property/SystemsPage');
 const SystemPage = lazyPage(systems, 'SystemPage');
 const SystemsPage = lazyPage(systems, 'SystemsPage');
@@ -109,7 +110,7 @@ function Effects() {
   const data = useData();
   const { settings } = data;
   const { ready } = useSession();
-  useApplyTheme(settings.theme);
+  useApplyTheme(settings.theme, settings.door);
   useReminders();
   // Ask once per launch, and only after the user has saved something worth keeping.
   const asked = useRef(false);
@@ -181,6 +182,7 @@ export function App() {
                         <Route path="/property/systems/:systemId" element={<SystemPage />} />
                         <Route path="/property/inventory" element={<InventoryPage />} />
                         <Route path="/property/items/:itemId" element={<ItemPage />} />
+                        <Route path="/property/cars" element={<CarsPage />} />
                         <Route path="/property/keys" element={<KeysPage />} />
                         <Route path="/property/keys/:keyId" element={<KeyPage />} />
                         <Route

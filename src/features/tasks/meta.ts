@@ -24,7 +24,9 @@ export const taskPriority = (task: Pick<Task, 'priority'>): TaskPriority => task
 export function taskMetaParts(task: Task, info: TaskInfo): string[] {
   const category = taskCategory(task);
   return [
-    task.kind === 'repair' ? 'Repair' : task.kind === 'project' ? 'Project' : category !== 'other' ? CATEGORY_META[category].label : null,
+    task.kind === 'repair' ? 'Repair' : task.kind === 'project' ? 'Project' : category !== 'other' && category !== 'vehicle' ? CATEGORY_META[category].label : null,
+    // Which car, not just that it's a car.
+    category === 'vehicle' ? task.location : null,
     task.status === 'done' ? null : `${info.status === 'overdue' ? 'Was due' : 'Due'} ${formatDateShort(info.dueDate)}`,
   ].filter((part): part is string => Boolean(part));
 }

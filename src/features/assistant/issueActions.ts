@@ -2,7 +2,7 @@ import { uid } from '../../data/ids';
 import type { HomeStore } from '../../data/store';
 import type { HomeRecord, ServiceEvent, Task } from '../../data/types';
 import { addDays, formatDate, toDateInput } from '../../lib/dates';
-import type { Guide } from './guides';
+import { isCarGuide, type Guide } from './guides';
 import type { IssueSubject } from './issueContext';
 
 /**
@@ -33,12 +33,13 @@ function baseTask(issue: Issue, over: Partial<Task>): Task {
     kind: 'repair',
     name: issue.guide.repairName ?? `Fix: ${issue.guide.title.toLowerCase()}`,
     typeId: 'custom',
-    location: '',
+    // Two cars' repairs can be told apart in a list.
+    location: isCarGuide(issue.guide) ? (issue.subject?.name ?? '') : '',
     lastDoneAt: toDateInput(),
     intervalDays: 30,
     recurring: false,
     status: 'open',
-    category: issue.guide.trade === 'plumber' ? 'water' : issue.guide.trade === 'hvac' ? 'air' : issue.guide.trade === 'electrician' ? 'safety' : issue.guide.trade === 'appliance' ? 'appliance' : 'maintenance',
+    category: isCarGuide(issue.guide) ? 'vehicle' : issue.guide.trade === 'plumber' ? 'water' : issue.guide.trade === 'hvac' ? 'air' : issue.guide.trade === 'electrician' ? 'safety' : issue.guide.trade === 'appliance' ? 'appliance' : 'maintenance',
     ...subjectLinks(issue.subject),
     createdAt: now,
     updatedAt: now,

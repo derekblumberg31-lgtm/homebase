@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { Task, TaskCategory, TaskKind, TaskPriority } from '../../data/types';
-import { addDays, daysBetween, formatCurrency, formatDate, formatEvery, isRealDate, MONEY_ERROR, parseCurrency, startOfDay, toDateInput } from '../../lib/dates';
+import { addDays, daysBetween, formatCurrency, formatDate, isRealDate, MONEY_ERROR, parseCurrency, startOfDay, toDateInput } from '../../lib/dates';
 import { Chips, FormGroup, Segmented, SelectField, Switch, TextArea, TextField } from '../../ui/controls';
 import { ChevronDown } from '../../ui/Icons';
 import { Section } from '../../ui/layout';
 import { Sheet, SheetCancel } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
+import { typicalDays } from '../cars/carJobs';
+import { firstCarDue, pacedBy, parseMiles, repeatText, roughDate } from '../cars/miles';
+import { carNamed, isCar, saysCar } from '../cars/upkeep';
 import { thingNamed } from '../records/coverage';
 import { StillCovered } from '../records/CoverParts';
 import { COMMON_JOBS, guessFields, guessForJob, inferTask, sameRhythm, type TaskGuess } from './infer';
@@ -42,6 +45,8 @@ export interface TaskDraft {
   /** Recurring drafts: when it was last done and how often, e.g. a yearly seasonal job due soon. */
   lastDoneAt?: string;
   intervalDays?: number;
+  /** Miles between times, for a job on a car. */
+  miles?: number;
 }
 
 interface TaskFormProps {
@@ -60,29 +65,34 @@ type Field = 'kind' | 'typeId' | 'interval' | 'priority' | 'category' | 'seasona
  */
 export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
   const { rooms, items, systems } = useData();
+  const cars = useMemo(() => items.filter(isCar), [items]);
+  // A name filled in for them (by Homie, or "Service the furnace") says what sort of job it is, as if they had typed it.
+  const [named] = useState(() => (initial ? null : inferTask(draft?.name ?? '')));
   const [kind, setKind] = useState<TaskKind>(initial?.kind ?? draft?.kind ?? 'maintenance');
   const [typeId, setTypeId] = useState(initial?.typeId ?? 'custom');
   const [name, setName] = useState(initial?.name ?? draft?.name ?? '');
   const [roomId, setRoomId] = useState(initial?.roomId ?? draft?.roomId ?? '');
   const [location, setLocation] = useState(initial?.location ?? draft?.location ?? '');
-  const [itemId, setItemId] = useState(initial?.itemId ?? draft?.itemId ?? '');
+  /** The car a job is about: the one it names, or the only one there is. */
+  const carFor = (text: string, guess: TaskGuess | null) => carNamed(text, cars) ?? ((guess?.category === 'vehicle' || saysCar(text)) && cars.length === 1 ? cars[0] : undefined);
+  const [itemId, setItemId] = useState(initial?.itemId ?? draft?.itemId ?? (draft?.name && !draft.systemId ? carFor(draft.name, named)?.id : undefined) ?? '');
   const [systemId, setSystemId] = useState(initial?.systemId ?? draft?.systemId ?? '');
   // Set when the last-done date is not known: the job is first due on this date.
   const firstDue = initial?.recurring ? initial.dueDate : draft?.dueDate;
   // No silent "today": a new job starts with nothing chosen. A draft that carries a real date opens on "Pick a date".
   const [lastDone, setLastDone] = useState<LastDoneChoice | 'date' | undefined>(!initial && !firstDue && draft?.lastDoneAt ? 'date' : undefined);
   const [lastDoneDate, setLastDoneDate] = useState(!initial && !firstDue ? draft?.lastDoneAt ?? '' : '');
-  const [interval, setInterval] = useState(String(initial?.intervalDays ?? draft?.intervalDays ?? 90));
+  // A car job that goes only by miles has no days of its own, so the box stays empty.
+  const [interval, setInterval] = useState(String(initial?.byMiles ? initial.byMiles.orDays ?? '' : initial?.intervalDays ?? draft?.intervalDays ?? (draft?.miles ? (itemId ? '' : typicalDays({ every: draft.miles })) : 90)));
+  const [miles, setMiles] = useState(String(initial?.byMiles?.every ?? draft?.miles ?? named?.byMiles?.every ?? ''));
   const [cost, setCost] = useState(initial?.cost != null ? String(initial.cost) : '');
   const [notes, setNotes] = useState(initial?.notes ?? draft?.notes ?? '');
-  // A name filled in for them (by Homie, or "Service the furnace") says what sort of job it is, as if they had typed it.
-  const [named] = useState(() => (initial ? null : inferTask(draft?.name ?? '')));
   const [priority, setPriority] = useState<TaskPriority>(initial?.priority ?? draft?.priority ?? named?.priority ?? 'normal');
-  const [category, setCategory] = useState<TaskCategory>(initial ? taskCategory(initial) : draft?.category ?? named?.category ?? 'other');
+  const [category, setCategory] = useState<TaskCategory>(initial ? taskCategory(initial) : draft?.category ?? named?.category ?? (saysCar(name) ? 'vehicle' : 'other'));
   const [seasonal, setSeasonal] = useState(initial?.seasonal ?? draft?.seasonal ?? false);
   // Editing shows every field; adding starts with the three questions.
   const [advanced, setAdvanced] = useState(Boolean(initial));
-  const [touched, setTouched] = useState<Set<Field>>(() => new Set(initial ? (['kind', 'typeId', 'interval', 'priority', 'category', 'seasonal', 'notes', 'cost'] as Field[]) : draft?.intervalDays ? (['interval', 'kind'] as Field[]) : []));
+  const [touched, setTouched] = useState<Set<Field>>(() => new Set(initial ? (['kind', 'typeId', 'interval', 'priority', 'category', 'seasonal', 'notes', 'cost'] as Field[]) : draft?.intervalDays || draft?.miles ? (['interval', 'kind'] as Field[]) : []));
   const [guess, setGuess] = useState<TaskGuess | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failedSaves, setFailedSaves] = useState(0);
@@ -103,38 +113,46 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
 
   const recurring = kind === 'maintenance';
   const belongings = useMemo(() => items.filter((item) => item.kind !== 'key'), [items]);
+  const car = cars.find((c) => c.id === itemId);
+  // What the form opened with, for when the words typed no longer match a common job.
+  const [opened] = useState<TaskGuess>({ typeId, kind, category, intervalDays: Number(interval), priority, seasonal, notes });
   const touch = (field: Field) => setTouched((t) => new Set(t).add(field));
   const commonJobs = COMMON_JOBS.filter((job) => !draft?.kind || sameRhythm(job.kind, draft.kind));
 
   /** Fill every field the homeowner hasn't set themselves. A typical cost is only ever shown as a hint, never filled in. */
   function apply(next: TaskGuess | null) {
     setGuess(next);
-    if (!next) return;
-    const fields = guessFields(next, touched, draft?.kind);
+    const fields = guessFields(next ?? opened, touched, draft?.kind);
     if (fields.kind) setKind(fields.kind);
     if (fields.typeId) setTypeId(fields.typeId);
-    if (fields.intervalDays) setInterval(String(fields.intervalDays));
+    if (fields.intervalDays) {
+      setInterval(String(fields.intervalDays));
+      setMiles(String(fields.byMiles?.every ?? ''));
+    }
     if (fields.priority) setPriority(fields.priority);
     if (fields.category) setCategory(fields.category);
     if (fields.seasonal !== undefined) setSeasonal(fields.seasonal);
-    if (fields.notes) setNotes(fields.notes);
+    if (!touched.has('notes')) setNotes(fields.notes ?? opened.notes ?? '');
   }
 
   function changeName(value: string) {
     setName(value);
     if (initial) return;
-    apply(inferTask(value));
-    linkNamed(value);
+    const next = inferTask(value);
+    apply(next);
+    linkNamed(value, next);
   }
 
   /** "Fix the dishwasher" is about the dishwasher, unless the homeowner linked something themselves. */
-  function linkNamed(value: string) {
+  function linkNamed(value: string, next: TaskGuess | null) {
     if (touched.has('thing') || draft?.systemId || draft?.itemId) return;
     const system = thingNamed(value, systems);
     const item = thingNamed(value, belongings);
     const on = thingNamed(value, [system, item].filter((thing) => thing !== undefined));
+    const about = on ? undefined : carFor(value, next);
     setSystemId(on && on === system ? on.id : '');
-    setItemId(on && on === item ? on.id : '');
+    setItemId(on && on === item ? on.id : about?.id ?? '');
+    if ((about || cars.some((c) => c === on) || (!on && saysCar(value))) && !touched.has('category')) setCategory('vehicle');
     if (!touched.has('room') && !draft?.roomId) setRoomId(on?.roomId ?? '');
   }
 
@@ -145,9 +163,9 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     const picked = g.name ?? job?.name;
     if (picked) {
       setName(picked);
-      linkNamed(picked);
     }
     apply(g);
+    if (picked) linkNamed(picked, g);
   }
 
   function choosePreset(id: string) {
@@ -157,14 +175,17 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     if (id !== 'custom') {
       if (!name || TASK_PRESETS.some((p) => p.label === name)) setName(preset.label);
       setInterval(String(preset.lifespanDays));
+      setMiles(String(preset.byMiles?.every ?? ''));
       setCategory(preset.category);
     }
   }
 
   const intervalDays = Math.round(Number(interval));
+  // Only a job on a car goes by miles too.
+  const byMiles = recurring && car && miles.trim() ? { every: parseMiles(miles), orDays: intervalDays || undefined } : undefined;
   const lastDoneHint = (() => {
-    if (lastDone && lastDone !== 'date' && intervalDays >= 1) {
-      const due = firstDueFor(lastDone, intervalDays, Date.now());
+    if (lastDone && lastDone !== 'date' && (byMiles ? byMiles.every > 0 : intervalDays >= 1)) {
+      const due = byMiles && car ? firstCarDue(car.car, byMiles, roughDate(car.car, lastDone, Date.now()), startOfDay(Date.now())) : firstDueFor(lastDone, intervalDays, Date.now());
       return daysBetween(toDateInput(startOfDay(Date.now())), due) <= 7 ? 'Due within a week, so it’s on your list now.' : `Next due ${formatDate(due)}`;
     }
     if (lastDone) return undefined;
@@ -185,13 +206,14 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     const due = whenToDate(when, pickedDate);
     if (!name.trim()) next.name = 'Say what needs doing, like “Replace the furnace filter”.';
     if (!recurring && when === 'date' && !isRealDate(due)) next.when = 'Pick a date.';
-    if (recurring && !(days >= 1 && days <= 3650)) next.interval = 'Use a number of days between 1 and 3650.';
+    if (recurring && !(days >= 1 && days <= 3650) && !(byMiles && !interval.trim())) next.interval = 'Use a number of days between 1 and 3650.';
+    if (byMiles && !(byMiles.every >= 100 && byMiles.every <= 300_000)) next.miles = 'Use a number of miles, like 5,000.';
     const schedule = recurring ? resolveLastDone({ choice: lastDone, date: lastDoneDate, intervalDays: days, now: Date.now(), initial: initial ?? undefined, draftDueDate: draft?.dueDate }) : null;
     if (schedule && 'error' in schedule) next.lastDoneAt = schedule.error;
     if (price === null) next.cost = MONEY_ERROR;
     setErrors(next);
     if (price === null || Object.keys(next).length) {
-      if (next.interval || next.cost) setAdvanced(true);
+      if (next.interval || next.miles || next.cost) setAdvanced(true);
       setFailedSaves((n) => n + 1);
       return;
     }
@@ -199,17 +221,19 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
     const room = rooms.find((r) => r.id === roomId);
     const now = new Date().toISOString();
     const resolved = schedule && !('error' in schedule) ? schedule : null;
-    const task: Task = {
+    const rough = byMiles && lastDone && lastDone !== 'date' ? lastDone : undefined;
+    const task = pacedBy(car?.car, {
       id: initial?.id ?? uid(),
       kind,
       name: name.trim(),
       typeId: recurring ? typeId : 'custom',
-      location: room?.name ?? location.trim(),
-      roomId: room?.id,
+      location: car?.name ?? room?.name ?? location.trim(),
+      roomId: car ? undefined : room?.id,
       itemId: itemId || undefined,
       systemId: systemId || undefined,
-      lastDoneAt: resolved ? resolved.lastDoneAt : initial?.lastDoneAt ?? toDateInput(),
+      lastDoneAt: resolved && !rough ? resolved.lastDoneAt : (!rough && initial?.lastDoneAt) || toDateInput(),
       intervalDays: recurring ? days : initial?.intervalDays ?? 30,
+      byMiles: byMiles && { ...byMiles, since: rough ? roughDate(car!.car, rough, Date.now()) : lastDone ? undefined : initial?.byMiles?.since },
       recurring,
       // Recurring: set only when last done is not recorded (its first due date). One-off: the chosen date.
       dueDate: resolved ? resolved.dueDate : due,
@@ -223,13 +247,13 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
       notes: notes.trim() || undefined,
       createdAt: initial?.createdAt ?? now,
       updatedAt: now,
-    };
+    });
     void saver.run(() => Promise.resolve(onSave(task)));
   }
 
   const thing = systems.find((s) => s.id === systemId) ?? belongings.find((i) => i.id === itemId);
   const summary = [
-    kind === 'maintenance' ? `Repeats ${formatEvery(Number(interval) || 90).toLowerCase()}` : kind === 'repair' ? 'One-off repair' : 'Project',
+    kind === 'maintenance' ? `Repeats ${repeatText({ byMiles, intervalDays: intervalDays || 90 }).toLowerCase()}` : kind === 'repair' ? 'One-off repair' : 'Project',
     CATEGORY_META[category].label,
     PRIORITY_LABEL[priority],
     seasonal ? 'Seasonal' : null,
@@ -259,7 +283,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
           autoComplete="off"
         />
       </FormGroup>
-      {!initial && !name && commonJobs.length > 1 && (
+      {!initial && !name && !car && commonJobs.length > 1 && (
         <div className="chips form-chips" role="group" aria-label="Common jobs">
           {commonJobs.map((job) => (
             <button key={job.id} type="button" className="chip" onClick={() => pickJob(job.id)}>
@@ -271,6 +295,20 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
 
       {kind === 'repair' && <StillCovered systemId={systemId || undefined} itemId={itemId || undefined} inForm />}
 
+      {car || (cars.length > 0 && category === 'vehicle' && !itemId) ? (
+        <Section title="Which car?">
+          <FormGroup>
+            <SelectField label="Car" value={itemId} onChange={(e) => { touch('thing'); setItemId(e.target.value); }}>
+              <option value="">Not one of these</option>
+              {cars.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </SelectField>
+          </FormGroup>
+        </Section>
+      ) : (
       <Section title="Where is it?">
         <FormGroup>
           {!roomId && <TextField label="Place" optional value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Hallway return, under the kitchen sink" />}
@@ -286,6 +324,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
           )}
         </FormGroup>
       </Section>
+      )}
 
       {recurring ? (
         <Section title="When was it last done?">
@@ -371,7 +410,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
           {recurring && (
             <Section title="Schedule">
               <FormGroup>
-                <SelectField label="Common jobs" value={typeId} onChange={(e) => choosePreset(e.target.value)} hint={typeId !== 'custom' ? `Usually every ${findType(typeId).lifespanDays} days` : undefined}>
+                <SelectField label="Common jobs" value={typeId} onChange={(e) => choosePreset(e.target.value)} hint={typeId !== 'custom' ? `Usually ${repeatText({ byMiles: findType(typeId).byMiles, intervalDays: findType(typeId).lifespanDays }).toLowerCase()}` : undefined}>
                   <option value="custom">Something else</option>
                   {CATEGORY_ORDER.map((c) => (
                     <optgroup key={c} label={CATEGORY_META[c].label}>
@@ -387,6 +426,9 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
                   <TextField label="Repeat every" inputMode="numeric" value={interval} onChange={(e) => { touch('interval'); setInterval(e.target.value); }} suffix="days" error={errors.interval} />
                   <Chips label="Common intervals" value={Number(interval)} onChange={(v) => { touch('interval'); setInterval(String(v)); }} options={INTERVALS} />
                 </div>
+                {car && (
+                  <TextField label="Or every" optional inputMode="numeric" suffix="miles" value={miles} onChange={(e) => { touch('interval'); setMiles(e.target.value); }} error={errors.miles} hint="Whichever comes first. The date goes by how much this car is driven." />
+                )}
               </FormGroup>
             </Section>
           )}
@@ -420,7 +462,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
               </SelectField>
               <TextField label={recurring ? 'Cost each time' : 'Estimated cost'} optional inputMode="decimal" prefix="$" value={cost} onChange={(e) => { touch('cost'); setCost(e.target.value); }} error={errors.cost} hint={guess?.cost != null && !cost.trim() ? `Often about ${formatCurrency(guess.cost)}` : presetCostHint(typeId, cost)} />
               <TextArea label="Notes" optional value={notes} onChange={(e) => { touch('notes'); setNotes(e.target.value); }} placeholder={recurring ? 'Filter size, part number…' : 'What needs doing, who to call…'} />
-              {systems.length > 0 && (
+              {!car && systems.length > 0 && (
                 <SelectField label="For a home system" optional value={systemId} onChange={(e) => { touch('thing'); setSystemId(e.target.value); }}>
                   <option value="">None</option>
                   {systems.map((s) => (
@@ -430,7 +472,7 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
                   ))}
                 </SelectField>
               )}
-              {belongings.length > 0 && (
+              {!car && belongings.length > 0 && (
                 <SelectField label="For an item" optional value={itemId} onChange={(e) => { touch('thing'); setItemId(e.target.value); }}>
                   <option value="">None</option>
                   {belongings.map((item) => (

@@ -1,3 +1,4 @@
+import { isBelonging } from '../property/labels';
 import type { HomeData } from '../../data/store';
 import type { Item } from '../../data/types';
 
@@ -15,9 +16,9 @@ export interface Belongings {
   unvalued: number;
 }
 
-/** Home Inventory by room for an insurer. Keys are never included. */
+/** Home Inventory by room for an insurer. Keys and cars are never included: a car has a policy of its own. */
 export function belongingsFor(data: HomeData): Belongings {
-  const items = data.items.filter((i) => i.kind !== 'key').sort((a, b) => a.name.localeCompare(b.name));
+  const items = data.items.filter(isBelonging).sort((a, b) => a.name.localeCompare(b.name));
   const sum = (list: Item[]) => list.reduce((n, i) => n + (i.value ?? 0), 0);
   const known = new Set(data.rooms.map((r) => r.id));
   const groups = [

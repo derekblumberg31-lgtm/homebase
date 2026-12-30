@@ -115,8 +115,8 @@ export default defineConfig({
         orientation: 'any',
         lang: 'en',
         categories: ['lifestyle', 'utilities', 'productivity'],
-        background_color: '#fafafa',
-        theme_color: '#fafafa',
+        background_color: '#f6f9fb',
+        theme_color: '#f6f9fb',
         icons: [
           { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },

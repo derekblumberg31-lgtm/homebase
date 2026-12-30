@@ -121,6 +121,8 @@ describe('backup', () => {
     expect(data.rooms).toEqual([]);
     expect(data.settings.theme).toBe('system');
     expect(data.settings.dismissedTips).toEqual([]);
+    const doorOf = (door: string) => parseHomebaseBackup({ app: BACKUP_APP, data: { settings: { door } } }).data.settings.door;
+    expect([doorOf('plum'), doorOf('neon')]).toEqual(['plum', undefined]);
     expect(files).toEqual([]);
   });
 

@@ -4,13 +4,16 @@ import { PRODUCT } from '../../app/areas';
 import { useCloud, useCloudState } from '../../cloud/cloudContext';
 import { CLOUD_COPY, pick } from '../../cloud/copy';
 import { SignInSheet } from '../../cloud/SignInSheet';
-import { useStore } from '../../data/DataProvider';
+import { useData, useNow, useStore } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { PropertyType } from '../../data/types';
 import { FormGroup, SelectField, TextField, Segmented } from '../../ui/controls';
 import { deviceLabel, installMatters, mayOpenEmptyWhenInstalled, readDeviceEnv } from '../../lib/dataSafety';
 import { ArrowLeft } from '../../ui/Icons';
 import { AgreeLine, recordAgreement } from '../legal/agreement';
+import { HouseDrawing } from '../home/HouseDrawing';
+import { currentSeason, skyAt } from '../home/insights';
+import { DoorPicker } from '../settings/DoorPicker';
 import { ImportButton } from '../settings/ImportButton';
 import { InstallSheet } from '../settings/InstallSheet';
 import { SaveFailed, useSave } from '../../ui/save';
@@ -20,6 +23,10 @@ const ONBOARDING_FAILED = 'That wasn’t saved. Your answers are still here, so 
 /** First run: a welcome, then one short form, then Home. Address, year built and the rest wait in Home details. */
 export function Onboarding() {
   const store = useStore();
+  const { settings } = useData();
+  const now = useNow();
+  const sky = skyAt(now);
+  const season = currentSeason(now);
   const cloud = useCloud();
   const cloudState = useCloudState();
   const [signInOpen, setSignInOpen] = useState(false);
@@ -68,6 +75,9 @@ export function Onboarding() {
       <div className={`onboarding-card${step === 'welcome' ? ' is-welcome' : ''}`}>
         {step === 'welcome' && (
           <>
+            <div className="scene" data-sky={sky} data-season={season}>
+              <HouseDrawing sky={sky} season={season} />
+            </div>
             <h1>One place for your home</h1>
             <p className="lead">
               {PRODUCT.name} keeps what needs doing, what you own, where the paperwork is, and help for when something breaks.
@@ -154,6 +164,10 @@ export function Onboarding() {
                 ]}
               />
               <p className="section-foot">A gas stove, furnace, water heater or dryer means yes. This decides whether your checklist includes the gas shutoff.</p>
+            </div>
+            <div className="section">
+              {/* Saved at once, so the app takes the color as they choose. If that fails, the door stays as it was. */}
+              <DoorPicker value={settings.door} onChange={(door) => void store.updateSettings({ door }).catch(() => undefined)} />
             </div>
             <div className="button-stack">
               <button type="submit" className="button is-primary is-block" aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>

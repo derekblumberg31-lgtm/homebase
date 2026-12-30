@@ -1,4 +1,4 @@
-import { validContact } from '../../cloud/legalPages';
+import { AI_PRIVACY, validContact } from '../../cloud/legalPages';
 
 /**
  * The privacy policy and terms of use, as data, so the pages, the agreement step and the tests read
@@ -6,7 +6,7 @@ import { validContact } from '../../cloud/legalPages';
  * something off the device, change this file in the same commit and bump LEGAL_VERSION in agreement.tsx.
  */
 
-export const LEGAL_EFFECTIVE = 'November 16, 2026';
+export const LEGAL_EFFECTIVE = 'December 29, 2026';
 
 /** A paragraph, or a list of points. */
 export type LegalBlock = string | string[];
@@ -46,7 +46,7 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false, g
     {
       title: 'What is stored on your device',
       body: [
-        'Everything you add: your household and first name, your home’s details and address if you enter one, rooms, systems, belongings, keys, tasks, records, notes, contacts for contractors, activity, and attached photos and PDFs. It lives in this browser’s storage for this site.',
+        'Everything you add: your household and first name, your home’s details and address if you enter one, rooms, systems, belongings, cars and their mileage, keys, tasks, records, notes, contacts for contractors, activity, and attached photos and PDFs. It lives in this browser’s storage for this site.',
         'Homebase also keeps a few small settings in the browser, such as your light or dark theme, which notices you have hidden, and the version of these terms you agreed to. It sets no advertising or tracking cookies.',
       ],
     },
@@ -63,9 +63,7 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false, g
     {
       title: 'Homie, the built-in assistant, and reminders',
       body: [
-        ai
-          ? 'Homie’s guides run on your device. AI answers are off unless you sign in and turn them on in Settings. When they are on, a question the guides can’t answer is sent through our sign-in provider, Supabase, to Cloudflare, which runs an open-source AI model for us. Only the question you typed is sent, not your home’s details. Cloudflare says it doesn’t train AI on questions or replies, and doesn’t keep them once it has answered, except where the law or its agreements require. We keep a daily count of your questions to limit use, but not the questions or the replies. Don’t type anything private.'
-          : 'Homie runs on your device. Your questions are not sent anywhere and no outside AI service is used.',
+        ...(ai ? [`Homie’s guides run on your device. ${AI_PRIVACY[0]}`, ...AI_PRIVACY.slice(1)] : ['Homie runs on your device. Your questions are not sent anywhere and no outside AI service is used.']),
         'Reminders are made on your device while Homebase is open. There is no push service, so nothing about your tasks is sent to a server to notify you.',
       ],
     },
@@ -89,7 +87,7 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false, g
         body: [
           'Signing in is optional. When you do, Homebase keeps one copy of your home in your account so you can use it on another device.',
           [
-            'What is stored: your whole home, including tasks, systems, items, records, notes, photos and attached files. That can include things like shut-off locations and anything you type into a note.',
+            'What is stored: your whole home, including tasks, systems, items, cars, records, notes, photos and attached files. That can include things like shut-off locations and anything you type into a note.',
             'Where: with Supabase, our service provider, and the cloud host it uses, in the region chosen when the service was set up.',
             'Who can read it: only your sign-in can read it through the app. The copy is not end-to-end encrypted, so it could be accessed by whoever runs the Homebase service.',
             'What we collect about you: your email address. If you sign in with Google, Google also sends your name and profile picture. They are kept with your account record by Supabase; Homebase doesn’t use or show them. ' +
@@ -168,7 +166,7 @@ export function privacyDoc(cloud: boolean, contact: string | null, ai = false, g
   };
 }
 
-export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
+export function termsDoc(cloud: boolean, contact: string | null, ai = false): LegalDoc {
   const sections: LegalSection[] = [
     {
       title: 'Agreeing to these terms',
@@ -180,17 +178,19 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'What Homebase is',
       body: [
-        'Homebase is a personal record-keeping and reminder tool for a home. It is provided free of charge. It is not a home inspection, a repair service, an emergency service, a locksmith, an insurer or a professional adviser of any kind.',
+        'Homebase is a personal record-keeping and reminder tool for a home and its cars. It is provided free of charge. It is not a home inspection, a vehicle inspection, a repair service, an emergency service, a locksmith, an insurer or a professional adviser of any kind.',
       ],
     },
     {
       title: 'General information, not professional advice',
       body: [
-        'Homie’s guides, seasonal suggestions, the Home Health Check, starter jobs, typical lifespans, service intervals and cost figures are general information. They are written without seeing your home and they may be wrong, incomplete or unsuitable for it.',
+        `Homie’s ${ai ? 'guides, its AI answers' : 'guides'}, seasonal suggestions, the Home Health Check, starter jobs, car upkeep, typical lifespans, service intervals and cost figures are general information. They are written without seeing your home or your car and they may be wrong, incomplete or unsuitable for them.`,
         [
           'They are not a diagnosis, an inspection or the advice of a licensed professional.',
-          'Follow the manufacturer’s instructions and your local building, electrical, gas and fire codes. Where those differ from Homebase, they win.',
+          'Follow the manufacturer’s instructions, your car’s owner’s manual and your local building, electrical, gas and fire codes. Where those differ from Homebase, they win.',
           'Use a licensed professional for gas, electrical, structural, roofing, heating and cooling, asbestos, lead, mould and any other work that could cause injury or damage if done wrong.',
+          'Use a qualified mechanic for brakes, steering, airbags, fuel lines, the high-voltage parts of a hybrid or electric car, and any other work that could make a car unsafe. Never work under a car held up only by a jack.',
+          'Due dates for car jobs are worked out from the mileage you enter. They are estimates.',
           'You decide what work to do, and you do it at your own risk.',
         ],
       ],
@@ -198,7 +198,7 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'Emergencies',
       body: [
-        'Homebase is not an emergency service and cannot call for help. If you smell gas, see fire or smoke, suspect carbon monoxide, or anyone may be in danger, leave the home and call 911 or your local emergency number. Do not stop to read a guide first.',
+        'Homebase is not an emergency service and cannot call for help. If you smell gas, see fire or smoke, suspect carbon monoxide, or anyone may be in danger, leave the home, or stop and get away from the car, and call 911 or your local emergency number. Do not stop to read a guide first.',
       ],
     },
     {
@@ -245,7 +245,7 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'Using Homebase fairly',
       body: [
-        'Use Homebase only for lawful purposes and for homes you own, rent or have permission to manage. Don’t use it to gain entry anywhere you are not allowed, to store other people’s information without their knowledge, or to interfere with the service.',
+        'Use Homebase only for lawful purposes and for homes and cars you own, rent or have permission to manage. Don’t use it to gain entry anywhere you are not allowed, to store other people’s information without their knowledge, or to interfere with the service.',
       ],
     },
     {
@@ -265,7 +265,7 @@ export function termsDoc(cloud: boolean, contact: string | null): LegalDoc {
     {
       title: 'No warranty',
       body: [
-        'Homebase is provided “as is” and “as available”, without warranties of any kind, whether express or implied, including implied warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. We do not promise that Homebase will be uninterrupted, error-free or secure, or that anything it tells you is correct for your home.',
+        'Homebase is provided “as is” and “as available”, without warranties of any kind, whether express or implied, including implied warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. We do not promise that Homebase will be uninterrupted, error-free or secure, or that anything it tells you is correct for your home or your car.',
       ],
     },
     {

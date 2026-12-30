@@ -12,7 +12,7 @@ export const LAST_DONE_OPTIONS: { value: LastDoneChoice; label: string }[] = [
 ];
 
 // "Last done about k days ago", as a number of days.
-const AGO: Record<Exclude<LastDoneChoice, 'not-sure'>, number> = { 'this-month': 15, 'few-months': 90, 'over-a-year': 365 };
+export const AGO: Record<Exclude<LastDoneChoice, 'not-sure'>, number> = { 'this-month': 15, 'few-months': 90, 'over-a-year': 365 };
 
 /** The first due date a rough answer gives: today + max(D − k, min(7, D)), so a guess is never overdue on day one. */
 export function firstDueFor(choice: LastDoneChoice, intervalDays: number, now: number): DateString {

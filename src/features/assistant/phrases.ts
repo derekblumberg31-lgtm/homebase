@@ -1,7 +1,10 @@
 import { AI_ANSWERS, AI_LINE } from '../../cloud/aiAnswers';
 import type { HomeData } from '../../data/store';
-import { addDays, daysBetween, formatDate, formatEvery, toDateInput } from '../../lib/dates';
+import type { Task } from '../../data/types';
+import { addDays, daysBetween, formatDate, formatEvery, formatInterval, toDateInput } from '../../lib/dates';
 import { findBuyRecord } from '../buy/buyList';
+import { typicalDays } from '../cars/carJobs';
+import { repeatText } from '../cars/miles';
 import { noGas, SHUTOFFS, shutoffLocation } from '../safety/safety';
 import { commonJob, inferTask } from '../tasks/infer';
 import type { GuideAction } from './guides';
@@ -13,7 +16,7 @@ import type { Answer } from './provider';
  * The provider checks for danger before any of these.
  */
 
-interface Phrase {
+export interface Phrase {
   /** Tested on the question after `tidy`: lowercase, no apostrophes or end punctuation. */
   test: RegExp;
   title?: string;
@@ -21,6 +24,9 @@ interface Phrase {
   steps?: string[];
   safety?: string;
   actions?: GuideAction[];
+  own?: Answer['own'];
+  /** Only about the home or Homebase: the same words about a car mean something else. */
+  home?: true;
 }
 
 export const tidy = (question: string) =>
@@ -79,6 +85,14 @@ const MISSPELLED = new Map(
       ['doorbell', 'dorbell'],
       ['smoke', 'smok'],
       ['remind', 'remined remaind'],
+      ['tire', 'tyre'],
+      ['tires', 'tyres'],
+      ['windshield', 'windsheild winshield windscreen'],
+      ['wipers', 'wippers'],
+      ['exhaust', 'exaust exhuast'],
+      ['transmission', 'transmision'],
+      ['mileage', 'milage'],
+      ['gauge', 'guage'],
     ] as const
   ).flatMap(([right, wrong]) => wrong.split(' ').map((w) => [w, right] as const)),
 );
@@ -89,18 +103,27 @@ export const spell = (question: string) =>
     .replace(/\ba\.c\.?(?=\W|$)/gi, 'AC')
     .replace(/\bcarbon dioxide\b/gi, 'carbon monoxide')
     .replace(/\bhotwater\b/gi, 'hot water')
+    // "My breaks squeal", but not "the pipe breaks".
+    .replace(/\bbreak(s?)\b(?= ((are|is|keep|start|started|make|making) (a )?)?(squeal|squeak|grind|pad|pedal|fluid|rotor|fail|light))/gi, 'brake$1')
     .replace(/[a-z]+/gi, (word) => MISSPELLED.get(word.toLowerCase()) ?? word);
 
-const link = (label: string, href: string): GuideAction => ({ label, href });
-const reminder = (label: string, name: string, every: number): GuideAction => ({ label, task: { name, kind: 'maintenance', every } });
-const repair = (label: string, name: string): GuideAction => ({ label, task: { name, kind: 'repair' } });
-const project = (label: string, name: string): GuideAction => ({ label, task: { name, kind: 'project' } });
+export const link = (label: string, href: string): GuideAction => ({ label, href });
+export const reminder = (label: string, name: string, every: number): GuideAction => ({ label, task: { name, kind: 'maintenance', every } });
+export const repair = (label: string, name: string): GuideAction => ({ label, task: { name, kind: 'repair' } });
+export const project = (label: string, name: string): GuideAction => ({ label, task: { name, kind: 'project' } });
 
-const CALL_911: GuideAction = { label: 'Call 911', tel: '911' };
+/** A car job keeps its miles: the form works out the days from how much the car is driven. */
+export const jobReminder = (name: string, { byMiles, intervalDays }: Pick<Task, 'byMiles' | 'intervalDays'>): GuideAction => ({
+  label: 'Add a reminder',
+  task: { name, kind: 'maintenance', every: byMiles ? byMiles.orDays : intervalDays, miles: byMiles?.every },
+});
+
+export const CALL_911: GuideAction = { label: 'Call 911', tel: '911' };
 const POISON_HELP: GuideAction = { label: 'Call Poison Help', tel: '1-800-222-1222' };
 
 const CAPABILITIES = [
   'Steps for leaks, no heat, power cuts, broken appliances and everyday repairs',
+  'Car trouble, warning lights, and the upkeep people forget',
   'What’s due today, this week or this month',
   'Your plumber’s number, a model number or a warranty you’ve saved',
   'When a job was last done, or how often to do it',
@@ -119,8 +142,9 @@ const CHAT: Phrase[] = [
   { test: /^(it|that|this) (worked|works|is fixed|did it|fixed it|helped)( now)?$|^(its|all) (fixed|working|good)( now)?$|^i fixed it$/, text: 'Good. Log it so your home’s history shows what was done and when.', actions: [link('Log it', '/records/service-history?log=1')] },
   { test: /^who (do|should|can) (i|we) call$/, text: 'That depends on what’s wrong. Say it in a few words, like “no heat” or “water under the sink”. If anyone could be in danger, call 911.', actions: [link('Contractors I’ve saved', '/records?show=contractors'), CALL_911] },
   { test: /^(it|that|this) (didnt|did not|doesnt|does not|isnt) (work|help|working|helping)$|^(still|its still) (broken|not working|leaking)$|^not working$/, text: 'Then it’s probably time for a professional. Add a repair task so it isn’t forgotten, and write down what you’ve already tried.', actions: [repair('Add a repair task', ''), link('Find a contractor I saved', '/records?show=contractors')] },
-  { test: /^(please )?(help|help me|i need help|can you help( me)?|sos|(its |this is )?an? emergency|emergency|what (do|should|can) (i|we) do( now| next| first)?|what now|now what|(call )?911|call (the )?(police|fire department|firefighters|ambulance|an ambulance))( please)?$/, title: 'What’s happening?', text: 'If anyone could be in danger, leave the home and call 911. Otherwise say what’s wrong in a few words, like “water under the sink” or “no hot water”.', actions: [CALL_911, link('Shutoffs and safety', '/property/safety')] },
-  { test: /\bpoison (control|help|center|hotline)\b/, title: 'Poison Help', text: 'Call 1-800-222-1222. It’s free, day or night. If someone has collapsed, is having a seizure or can’t breathe, call 911 instead.', actions: [POISON_HELP, CALL_911] },
+  { test: /^(please )?(help|help me|i need help|can you help( me)?|sos|(its |this is )?an? emergency|emergency|(call )?911|call (the )?(police|fire department|firefighters|ambulance|an ambulance))( please)?$/, title: 'What’s happening?', own: 'danger', text: 'If anyone could be in danger, leave the home and call 911. Otherwise say what’s wrong in a few words, like “water under the sink” or “no hot water”.', actions: [CALL_911, link('Shutoffs and safety', '/property/safety')] },
+  { test: /^(what (do|should|can) (i|we) do( now| next| first)?|what now|now what)$/, title: 'What’s happening?', text: 'If anyone could be in danger, leave the home and call 911. Otherwise say what’s wrong in a few words, like “water under the sink” or “no hot water”.', actions: [CALL_911, link('Shutoffs and safety', '/property/safety')] },
+  { test: /\bpoison (control|help|center|hotline)\b/, title: 'Poison Help', own: 'danger', text: 'Call 1-800-222-1222. It’s free, day or night. If someone has collapsed, is having a seizure or can’t breathe, call 911 instead.', actions: [POISON_HELP, CALL_911] },
   { test: /^(what can (you|i) (do|ask)( you)?( here)?|what do you do|(what|whats) (is |does |can )?homebase( do)?( for)?|what (are you|is this)( for)?|how do(es)? (you|this|it) work|what can you help( me)? with|options|menu|commands)$/, title: 'What I can help with', text: 'Ask in your own words. For example:', steps: CAPABILITIES },
   { test: /^(who are you|who is homie|whats your name|are you (an? )?(ai|bot|robot|chatbot|human|person|real( person)?|chatgpt|claude|siri|alexa)|is this (an? )?(ai|bot|chatgpt))$/, text: AI_ANSWERS ? `I’m Homie, your Homebase helper. I look up written guides and what you’ve saved, on this device. ${AI_LINE}` : 'I’m Homie. I’m not an AI and not a person: I look up written guides and what you’ve saved, all on this device. Your questions aren’t sent anywhere.' },
   { test: /^(tell me a joke|make me laugh|say something funny)$/, text: 'Why did the homeowner bring a ladder to the hardware store? The prices were through the roof.' },
@@ -152,13 +176,14 @@ const APP_HELP: Phrase[] = [
   { test: how('(add|save|scan|upload|store|keep|attach) (?!(money )?on )(\\w+ ){0,3}(manual|document|paperwork|file|photo|record|permit|insurance|policy)'), text: 'Tap +, then Record, and choose what kind it is. You can attach photos and PDFs.', actions: [link('Add a record', '/records?new=manual')] },
   { test: how('(add|save|store|keep) .*(contractor|plumber|electrician|handyman|phone number|contact)'), text: 'Save their name, trade and phone number once, and guides will show them when something breaks.', actions: [link('Save a contractor', '/records?new=contractor')] },
   { test: how('(add|save|store|keep|write) .*(note|code|password|wi ?fi)'), text: 'Tap +, then Household note.', actions: [link('Add a note', '/records?new=note')] },
+  { test: how('(add|save|register|enter) ((a|an|my|our|the|another|new) )+(\\w+ )?(car|truck|van|suv|minivan|vehicle)$'), text: 'Open Property, then Cars, and tap Add a car. With its mileage, Homebase works out when each job is due.', actions: [link('Add my car', '/property/cars?new=1')] },
   { test: how('(add|create) .*\\brooms?\\b'), text: 'Open Property and tap Add a room. Jobs and belongings can then be filed under it.', actions: [link('Open Property', '/property')] },
   { test: how('(add|save) ((a|an|my|our|the|another|new) )+(\\w+ )?(appliance|item|furniture|belonging|electronics|tool|fridge|dishwasher|washer|dryer|oven|tv)s?( (to|in) .*)?$'), text: 'Add it to Home Inventory with its brand and model, so warranties and repairs can link to it.', actions: [link('Add an item', '/property/inventory?new=1')] },
   { test: how('(add|save) ((a|an|my|our|the|another|new) )+(\\w+ )?(system|furnace|water heater|boiler|roof|air conditioner|heat pump|hvac)s?( (to|in) .*)?$'), text: 'Add it in Home Systems with the install year, and Homebase tells you when it’s getting old.', actions: [link('Open Home Systems', '/property/systems')] },
-  { test: new RegExp(`${how('(add|save|copy|scan|identify) .*\\bkeys?\\b').source}|^(which|what) key\\b(?!s)|\\bwhat (does|is) this key\\b`), text: 'Save each key with a photo and what it opens. Scan a key helps you work out which one you’re holding.', actions: [link('Open Keys and Locks', '/property/keys'), link('Scan a key', '/property/identify-key')] },
+  { home: true, test: new RegExp(`${how('(add|save|copy|scan|identify) .*\\bkeys?\\b').source}|^(which|what) key\\b(?!s)|\\bwhat (does|is) this key\\b`), text: 'Save each key with a photo and what it opens. Scan a key helps you work out which one you’re holding.', actions: [link('Open Keys and Locks', '/property/keys'), link('Scan a key', '/property/identify-key')] },
   { test: how('(add|invite|share) .*\\b(person|someone|people|family|member|wife|husband|partner|roommate|spouse|user)'), text: 'In Settings, under Household, tap Add someone. This names people in your home; it doesn’t give them their own access.', actions: [link('Open Settings', '/settings')] },
-  { test: /\b(back ?up|export)\b.*\b(data|home|homebase|everything|file|app|records|tasks)\b|^(back ?up|export|save a backup)$|how .*\bback ?up\b(?!.*(drain|toilet|sink|sewer))/, text: 'In Settings, tap Save a backup. It makes one file with everything, including photos. Keep it somewhere other than this device.', actions: [link('Open backups', '/settings#data')] },
-  { test: /\b(restore|import)\b.*\b(backup|data|home|file)\b|(new|another|different|second|other) (phone|device|computer|laptop|tablet)|\b(sync|move|transfer)\b.*\b(phone|device|computer|laptop|tablet|devices)\b/, text: 'Save a backup file on the old device, then restore it on the new one from Settings. If your copy of Homebase offers sign-in, it’s at the top of Settings and does this for you.', actions: [link('Open Settings', '/settings')] },
+  { home: true, test: /\b(back ?up|export)\b.*\b(data|home|homebase|everything|file|app|records|tasks)\b|^(back ?up|export|save a backup)$|how .*\bback ?up\b(?!.*(drain|toilet|sink|sewer))/, text: 'In Settings, tap Save a backup. It makes one file with everything, including photos. Keep it somewhere other than this device.', actions: [link('Open backups', '/settings#data')] },
+  { home: true, test: /\b(restore|import)\b.*\b(backup|data|home|file)\b|(new|another|different|second|other) (phone|device|computer|laptop|tablet)|\b(sync|move|transfer)\b.*\b(phone|device|computer|laptop|tablet|devices)\b/, text: 'Save a backup file on the old device, then restore it on the new one from Settings. If your copy of Homebase offers sign-in, it’s at the top of Settings and does this for you.', actions: [link('Open Settings', '/settings')] },
   { test: /\b(delete|remove|close|cancel) (my |the |this )?account\b/, text: 'In Settings, open your account and tap Delete my account and cloud copy. Your home on this device isn’t touched.', actions: [link('Open Settings', '/settings')] },
   { test: /^(can|does|will|is) (i (use|open|get|run|install) )?(it|this|homebase|the app|this app|my home)\b.*\bon\b.*\b(ipad|iphone|android|tablet|computer|laptop|mac|pc|phone)s?\b/, text: 'Yes. Homebase runs in any up-to-date browser. Each device keeps its own copy, so sign in on both, or move a backup file, to see the same home.', actions: [link('Open Settings', '/settings')] },
   { test: how('(add|change|edit|set|enter|update) .*\\b(address|square (feet|footage)|home details)\\b'), text: 'Open Property, then Home details.', actions: [link('Open home details', '/property/details')] },
@@ -250,7 +275,7 @@ const HOME_HELP: Phrase[] = [
   { test: /^(?!.*\b(chirp\w*|beep\w*|last|test|testing)\b).*\b(where|how many|do i need|should i (have|get|put)|install|place|mount)\b.*\b(smoke|co|carbon monoxide) (alarms?|detectors?)\b/, title: 'Where smoke and CO alarms go', text: 'Smoke alarms: in every bedroom, outside each sleeping area and on every level, basement included.', steps: ['Put them on the ceiling, or high on a wall.', 'Keep them at least 10 feet from the stove, so cooking doesn’t set them off.', 'CO alarms: on every level and outside each sleeping area.', 'Linked alarms are best. When one sounds, they all do.'], actions: [reminder('Remind me to test them', 'Test smoke alarms', 30)] },
   { test: /\b(internet|wi ?fi|router|modem)\b.*\b(down|out|slow|not work\w*|isnt working|wont|doesnt|stopped|drop\w*|offline|keeps|weak|bad)\b|\b(no|slow|weak|bad) (internet|wi ?fi)\b|\b(reset|restart|reboot)\b.*\b(router|modem|wi ?fi|internet)\b/, title: 'Internet or Wi-Fi is down', text: 'A restart fixes most of it.', steps: ['Unplug the modem and router and wait 30 seconds. Plug in the modem, then the router, and give them five minutes.', 'Use your phone’s mobile data to check your provider’s site for an outage.', 'Weak in one room: move the router higher and nearer the middle of the home, or add a mesh unit.', 'Only one device: forget the network on it and join again.'] },
   { test: /\binsurance\b.*\b(claim|cover\w*)\b|\b(claim|cover\w*)\b.*\binsurance\b|\bfile a claim\b/, title: 'Make an insurance claim', text: 'Sudden damage, like a burst pipe, is usually covered. Slow leaks, wear and floodwater from outside usually aren’t, so check your policy.', steps: ['Stop more damage from happening, and keep the receipts for it.', 'Take photos and video before you clean up or throw anything out.', 'Call your insurer’s claims line soon. Write down the claim number and who you spoke to.', 'List what was damaged and what it cost. The insurance inventory shows what you’ve saved.'], actions: [link('Open the inventory', '/property/belongings'), link('Find my policy', '/records?show=paperwork')] },
-  { test: /\b(repair|fix) (it |this |them )?or (replace|buy|get a new)\b|\breplace (it |this )?or (repair|fix)\b|\bworth (fixing|repairing|replacing)\b|\bshould i (replace|buy a new|get a new)\b|\btime (for a new|to replace)\b/, title: 'Repair it or replace it?', text: 'A common rule: replace it when it’s past half its usual life and the repair costs more than half the price of a new one.', steps: ['Check the warranty first. The repair may be free.', 'Most fridges, washers, dryers and dishwashers last 9 to 13 years.', 'Furnaces last 15 to 20 years, and tank water heaters 8 to 12.', 'Ask what else is likely to fail soon before you pay for a big repair.'], actions: [link('What will need replacing next', '/property/replacements'), link('Open my warranties', '/records?show=warranties')] },
+  { test: /\b(repair|fix) (it |this |them )?or (replace|buy|get a new)\b|\breplace (it |this )?or (repair|fix)\b|\bkeep (on )?(fixing|repairing)\b|\b(fix|repair)\w*\b.*\bor\b.*\b(replac\w*|buy\w*|new one)\b|\bworth (fixing|repairing|replacing)\b|\bshould i (replace|buy a new|get a new)\b|\btime (for a new|to replace)\b/, title: 'Repair it or replace it?', text: 'A common rule: replace it when it’s past half its usual life and the repair costs more than half the price of a new one.', steps: ['Check the warranty first. The repair may be free.', 'Most fridges, washers, dryers and dishwashers last 9 to 13 years.', 'Furnaces last 15 to 20 years, and tank water heaters 8 to 12.', 'Ask what else is likely to fail soon before you pay for a big repair.'], actions: [link('What will need replacing next', '/property/replacements'), link('Open my warranties', '/records?show=warranties')] },
   { test: /\b(weird|strange|bad|funny|odd|chemical|awful|terrible|horrible|fishy|gross) (smell|odou?r)\b|\b(house|home|room|it) (smells|stinks)( (bad|weird|funny|strange|awful|terrible))?$|^((what is |whats )?(that|this|the|a) )?(smell|smells|odou?r)( in (my|the) (house|home|kitchen|room))?$/, title: 'What does it smell like?', text: 'The kind of smell tells you what to do.', steps: ['Rotten eggs or gas: leave now, and call your gas company or 911 from outside.', 'Burning, fishy or hot plastic: wiring may be overheating. Switch that circuit off and call an electrician. If you see smoke, leave and call 911.', 'Sewage: run water for a minute in drains you rarely use. If it stays, call a plumber.', 'Musty: look for a leak or damp, then clean up the mold.'], actions: [CALL_911] },
   { test: /^((what is |whats )?(that|this|the|a) )?((weird|strange|funny|odd|loud) )?(noises?|sounds?)( (in|from) (my|the) (house|home|walls?|attic|ceiling))?$|\b(weird|strange|funny|odd) (noise|sound)s?\b(?!.*\b(washer|dryer|fridge|refrigerator|dishwasher|furnace|ac|heater|disposal|pipes?)\b)|\b(noise|noises|scratching)\b.*\b(walls?|attic|ceiling)\b/, title: 'What does it sound like?', text: 'The kind of noise usually gives it away.', steps: ['Hissing near a gas pipe or meter: leave now, and call your gas company or 911 from outside.', 'Buzzing or crackling from an outlet, a switch or the panel: turn that circuit off and call an electrician.', 'A chirp about once a minute: a smoke or CO alarm needs a battery.', 'A bang when water shuts off: water hammer in the pipes.', 'Scratching in a wall or the attic: probably mice or squirrels.'], actions: [CALL_911] },
   { test: /toilet.*(run(s|ning)|wont stop|keeps (filling|going)|hiss)|running toilet/, title: 'Toilet keeps running', text: 'Usually the flapper or the float, and both are cheap to fix.', steps: ['Lift the tank lid and press the flapper down. If the water stops, the flapper is worn: take the old one to the store to match it.', 'If water is running into the overflow tube, lower the float until it stops about an inch below the top.', 'Check the chain isn’t caught or too tight.', 'To stop the water meanwhile, turn the valve behind the toilet clockwise.'], actions: [repair('Add a repair task', 'Fix the running toilet')] },
@@ -275,7 +300,7 @@ const HOME_HELP: Phrase[] = [
   { test: /(test|check).*(smoke|co|carbon monoxide) (alarm|detector)/, title: 'Test your alarms', text: 'Once a month, one minute each.', steps: ['Hold the Test button until it sounds.', 'Replace the battery if it’s weak or chirping.', 'Check the date on the back. Replace smoke alarms after 10 years, and CO alarms when their label says.', 'You want one on every level and near where people sleep.'], actions: [reminder('Add a monthly reminder', 'Test smoke alarms', 30)] },
   { test: /(hang|mount).*(picture|tv|shelf|shelves|mirror|art|television)|find (a )?stud/, title: 'Hang something heavy', text: 'Find the stud first.', steps: ['Use a stud finder. Studs are usually 16 inches apart.', 'Screw heavy things, like a TV or loaded shelf, into studs.', 'For lighter things between studs, use anchors rated above the weight.', 'Mark with a level before you drill.'], safety: 'Don’t drill straight above or below outlets and switches, where wires often run.' },
   { test: /\b(storm(?! (door|window|drain))|hurricane|tornado|blizzard|power cut)\b|severe weather/, title: 'Get ready for a storm', text: 'Follow official alerts first. If you’re told to leave, go.', steps: ['Bring in or tie down anything the wind could throw.', 'Charge phones, and set out flashlights, water and medication.', 'Clear gutters and drains, and test the sump pump.', 'Photograph each room for insurance.', 'Know where your water and power shutoffs are.'], safety: 'Never run a generator or grill indoors, in a garage or near windows. Carbon monoxide kills.', actions: [link('Shutoffs and safety', '/property/safety')] },
-  { test: /\b(keep|prevent|stop|protect|insulat\w*|wrap)\b.*\bpipes?\b.*\b(freez\w*|frozen|cold|winter)\b|\b(insulat\w*|wrap)\b.*\bpipes?\b/, title: 'Keep pipes from freezing', text: 'Do this before a night in the low 20s°F or colder.', steps: ['Keep the heat at 55°F or higher, even when you’re away.', 'Open the cabinet doors under sinks on outside walls.', 'On the coldest nights, let those taps drip.', 'Disconnect garden hoses, then shut off and drain the outdoor taps.', 'Put foam sleeves on pipes in the attic, basement, garage and crawl space.'], actions: [project('Plan pipe insulation', 'Insulate exposed pipes'), link('Where is my shutoff?', '/property/safety')] },
+  { test: /\b(keep|prevent|stop|protect|insulat\w*|wrap)\b.*\bpipes?\b.*\b(freez\w*|frozen|cold|winter)\b|\b(insulat\w*|wrap)\b.*\bpipes?\b|\b(ready|prepare|prep|protect|before|coming)\b.*\b(freezing (weather|temperatures?|temps?|nights?)|cold (snap|front|wave)|hard freeze)\b/, title: 'Keep pipes from freezing', text: 'Do this before a night in the low 20s°F or colder.', steps: ['Keep the heat at 55°F or higher, even when you’re away.', 'Open the cabinet doors under sinks on outside walls.', 'On the coldest nights, let those taps drip.', 'Disconnect garden hoses, then shut off and drain the outdoor taps.', 'Put foam sleeves on pipes in the attic, basement, garage and crawl space.'], actions: [project('Plan pipe insulation', 'Insulate exposed pipes'), link('Where is my shutoff?', '/property/safety')] },
   { test: /winteri[sz]e|(ready|prepare|prep) for (the )?(winter|cold)|winter (checklist|jobs|chores|prep)|\b(things|what|jobs|chores|list|maintenance)\b.*\b(before|for) (the )?winter\b/, title: 'Get ready for winter', text: 'Do these before the first hard freeze.', steps: ['Disconnect garden hoses and drain outdoor taps.', 'Have the heating serviced and change the filter.', 'Insulate pipes in unheated spaces.', 'Clean the gutters once the leaves are down.', 'Seal drafts, and test smoke and CO alarms.'], actions: [link('This season’s jobs', '/home/season')] },
   { test: /\b(just|we|i) moved\b|\bbought (a |our |my |this )?(\w+ )?(house|home|place|condo|townhouse)\b|new (house|home)(?! (security|theater|gym|office|warranty|insurance|phone))\b|new homeowner|first (house|home)|moving in/, title: 'New to this home?', text: 'Do these in the first week or two.', steps: ['Find the water, power and gas shutoffs and save where they are.', 'Change or rekey the locks.', 'Test every smoke and CO alarm.', 'Change the HVAC filter.', 'Photograph the labels on your furnace, water heater and appliances.', 'Save your inspection report and closing papers in Records.'], actions: [link('Start the Health Check', '/home/health')] },
   { test: /\b(gas|electric(ity|al)?|power|water|sewer|utility) (company|provider)\b/, title: 'Call your utility', text: 'The number is on your bill and on the company’s website. Save it, and it’s here next time.', safety: 'If you smell gas, leave first. Then call 911 or the gas company from outside.', actions: [link('Save the number', '/records?new=contractor')] },
@@ -291,11 +316,41 @@ const HOME_HELP: Phrase[] = [
   },
 ];
 
+const WHO =
+  '(?:he|she|someone|somebody|dad|daddy|father|mom|mommy|mother|husband|wife|partner|son|daughter|kids?|child|children|baby|toddler|brother|sister|grand(?:ma|pa|mother|father|son|daughter)|uncle|aunt|friend|neighbou?r|roommate|man|woman|person|guy)';
+const BODY = '(?:my|his|her|their) (?:leg|arm|hand|foot|head|neck|chest|fingers?)';
+const IS = '(?: (?:is|are|am|was|has|had|just|suddenly|now|still|got))*';
+/** Someone badly hurt. "The fan is not moving" and "the bill gave me a heart attack" are not. */
+const HURT = new RegExp(
+  [
+    `\\b${WHO}s?${IS} (?:(?:not|isnt|arent|stopped) moving(?! (?:out|in|into|to|back|away|on|forward|the|my|our|his|her|their|it|any|until|here|there)\\b)|wont wake(?: up)?)\\b`,
+    `\\b(?:${WHO}s?|im?|ive)${IS} (?:collapsed|passed out|choking|drowning|(?:cant|cannot) (?:breathe|get up(?! (?:on|to|there|the)\\b)))\\b`,
+    `\\b(?:${WHO}|i|worker|roofer|plumber|electrician|contractor|handyman) (?:\\w+ )?fell (?:off|from|down|through|out of)\\b.*\\b(?:ladder|roof|stairs|steps|attic|ceiling|tree|balcony|deck|window|scaffold\\w*)\\b`,
+    `\\b(?:${WHO}s?|im?|${BODY})${IS} (?:trapped|pinned|crushed|stuck) (?:under|beneath|between|against)\\b|\\bgarage door\\b.*\\bon ${BODY}\\b`,
+    '\\bunconscious\\b|\\b(?:not|isnt|arent|stopped) breathing\\b|\\bchest pains?\\b|\\bhaving a (?:heart attack|stroke|seizure)\\b|\\bbleeding (?:badly|a lot|heavily|everywhere)\\b|\\b(?:wont|cant) stop (?:the )?bleeding\\b',
+  ].join('|'),
+);
+
 /** Checked right after the emergency guides, so "what do I do next?" can't turn these into a list of jobs. */
 const DANGER: Phrase[] = [
+  {
+    test: HURT,
+    title: 'If someone is badly hurt',
+    text: 'Call 911 now, and stay with them.',
+    steps: ['Don’t move them, unless they’re in danger where they are.', 'Not breathing? Push hard and fast in the middle of the chest. The 911 operator will talk you through it.', 'Bleeding badly? Press hard on it with a clean cloth, and keep pressing.'],
+    safety: 'Look out for what hurt them. Don’t touch someone who is still touching a wire, an outlet or a plugged-in machine.',
+    actions: [CALL_911],
+  },
+  {
+    test: /\bwater heater\b.*\b(steam\w*|boiling)\b(?! (shower|room|mop|cleaner))|\b(steam\w*|boiling)\b(?! (shower|room|mop|cleaner)).*\bwater heater\b/,
+    title: 'Water heater overheating',
+    text: 'Steam means the water inside is far too hot, and the tank could burst.',
+    steps: ['Get everyone out of the room, and stay away from the tank and its pipes.', 'If you can reach it without going near the steam, turn off its breaker, or the gas valve on the pipe that feeds it.', 'Still steaming, or you can’t turn it off? Leave the house and call 911.', 'Don’t use it again until a plumber has checked it.'],
+    actions: [CALL_911],
+  },
   // A wire outside comes before a hot outlet: "live wire in my yard" is about the wire.
   {
-    test: /\b(power|electric(al)?|utility) ?(lines?|wires?|cables?)\b.*\b(down|fell|fallen|hanging|sagging|on the ground)\b|downed (power ?|electrical )?(lines?|wires?|cables?)|\b(wires?|cables?)\b(?! (fence|mesh|shel|rack)).*\b(down|fell|fallen|hanging)\b.*\b(outside|yard|driveway|street|road|pole|storm|sidewalk)\b|\b(outside|yard|driveway|street|storm|tree)\b.*\b(wires?|cables?)\b.*\b(down|fell|fallen|hanging)\b|\blive wires?\b.*\b(yard|outside|street|road|driveway|sidewalk|lawn|ground|tree)\b/,
+    test: /\b(power|electric(al)?|utility) ?(lines?|wires?|cables?)\b.*\b(down|fell|fallen|hanging|sagging|on the ground)\b|downed (power ?|electrical )?(lines?|wires?|cables?)|\b(wires?|cables?)\b(?! (fence|mesh|shel|rack)).*\b(down|fell|fallen|hanging)\b.*\b(outside|yard|driveway|street|road|pole|storm|sidewalk)\b|\b(outside|yard|driveway|street|storm|tree)\b.*\b(wires?|cables?)\b.*\b(down|fell|fallen|hanging)\b|\blive wires?\b.*\b(yard|outside|street|road|driveway|sidewalk|lawn|ground|tree)\b|\bpower ?lines?\b.*\b(lying|laying|snapped|across (my|our)|on (my|our|the) (car|truck|van|roof|house|fence|lawn|driveway))\b/,
     title: 'A wire down or hanging outside',
     text: 'Treat every wire as live.',
     steps: ['Stay at least 35 feet away, and keep people and pets away too.', 'Don’t touch anything the wire is touching, like a fence, a tree or a car.', 'Call 911, then your power company.'],
@@ -303,7 +358,7 @@ const DANGER: Phrase[] = [
     actions: [CALL_911],
   },
   {
-    test: /^(?!.*\bbill\b).*(electric(al)? shock|\b(got|get|gets|getting|gave me|gives me|giving me|felt) (a |an |small |little |slight |mild |electric )*shock(ed|s)?\b|shock(ed|s) me)|\belectrocut|\bzapp(ed|ing)\b|\btingl\w*\b.*\btouch|\btouch\w*\b.*\btingl|\b(outlet|light switch|plug|socket|extension cord|power strip|breaker|(breaker|fuse) box|electrical panel)s? (is|are|feels?|gets?|getting|keeps getting|looks?) (\w+ )?(hot|warm|burnt|scorched|melted|melting|buzzing|humming|crackling)\b|\b(outlet|switch|plug|socket|cord|power strip)s? (\w+ )?(melted|melting|scorched)\b|\b(outlet|switch|plug|socket)s?\b.*\b(black|burn|scorch) marks?\b|\b(black|burn|scorch) marks?\b.*\b(outlet|switch|plug|socket)s?\b|^(?!.*\bhid(e|ing)\b).*\b(live|exposed|bare) wir(es?|ing)\b/,
+    test: /^(?!.*\bbill\b).*(electric(al)? shock|\b(got|get|gets|getting|gave me|gives me|giving me|felt) (a |an |small |little |slight |mild |electric )*(shock(ed|s)?|zap(ped|s)?)\b|(shock(ed|s)|zap(ped|s)) me)|\belectrocut|\bzapp(ed|ing)\b|\btingl\w*\b.*\btouch|\btouch\w*\b.*\btingl|\b(outlet|light switch|plug|socket|extension cord|power strip|breaker|(breaker|fuse) box|electrical panel)s?( (behind|by|near|next to|under|above|in|on|for|over|beside) (\w+ ){0,2}\w+)? (is|are|feels?|gets?|getting|keeps getting|looks?) (\w+ ){0,2}(hot|warm|burnt|scorched|melted|melting|buzzing|humming|crackling)\b(?! (tub|water|plate))|\b(outlet|switch|plug|socket|cord|power strip)s? (\w+ )?(melted|melting|scorched)\b|\b(outlet|switch|plug|socket)s?\b.*\b(black|burn|scorch) marks?\b|\b(black|burn|scorch) marks?\b.*\b(outlet|switch|plug|socket)s?\b|^(?!.*\bhid(e|ing)\b).*\b(live|exposed|bare) wir(es?|ing)\b/,
     title: 'A shock, or a hot outlet or switch',
     text: 'That can be a loose wire, which can start a fire. Stop using it now.',
     steps: ['Don’t touch it again, and keep children and pets away.', 'Switch off its breaker, if the panel is dry and you can reach it safely.', 'Leave it off until a licensed electrician has checked it.'],
@@ -311,7 +366,7 @@ const DANGER: Phrase[] = [
     actions: [CALL_911, repair('Add a repair task', 'Electrician: check the outlet or switch')],
   },
   {
-    test: /^(?!.*\b(mice|mouse|rats?|roach(es)?|ants?|squirrels?) (\w+ )?(ate|eat|eating|chewed|drank|got into)\b).*\b(drank|drunk|swallow(ed|ing)?|ate|eaten|ingested|licked|got into)\b.*\b(bleach|cleaners?|drano|detergent|pods?|antifreeze|paint|thinner|poison|pesticide|insecticide|bait|weed ?killer|batter(y|ies)|magnets?|mothballs?|ammonia|chemicals?|glue|gasoline|kerosene|lighter fluid|fertilizer|pills?|medicine)\b/,
+    test: /^(?!.*\b(mice|mouse|rats?|roach(es)?|ants?|squirrels?) (\w+ )?(ate|eat|eating|chewed|drank|got into)\b).*\b(drank|drunk|swallow(ed|ing)?|ate|eaten|ingested|licked|got into)\b.*\b(bleach|cleaners?|drano|detergent|pods?|antifreeze|paint|thinner|poison|pesticide|insecticide|bait|weed ?killer|batter(y|ies)|magnets?|mothballs?|ammonia|chemicals?|glue|gasoline|kerosene|coolant|(washer|brake|transmission) fluid|motor oil|lighter fluid|fertilizer|pills?|medicine)\b/,
     title: 'If someone swallowed something harmful',
     text: 'Call Poison Help now at 1-800-222-1222. It’s free, day or night.',
     steps: ['Don’t make them throw up.', 'Keep the bottle or package, so you can read out what’s in it.', 'For a pet, call your vet or an emergency animal hospital.'],
@@ -332,14 +387,14 @@ const MAINTENANCE_SOURCE = 'Homebase guides · typical schedule, check your manu
 
 /** "How often should I…": from the same schedules the task form suggests. */
 function howOften(q: string): Answer | null {
-  if (!/how (often|frequently)|when (should|do) (i|we) (need to )?(change|clean|flush|test|service|check|replace .*(filter|batter|alarm|detector))/.test(q)) return null;
+  if (!/how (often|frequently)|when (should|do) (i|we) (need to )?(change|clean|flush|rotate|test|service|check|replace .*(filter|batter|alarm|detector))/.test(q)) return null;
   const job = commonJob(q);
   if (!job) return null;
   return {
     title: job.name,
-    text: `${formatEvery(job.intervalDays)} is typical.${job.notes ? ` ${job.notes}` : ''}`,
+    text: `${repeatText(job)} is typical.${job.category === 'vehicle' ? ' Your owner’s manual has the exact figure.' : ''}${job.notes ? ` ${job.notes}` : ''}`,
     source: MAINTENANCE_SOURCE,
-    actions: [reminder('Add a reminder', job.name ?? 'Maintenance', job.intervalDays)],
+    actions: [jobReminder(job.name ?? 'Maintenance', job)],
   };
 }
 
@@ -414,6 +469,8 @@ function whereSaved(q: string, data: HomeData): Answer | null {
 const UNIT: Record<string, number> = { day: 1, week: 7, month: 30, year: 365, daily: 1, weekly: 7, monthly: 30, yearly: 365, annually: 365 };
 export const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** "every 5,000 miles", "every 5k miles or 6 months" */
+const BY_MILES = /\bevery (\d[\d,]*)( ?k| thousand)? ?(?:miles|mi)\b(?: or (?:every )?(\d+) (day|week|month|year)s?\b)?/i;
 const REPEATS = /\b(?:(?:every|each|once an?) (?:(\d+|other) )?(day|week|month|year)s?|(daily|weekly|monthly|yearly|annually))\b/i;
 /** Words for a day, and how many days off it is. */
 const WHEN: [RegExp, (match: RegExpExecArray, today: Date) => number][] = [
@@ -448,7 +505,7 @@ export const asJobName = (text: string) => {
 };
 
 /** "Remind me to change the filter every 3 months", "Add fix the gate to my list": the form opens filled in. */
-function addJob(question: string, now: number): Answer | null {
+export function addJob(question: string, now: number): Answer | null {
   // Reads the words as typed, so the job keeps its spelling and capitals.
   let text = question.trim().replace(/[.!?]+$/, '').replace(/^(?:(?:please|hey|hi|ok|okay|homie|can you|could you|will you|would you)[, ]+)+/i, '');
   if (!/^(add|put|remind|don|help me remember|i |i[’']|create|make|set|schedule|book)/i.test(text)) return null;
@@ -456,8 +513,10 @@ function addJob(question: string, now: number): Answer | null {
     if (found) text = text.replace(found[0], ' ').replace(/\s+/g, ' ').trim();
     return found;
   };
+  const distance = take(BY_MILES.exec(text));
+  const miles = distance ? Number(distance[1].replace(/,/g, '')) * (distance[2] ? 1000 : 1) : undefined;
   const repeats = take(REPEATS.exec(text));
-  const every = repeats && UNIT[(repeats[2] ?? repeats[3]).toLowerCase()] * (repeats[1] === 'other' ? 2 : Number(repeats[1]) || 1);
+  const every = distance?.[3] ? UNIT[distance[4].toLowerCase()] * Number(distance[3]) : repeats && UNIT[(repeats[2] ?? repeats[3]).toLowerCase()] * (repeats[1] === 'other' ? 2 : Number(repeats[1]) || 1);
   let due: string | undefined;
   for (const [day, daysOff] of WHEN) {
     const found = take(day.exec(text));
@@ -468,31 +527,34 @@ function addJob(question: string, now: number): Answer | null {
   if (!typed || new RegExp(`^(?:(?:an?|another|new|the|this) )*(?:${JOB_NOUN}|something|it|this|that)$`, 'i').test(typed)) return null;
   const name = asJobName(typed);
   const guess = inferTask(name);
-  const kind = every ? 'maintenance' : (guess?.kind ?? 'repair');
-  const usual = !every && kind === 'maintenance' ? guess?.intervalDays : undefined;
+  const kind = every || miles ? 'maintenance' : (guess?.kind ?? 'repair');
+  const usual = !every && !miles && kind === 'maintenance' ? guess?.intervalDays : undefined;
   return {
     title: name,
-    text: [every && `${formatEvery(every)}.`, usual && `${formatEvery(usual)} is typical.`, due && `Due ${formatDate(due)}.`, 'It isn’t saved until you check it and tap Add.'].filter(Boolean).join(' '),
+    text: [(every || miles) && `${repeatText({ byMiles: miles ? { every: miles, orDays: every || undefined } : undefined, intervalDays: every || 0 })}.`, miles && !every && `That’s about ${formatInterval(typicalDays({ every: miles }))} of driving for most people.`, usual && `${formatEvery(usual)} is typical.`, due && `Due ${formatDate(due)}.`, 'It isn’t saved until you check it and tap Add.'].filter(Boolean).join(' '),
     source: 'Homebase',
-    actions: [{ label: 'Add this job', task: { name, kind, every: every || usual, due } }],
+    actions: [{ label: 'Add this job', task: { name, kind, every: every || usual, miles, due } }],
   };
 }
 
-const pick = (list: Phrase[], q: string, source: string): Answer | null => {
+export const pick = (list: Phrase[], q: string, source: string, own?: Answer['own']): Answer | null => {
   const found = list.find((p) => p.test.test(q));
   if (!found) return null;
-  const { test: _test, ...answer } = found;
-  return { ...answer, source };
+  const { test: _test, home: _home, ...answer } = found;
+  return { own, ...answer, source };
 };
 
-export const dangerReply = (question: string): Answer | null => pick(DANGER, tidy(question), 'Homebase guides · general guidance, not a diagnosis');
+export const dangerReply = (question: string): Answer | null => pick(DANGER, tidy(question), 'Homebase guides · general guidance, not a diagnosis', 'danger');
 
 /** Before the home's own data is searched: small talk, new jobs, saved places and using the app. */
-export function commonReply(question: string, data: HomeData, now: number): Answer | null {
+export function commonReply(question: string, data: HomeData, now: number, car = false): Answer | null {
   const q = tidy(question);
   // "What does Homie do?" is "What do you do?"
   const toYou = q.replace(/\bhomie\b/, 'you').replace(/\bdoes you\b/, 'do you').replace(/\bis you\b/, 'are you');
-  return pick(CHAT, q, 'Homebase') ?? pick(CHAT, toYou, 'Homebase') ?? addJob(question, now) ?? howOften(q) ?? whereSaved(q, data) ?? pick(APP_HELP, q, 'Homebase help');
+  const small = pick(CHAT, q, 'Homebase', 'chat') ?? pick(CHAT, toYou, 'Homebase', 'chat');
+  if (small) return small;
+  const known = addJob(question, now) ?? howOften(q) ?? whereSaved(q, data) ?? pick(car ? APP_HELP.filter((p) => !p.home) : APP_HELP, q, 'Homebase help');
+  return known && { ...known, own: 'saved' };
 }
 
 /** After it: everyday home questions without a full problem guide. */

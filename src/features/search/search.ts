@@ -84,9 +84,13 @@ export function searchHome(data: HomeData, query: string): SearchGroup[] {
       label: 'Home Inventory',
       hits: bestFirst(
         data.items.flatMap((i) =>
-          i.kind === 'key' ? [] : hit(i.id, `/property/items/${i.id}`, i.name, join([i.brand, i.model].filter(Boolean).join(' '), roomName(i.roomId)), [ITEM_KIND_LABEL[i.kind], i.serial, i.notes]),
+          i.kind === 'key' || i.kind === 'vehicle' ? [] : hit(i.id, `/property/items/${i.id}`, i.name, join([i.brand, i.model].filter(Boolean).join(' '), roomName(i.roomId)), [ITEM_KIND_LABEL[i.kind], i.serial, i.notes]),
         ),
       ),
+    },
+    {
+      label: 'Cars',
+      hits: bestFirst(data.items.flatMap((i) => (i.kind === 'vehicle' ? hit(i.id, `/property/items/${i.id}`, i.name, [i.brand, i.model].filter(Boolean).join(' '), ['Car', i.serial && `VIN ${i.serial}`, i.notes]) : []))),
     },
     {
       label: 'Keys and Locks',

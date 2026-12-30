@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
-import { formatCurrency, formatDate, formatEvery } from '../../lib/dates';
+import { formatCurrency, formatDate } from '../../lib/dates';
 import { Calendar, Check, Clock } from '../../ui/Icons';
 import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { Confirm, useToast } from '../../ui/overlays';
@@ -10,6 +10,7 @@ import { downloadCalendar } from '../../lib/calendar';
 import { TextField } from '../../ui/controls';
 import { Sheet, SheetCancel } from '../../ui/overlays';
 import { toDateInput, addDays } from '../../lib/dates';
+import { aboutMiles, repeatText } from '../cars/miles';
 import { StillCovered } from '../records/CoverParts';
 import { CompleteSheet } from './CompleteSheet';
 import { Countdown, DayStrip } from './components';
@@ -115,13 +116,13 @@ export function TaskDetailPage() {
           {task.recurring ? (
             <>
               <Row title="Last done" value={lastDoneKnown(task) ? formatDate(task.lastDoneAt) : 'Not recorded yet'} />
-              <Row title={info.status === 'overdue' ? 'Was due' : 'Due'} value={formatDate(info.dueDate)} />
+              <Row title={info.status === 'overdue' ? 'Was due' : 'Due'} sub={item?.car && task.byMiles ? `At ${aboutMiles(item.car, toDateInput(info.dueDate))}` : undefined} value={formatDate(info.dueDate)} />
               {task.nextDue && <Row title="Moved" sub="Snoozed or rescheduled. The usual rhythm returns after you mark it done." value={formatDate(task.nextDue)} wrap />}
             </>
           ) : (
             <Row title={task.status === 'done' ? 'Finished' : 'Do by'} value={formatDate(task.status === 'done' ? task.lastDoneAt : info.dueDate)} />
           )}
-          {task.recurring && <Row title="Repeats" value={formatEvery(task.intervalDays)} />}
+          {task.recurring && <Row title="Repeats" value={repeatText(task)} />}
           {task.cost != null && <Row title={task.recurring ? 'Cost each time' : 'Estimated cost'} value={formatCurrency(task.cost)} />}
           {yearly > 0 && <Row title="Per year" value={formatCurrency(Math.round(yearly))} />}
           <Row title="Priority" value={PRIORITY_LABEL[taskPriority(task)].replace(' priority', '')} />
@@ -189,6 +190,7 @@ export function TaskDetailPage() {
       {completing && (
         <CompleteSheet
           task={task}
+          car={item?.car}
           onClose={() => setCompleting(false)}
           onConfirm={async (input) => {
             setCompleting(false);
@@ -221,7 +223,7 @@ export function TaskDetailPage() {
           }
         >
           <div className="form-group">
-            <TextField label="New due date" type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} hint={task.recurring ? `After this, it repeats ${formatEvery(task.intervalDays).toLowerCase()} from the day you mark it done.` : undefined} />
+            <TextField label="New due date" type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} hint={task.recurring ? `After this, it repeats ${repeatText(task).toLowerCase()} from the day you mark it done.` : undefined} />
           </div>
         </Sheet>
       )}

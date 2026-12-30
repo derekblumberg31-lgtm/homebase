@@ -135,12 +135,14 @@ export interface HomeStatus {
   /** One or two clauses; the first is the overdue one when tone is 'overdue'. */
   clauses: [string] | [string, string];
   text: string;
+  /** Jobs that are overdue or due this week. */
+  waiting: number;
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-function statusOf(tone: HomeStatus['tone'], clauses: HomeStatus['clauses']): HomeStatus {
-  return { tone, clauses, text: clauses.join(', and ') };
+function statusOf(tone: HomeStatus['tone'], waiting: number, clauses: HomeStatus['clauses']): HomeStatus {
+  return { tone, clauses, text: clauses.join(', and '), waiting };
 }
 
 /** The one sentence under the title. It is only about jobs, because what needs a look has its own list below. With no jobs yet there is nothing to say. */
@@ -152,13 +154,13 @@ export function homeStatusFor(data: HomeData, now: number): HomeStatus | null {
 
   if (overdue > 0) {
     const late = `${overdue} ${plural(overdue, 'job is', 'jobs are')} overdue`;
-    return statusOf('overdue', dueSoon > 0 ? [late, `${dueSoon} ${plural(dueSoon, 'more is', 'more are')} due this week`] : [late]);
+    return statusOf('overdue', overdue + dueSoon, dueSoon > 0 ? [late, `${dueSoon} ${plural(dueSoon, 'more is', 'more are')} due this week`] : [late]);
   }
-  if (dueSoon > 0) return statusOf('attention', [`${dueSoon} ${plural(dueSoon, 'job is', 'jobs are')} due this week`]);
-  return statusOf('clear', [open.length ? 'No jobs are due this week' : 'Every job is done']);
+  if (dueSoon > 0) return statusOf('attention', dueSoon, [`${dueSoon} ${plural(dueSoon, 'job is', 'jobs are')} due this week`]);
+  return statusOf('clear', 0, [open.length ? 'No jobs are due this week' : 'Every job is done']);
 }
 
-type Season = 'spring' | 'summer' | 'fall' | 'winter';
+export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 
 export const currentSeason = (now: number): Season => seasonOf(new Date(now).getMonth());
 
@@ -167,6 +169,21 @@ function seasonOf(month: number): Season {
   if (month >= 5 && month <= 7) return 'summer';
   if (month >= 8 && month <= 10) return 'fall';
   return 'winter';
+}
+
+export type Sky = 'dawn' | 'day' | 'dusk' | 'night';
+
+/** Sunrise and sunset, in hours. shortcut: one middle-latitude clock for every home; use the home's own place if Homebase ever knows it. */
+const SUN: Record<Season, [rise: number, set: number]> = { spring: [6.5, 19.5], summer: [5.5, 20.5], fall: [7, 18.5], winter: [7, 17] };
+
+/** What the sky over the house on Home looks like at this time of day. */
+export function skyAt(now: number): Sky {
+  const date = new Date(now);
+  const hour = date.getHours() + date.getMinutes() / 60;
+  const [rise, set] = SUN[currentSeason(now)];
+  if (hour < rise - 1 || hour >= set + 1) return 'night';
+  if (hour < rise + 1) return 'dawn';
+  return hour < set - 1 ? 'day' : 'dusk';
 }
 
 /** `savedAs` is a tip's earlier name, so what people already did about it still counts. */

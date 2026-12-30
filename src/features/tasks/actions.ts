@@ -1,6 +1,8 @@
 import type { HomeStore } from '../../data/store';
 import type { ServiceEvent, Task } from '../../data/types';
 import { uid } from '../../data/ids';
+import { saveCar } from '../cars/actions';
+import { pacedBy, withReading } from '../cars/miles';
 import { recordServiceEvent } from '../records/serviceLog';
 import { dueDateOf, lastDoneKnown } from './taskMath';
 import { addDays, formatDate, parseDateInput, toDateInput } from '../../lib/dates';
@@ -10,6 +12,8 @@ export interface CompletionInput {
   notes?: string;
   cost?: number;
   provider?: string;
+  /** What the odometer said, for a car's job. */
+  miles?: number;
 }
 
 /**
@@ -32,8 +36,14 @@ export async function completeTask(store: HomeStore, task: Task, input: Completi
     notes: input.notes?.trim() || undefined,
     createdAt: new Date().toISOString(),
   };
+  let item = store.getSnapshot().items.find((i) => i.id === task.itemId);
+  if (item?.car && input.miles !== undefined) {
+    item = { ...item, car: withReading(item.car, input.miles, date), updatedAt: new Date().toISOString() };
+    // Kept even if the job is put back: it's what the odometer said.
+    await saveCar(store, item);
+  }
   const updated: Task = task.recurring
-    ? { ...task, lastDoneAt: date, dueDate: undefined, nextDue: undefined, updatedAt: new Date().toISOString() }
+    ? pacedBy(item?.car, { ...task, lastDoneAt: date, dueDate: undefined, nextDue: undefined, updatedAt: new Date().toISOString() })
     : { ...task, status: 'done', lastDoneAt: date, nextDue: undefined, updatedAt: new Date().toISOString() };
 
   // History first, the task last: if anything fails, the worst leftover is an extra history line, never a task that moved on with no record.
@@ -46,14 +56,14 @@ export async function completeTask(store: HomeStore, task: Task, input: Completi
   }
 
   const message = task.recurring
-    ? `${task.name} done. Next ${formatDate(addDays(parseDateInput(date), task.intervalDays))}`
+    ? `${task.name} done. Next ${formatDate(addDays(parseDateInput(date), updated.intervalDays))}`
     : `${task.name} done`;
 
   return {
     message,
     undo: async () => {
       // The task goes back first, so a failure leaves it done with its history intact. A task removed since (deleted, or taken out by the starter Undo) stays removed.
-      if (store.getSnapshot().tasks.some((t) => t.id === task.id)) await store.put('tasks', task);
+      if (store.getSnapshot().tasks.some((t) => t.id === task.id)) await store.put('tasks', pacedBy(item?.car, task));
       await recorded.undo();
     },
   };

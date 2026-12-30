@@ -57,7 +57,7 @@ export interface ReportWarranty {
 
 export function reportWarranties(data: HomeData, now: number): ReportWarranty[] {
   return coversFor(data, now)
-    .filter((c) => c.ends)
+    .filter((c) => c.ends && !c.item?.car)
     .map((c) => ({ title: c.title, covers: c.system?.name ?? (c.item?.kind === 'key' ? undefined : c.item?.name) ?? 'Not linked', ends: c.ends!, endsText: endsText(c) }))
     .sort((a, b) => a.ends.localeCompare(b.ends) || a.title.localeCompare(b.title));
 }
@@ -82,6 +82,8 @@ export function reportHistory(data: HomeData, options: { includeCosts?: boolean 
     const task = data.tasks.find((t) => t.id === event.taskId);
     const system = data.systems.find((s) => s.id === (event.systemId ?? task?.systemId));
     const item = system ? undefined : data.items.find((i) => i.id === (event.itemId ?? task?.itemId) && i.kind !== 'key');
+    // The report is about the house, so a car's visits stay out of it. shortcut: once a car is removed its old visits can't be told apart, fix by noting the kind on the visit.
+    if (item?.car) continue;
     const row: ReportJob = { date: formatDate(event.date), job: event.title, on: system?.name ?? item?.name ?? '', by: event.provider ?? '' };
     if (options.includeCosts && typeof event.cost === 'number') row.cost = formatCurrency(event.cost);
     const year = event.date.slice(0, 4);

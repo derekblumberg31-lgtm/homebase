@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PRODUCT } from '../../app/areas';
-import { AI_ANSWERS, AI_LINE } from '../../cloud/aiAnswers';
+import { AI_ANSWERS, AI_LEFT_OUT, AI_LINE } from '../../cloud/aiAnswers';
 import { GOOGLE_CALENDAR } from '../../cloud/googleCalendar';
 import { AiAnswersSection } from '../../cloud/AiAnswersSection';
 import { AccountSection, LastSyncedRow } from '../../cloud/AccountSection';
@@ -19,6 +19,7 @@ import { Group, Page, Row, Section } from '../../ui/layout';
 import { Sheet, useToast } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
 import { ConfirmWithBackup } from './ConfirmWithBackup';
+import { DoorPicker } from './DoorPicker';
 import { ImportButton } from './ImportButton';
 import { InstallSheet } from './InstallSheet';
 import { useSaveBackup } from './useSaveBackup';
@@ -140,7 +141,7 @@ export function SettingsPage() {
         </Group>
       </Section>
 
-      <Section title="Appearance">
+      <Section title="Appearance" foot="Buttons and links take the door’s color. On Home, a dark window is a job that’s overdue or due this week.">
         <Segmented<ThemePreference>
           label="Theme"
           value={data.settings.theme}
@@ -151,6 +152,7 @@ export function SettingsPage() {
             { value: 'dark', label: 'Dark' },
           ]}
         />
+        <DoorPicker value={data.settings.door} onChange={(door) => void saveSetting({ door })} />
       </Section>
 
       <Section title="Reminders" id="reminders">
@@ -276,7 +278,7 @@ export function SettingsPage() {
           <dl className="privacy-list">
             <div>
               <dt>Stored on this device</dt>
-              <dd>Everything you add: your home, tasks, systems, inventory, records, attached photos and PDFs, and activity. It lives in this browser’s storage for this site.</dd>
+              <dd>Everything you add: your home, tasks, systems, inventory, cars, records, attached photos and PDFs, and activity. It lives in this browser’s storage for this site.</dd>
             </div>
             <div>
               <dt>What leaves the device</dt>
@@ -287,7 +289,7 @@ export function SettingsPage() {
                   CLOUD_COPY.leaves['signed-out'],
                   CLOUD_COPY.leaves['signed-in'],
                 )}
-                {AI_ANSWERS && ` ${AI_LINE}`}
+                {AI_ANSWERS && ` ${AI_LINE} ${AI_LEFT_OUT}`}
                 {GOOGLE_CALENDAR && ' If you connect Google Calendar, your open job names and dates are sent to Google.'}
               </dd>
             </div>

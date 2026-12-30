@@ -50,14 +50,39 @@ describe('emergencies come first', () => {
     ['My dog ate rat poison', 'If someone swallowed something harmful'],
     ['I mixed bleach and ammonia', 'Fumes from mixed cleaners'],
     ['The ceiling is about to collapse', 'Water leak'],
+    ['My dad fell off the ladder and he is not moving', 'If someone is badly hurt'],
+    ['He’s not breathing', 'If someone is badly hurt'],
+    ['I’ve fallen and I can’t get up', 'If someone is badly hurt'],
+    ['The garage door is stuck on my leg', 'If someone is badly hurt'],
+    ['A power line is lying across my driveway', 'A wire down or hanging outside'],
+    ['I got a zap from the washing machine', 'A shock, or a hot outlet or switch'],
+    ['The outlet behind the couch is hot and making a buzzing sound', 'A shock, or a hot outlet or switch'],
+    ['The wall is warm and there’s a smoky haze', 'Fire, smoke or sparks'],
+    ['The pedal goes to the floor and the car will not slow down', 'If the brakes fail'],
+    ['The water heater is banging and steam is shooting out of the top', 'Water heater overheating'],
   ])('%s', async (question, title) => {
     const answer = await ask(question);
     expect(answer.title).toBe(title);
     expect(answer.steps?.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    'The fan is not moving',
+    'The shed is collapsed',
+    'My neighbor is not moving his car',
+    'My water bill almost gave me a heart attack',
+    'A shingle fell off the roof',
+    'My son’s toy fell down the stairs',
+    'The garage door is stuck',
+    'The breaker for the hot tub trips',
+    'Can my water heater keep up with a steam shower?',
+    'Which tree is safe to plant under the power lines in my yard?',
+  ])('no alarm for: %s', async (question) => {
+    expect((await ask(question)).own).not.toBe('danger');
+  });
+
   it('offers a 911 call on life-safety guides', async () => {
-    for (const q of ['I smell gas', 'The plug melted', 'My child drank drain cleaner']) expect((await ask(q)).actions, q).toContainEqual({ label: 'Call 911', tel: '911' });
+    for (const q of ['I smell gas', 'The plug melted', 'My child drank drain cleaner', 'My wife collapsed']) expect((await ask(q)).actions, q).toContainEqual({ label: 'Call 911', tel: '911' });
   });
 });
 
@@ -232,25 +257,34 @@ const home = (over: Partial<HomeData>): HomeData => ({ ...emptyData(), ...over }
 
 describe('the questions on the first screen', () => {
   const full = home({ tasks: [overdue], records: [warranty, shutoff] });
+  const house = (data: HomeData, ai = false) => suggestionsFor(data, NOW, ai)[0].questions;
 
-  it('are four common problems until the home has something to look up', () => {
-    expect(suggestionsFor(emptyData(), NOW)).toEqual(['There’s water leaking under the sink', 'The heat isn’t working', 'My smoke alarm keeps chirping', 'The power is out in part of the house']);
+  it('are three for the house and three for the car', () => {
+    expect(suggestionsFor(emptyData(), NOW)).toEqual([
+      { title: 'Around the house', questions: ['There’s water leaking under the sink', 'The heat isn’t working', 'My smoke alarm keeps chirping'] },
+      { title: 'Your car', questions: ['My car won’t start', 'A warning light came on', 'What do people forget to do on a car?'] },
+    ]);
   });
 
-  it('are never more than four, with room kept for problems', () => {
-    expect(suggestionsFor(full, NOW)).toEqual(['There’s water leaking under the sink', 'The heat isn’t working', 'What’s due this week?', 'Which warranties are ending soon?']);
+  it('keep room for a problem when there is a lot to look up', () => {
+    expect(house(full)).toEqual(['There’s water leaking under the sink', 'What’s due this week?', 'Which warranties are ending soon?']);
+  });
+
+  it('offer planning only when the AI is on and there are jobs to plan', () => {
+    expect(house(full, true)).toContain('What should I do this weekend?');
+    expect(house(emptyData(), true)).not.toContain('What should I do this weekend?');
   });
 
   it('offer a look-up only when this home has the answer saved', () => {
-    expect(suggestionsFor(home({ records: [shutoff] }), NOW)).toContain('Where is my water shutoff?');
-    expect(suggestionsFor(home({ records: [{ ...warranty, kind: 'insurance' }] }), NOW)).not.toContain('Which warranties are ending soon?');
-    expect(suggestionsFor(home({ systems: [furnace] }), NOW)).toContain('Which warranties are ending soon?');
-    expect(suggestionsFor(home({ tasks: [{ ...overdue, status: 'done' }] }), NOW)).not.toContain('What’s due this week?');
+    expect(house(home({ records: [shutoff] }))).toContain('Where is my water shutoff?');
+    expect(house(home({ records: [{ ...warranty, kind: 'insurance' }] }))).not.toContain('Which warranties are ending soon?');
+    expect(house(home({ systems: [furnace] }))).toContain('Which warranties are ending soon?');
+    expect(house(home({ tasks: [{ ...overdue, status: 'done' }] }))).not.toContain('What’s due this week?');
   });
 
   it('all have an answer', async () => {
     for (const data of [emptyData(), full, home({ records: [shutoff] })]) {
-      for (const q of suggestionsFor(data, NOW)) expect((await LocalGuideProvider.answer(q, data, NOW)).unmatched, q).toBeUndefined();
+      for (const q of suggestionsFor(data, NOW).flatMap((group) => group.questions)) expect((await LocalGuideProvider.answer(q, data, NOW)).unmatched, q).toBeUndefined();
     }
   });
 });

@@ -131,17 +131,20 @@ export function claimFacts(data: Pick<HomeData, 'records' | 'serviceEvents'>, co
   const isThis = (row: { systemId?: string; itemId?: string }) => (cover.system ? row.systemId === on.id : row.itemId === on.id);
   const page = cover.system ? `/property/systems/${on.id}` : `/property/items/${on.id}`;
   const edit = `${page}?edit=1`;
-  const model = [on.brand, on.model].filter(Boolean).join(' ') || undefined;
+  const car = cover.item?.car;
+  const model = car ? on.name : [on.brand, on.model].filter(Boolean).join(' ') || undefined;
+  const read = car?.readings.at(-1);
   const bought = cover.item?.purchaseDate ?? cover.system?.installDate;
   const boughtText = bought ? formatDate(bought) : cover.system?.installYear ? String(cover.system.installYear) : undefined;
   const receipt = data.records.find((r) => (r.kind === 'receipt' || r.kind === 'invoice') && isThis(r));
   // Some warranties need proof of upkeep, so the last service is included when there is one.
   const serviced = data.serviceEvents.filter(isThis).map((e) => e.date).sort().pop();
   return [
-    { label: 'Brand and model', value: model, to: model ? page : edit },
-    { label: 'Serial number', value: on.serial, to: on.serial ? page : edit },
+    { label: car ? 'Car' : 'Brand and model', value: model, to: model ? page : edit },
+    { label: car ? 'VIN' : 'Serial number', value: on.serial, to: on.serial ? page : edit },
     { label: cover.system ? 'Install date' : 'Purchase date', value: boughtText, to: boughtText ? page : edit },
     { label: 'Receipt', value: receipt?.title, to: receipt ? `/records/${receipt.id}` : `/records?${new URLSearchParams({ new: 'receipt', [cover.system ? 'systemId' : 'itemId']: on.id })}` },
+    ...(read ? [{ label: 'Mileage', value: `${read.miles.toLocaleString('en-US')} on ${formatDate(read.at)}`, to: page }] : []),
     ...(serviced ? [{ label: 'Last serviced', value: formatDate(serviced), to: page }] : []),
   ];
 }

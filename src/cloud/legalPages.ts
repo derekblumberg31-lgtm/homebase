@@ -66,6 +66,13 @@ function fill(template: string, values: Record<string, string>): string | null {
   return page.includes('{{') ? null : page;
 }
 
+/** What AI answers send and to whom, word for word in the app's policy and on the published page. Has to match features/assistant/aiChat.ts. */
+export const AI_PRIVACY = [
+  'AI answers are off unless you sign in and turn them on. When they are on, what you ask Homie, the chat so far and a short list about your home go through Supabase, our sign-in provider, to Cloudflare, which runs an open-source AI model for us.',
+  'The list has your home’s type and age, whether you rent and whether there is gas; the names, makes, models and ages of your systems and appliances; your cars with their fuel, drive and mileage; the names and dates of your open and recent jobs; and when your warranties end. Names are sent as you typed them. It leaves out your address, contacts, notes, where things are kept, codes, keys, photos, files, serial numbers, VINs and what anything cost.',
+  'Emergencies Homie recognizes are always answered on your device. Cloudflare says it doesn’t train AI on what it is sent or on its replies, and doesn’t keep them once it has answered, except where the law or its agreements require. We keep a daily count of your messages to limit use, but not the messages, the list or the replies. Don’t type anything private.',
+];
+
 /** Both finished pages; each is null when it should not be published. */
 export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): LegalPages {
   // The same test the app uses to switch sync on, so the pages exist exactly when the sign-in does.
@@ -80,7 +87,7 @@ export function renderLegalPages(templates: LegalTemplates, env: LegalEnv): Lega
   const terms = validLegalText(env.jurisdiction) ? fill(templates.terms, { ...common, JURISDICTION: escapeHtml(env.jurisdiction.trim()), PRIVACY_LINK: '<a href="privacy.html">privacy policy</a>' }) : null;
   const assistant =
     env.aiAnswers === 'on'
-      ? 'Homie is the built-in assistant. Its guides run on your device. If you sign in and turn on AI answers, a question the guides can’t answer is sent through Supabase to Cloudflare, which runs an open-source AI model for us. Only the question you typed is sent. Cloudflare says it doesn’t train AI on questions or replies, and doesn’t keep them once it has answered, except where the law or its agreements require. We keep a daily count of your questions, not the questions or replies.'
+      ? `Homie is the built-in assistant. Its guides run on your device. ${AI_PRIVACY.join(' ')}`
       : 'Homie, the built-in assistant, runs on your device. Your questions and your home’s details are not sent anywhere to answer them.';
   const google = env.googleCalendarClientId
     ? 'Connecting Google Calendar is optional and separate from signing in. If you do, Homebase makes one calendar in your Google account and can see and change only that calendar. It sends the name and next date of each open job, and reads the events in that calendar to update your jobs and to add events you put there as jobs. The key Google gives us is stored with your account at Supabase, where the app can’t read it, and is deleted when you disconnect or delete your account. The Homebase calendar stays in your Google account until you delete it there. Homebase does not ask for anything from your other calendars, Gmail, Drive, contacts or any other Google service.'

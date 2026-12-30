@@ -4,8 +4,8 @@ import { MONEY_ERROR, parseCurrency } from '../../lib/dates';
 import { TextField } from '../../ui/controls';
 import { AlertTriangle, Camera, Check, ChevronRight, CircleCheck, Clock, FileText, MoreHorizontal, NotePad, Phone, Receipt, Wrench } from '../../ui/Icons';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
-import { damageReportHref } from '../records/damageReport';
-import { taskHref, TRADE_LABEL } from './guides';
+import { carDamageHref, damageReportHref } from '../records/damageReport';
+import { isCarGuide, taskHref, TRADE_LABEL } from './guides';
 import { telHref } from '../safety/safety';
 import { createFollowUp, createRepairTask, createShoppingList, resolveIssue, saveIssueNote, type Issue } from './issueActions';
 import type { Answer } from './provider';
@@ -136,7 +136,7 @@ export function IssueAnswer({ answer, state, onChange, go }: Props) {
     );
   }
   if (guide.damage) {
-    actions.push(<ActionRow key="damage" icon={<Camera size={18} />} label="Document damage" go={go} onClick={() => go(damageReportHref(guide.title.toLowerCase()))} />);
+    actions.push(<ActionRow key="damage" icon={<Camera size={18} />} label="Document damage" go={go} onClick={() => go(isCarGuide(guide) ? carDamageHref(context.subject?.id) : damageReportHref(guide.title.toLowerCase()))} />);
   }
   if (guide.followUpDays) {
     actions.push(
@@ -226,7 +226,7 @@ export function IssueAnswer({ answer, state, onChange, go }: Props) {
         </IssueBlock>
       )}
 
-      <IssueBlock title={critical ? 'Do this now' : 'Safe for you to try'}>
+      <IssueBlock title={critical ? 'Do this now' : (guide.stepsTitle ?? 'Safe for you to try')}>
         <ol>
           {guide.steps.map((s) => (
             <li key={s}>{s}</li>

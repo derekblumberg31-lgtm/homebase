@@ -9,9 +9,11 @@ import { TaskRow } from '../tasks/components';
 import { withInfo } from '../tasks/taskMath';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { ThingCover } from '../records/CoverParts';
-import { RECORD_KIND_LABEL } from '../records/labels';
+import { CarPage } from '../cars/CarPage';
+import { isCar } from '../cars/upkeep';
 import { ItemForm } from './ItemForm';
 import { ITEM_KIND_LABEL } from './labels';
+import { ThingPapers } from './ThingPapers';
 
 export function ItemPage() {
   const { itemId } = useParams();
@@ -38,8 +40,9 @@ export function ItemPage() {
     );
   }
 
+  if (isCar(item)) return <CarPage key={item.id} item={item} />;
+
   const room = data.rooms.find((r) => r.id === item.roomId);
-  const records = data.records.filter((r) => r.itemId === item.id && r.kind !== 'warranty' && r.kind !== 'insurance');
   const tasks = withInfo(data.tasks.filter((t) => t.itemId === item.id && t.status === 'open'), now);
   const history = data.serviceEvents.filter((e) => e.itemId === item.id).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -84,24 +87,7 @@ export function ItemPage() {
         </Section>
       )}
 
-      <Section title="Receipts and manuals" aside={<Link to={`/records?new=receipt&itemId=${item.id}`}>Add</Link>}>
-        {records.length === 0 ? (
-          <div className="group">
-            <EmptyState inline title="No paperwork yet" body="Keep the receipt and manual here. A warranty claim usually asks for the receipt." />
-          </div>
-        ) : (
-          <Group>
-            {records.map((record) => (
-              <Row
-                key={record.id}
-                title={record.title}
-                sub={RECORD_KIND_LABEL[record.kind]}
-                to={`/records/${record.id}`}
-              />
-            ))}
-          </Group>
-        )}
-      </Section>
+      <ThingPapers itemId={item.id} empty="Keep the receipt and manual here. A warranty claim usually asks for the receipt." />
 
       <Section title="Upkeep" aside={<Link to={`/tasks?new=1&itemId=${item.id}&name=${encodeURIComponent(`Service the ${item.name.toLowerCase()}`)}`}>Add</Link>}>
         {tasks.length === 0 && history.length === 0 ? (

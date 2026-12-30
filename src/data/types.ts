@@ -88,7 +88,7 @@ export interface HomeSystem {
   updatedAt: Timestamp;
 }
 
-export type ItemKind = 'appliance' | 'key' | 'electronics' | 'furniture' | 'tool' | 'other';
+export type ItemKind = 'appliance' | 'key' | 'vehicle' | 'electronics' | 'furniture' | 'tool' | 'other';
 
 /** Where a key's brand and keyway came from (KeyFinder's ranking). */
 export type KeyIdSource = 'user' | 'text' | 'text-brand' | 'learned' | 'shape' | 'unknown';
@@ -124,12 +124,25 @@ export interface KeyDetails {
   captures: KeyCapture[];
 }
 
+export type Fuel = 'gas' | 'hybrid' | 'electric' | 'diesel';
+
+export interface CarDetails {
+  fuel: Fuel;
+  /** All-wheel or four-wheel drive, which has fluids of its own. */
+  awd?: boolean;
+  /** Miles in a usual year, as the owner guessed it. */
+  milesPerYear: number;
+  /** What the odometer said and when, oldest first. Never empty. */
+  readings: { at: DateString; miles: number }[];
+}
+
 export interface Item {
   id: ID;
   kind: ItemKind;
   name: string;
   brand?: string;
   model?: string;
+  /** For cars: the VIN. */
   serial?: string;
   /** Estimated value in dollars. */
   value?: number;
@@ -140,6 +153,8 @@ export interface Item {
   /** Photo data URLs. */
   photos: string[];
   key?: KeyDetails;
+  /** Set on every item of kind 'vehicle'. */
+  car?: CarDetails;
   /** The contractor record (kind 'contractor') who services it. Optional, newer field. */
   contractorId?: ID;
   createdAt: Timestamp;
@@ -183,6 +198,12 @@ export interface Task {
   /** Recurring tasks: the last time it was done, and how often it repeats. */
   lastDoneAt: DateString;
   intervalDays: number;
+  /**
+   * A car job's own rule: every so many miles or days, whichever comes first. `intervalDays` is
+   * worked out from it at the pace the car is driven (features/cars/miles.ts). `since` is a rough
+   * last-done date, kept only while the real one isn't known. Optional, newer field.
+   */
+  byMiles?: { every: number; orDays?: number; since?: DateString };
   /** One-off repairs and projects: when it should be done by. Recurring tasks leave this empty. */
   dueDate?: DateString;
   recurring: boolean;
@@ -288,9 +309,15 @@ export interface TipState {
   at: Timestamp;
 }
 
+/** The front door's colors. Each one is defined in app.css, under `data-door`. */
+export const DOORS = ['blue', 'green', 'plum', 'yellow', 'black'] as const;
+export type Door = (typeof DOORS)[number];
+
 export interface Settings {
   id: 'settings';
   theme: ThemePreference;
+  /** The front door's color, which the app wears too. Undefined is blue. */
+  door?: Door;
   reminders: boolean;
   /** Dismissed Home recommendations, by id. Kept for older data; new choices go in tipStates. */
   dismissedTips: string[];

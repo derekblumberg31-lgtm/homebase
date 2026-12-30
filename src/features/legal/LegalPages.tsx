@@ -39,7 +39,7 @@ function DocBody({ doc }: { doc: LegalDoc }) {
 export function LegalPage({ doc }: { doc: 'privacy' | 'terms' }) {
   const back = useBack();
   const cloud = Boolean(cloudConfig());
-  const content = doc === 'privacy' ? privacyDoc(cloud, legalContact(), AI_ANSWERS, GOOGLE_CALENDAR) : termsDoc(cloud, legalContact());
+  const content = doc === 'privacy' ? privacyDoc(cloud, legalContact(), AI_ANSWERS, GOOGLE_CALENDAR) : termsDoc(cloud, legalContact(), AI_ANSWERS);
   const other = doc === 'privacy' ? { to: '/legal/terms', label: 'Terms of use' } : { to: '/legal/privacy', label: 'Privacy policy' };
   return (
     <main className="legal-shell" id="main">

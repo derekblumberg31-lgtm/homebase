@@ -6,7 +6,7 @@ import { firstNameOf } from '../../session/session';
 import { LocalGuideProvider } from '../assistant/provider';
 import { taskCategory, taskMetaParts } from '../tasks/meta';
 import { getTaskInfo } from '../tasks/taskMath';
-import { arrangeAttention, attentionFor, homeStatusFor, homeTitle, systemAgeDetail, seasonalTipsFor, timelineFor } from './insights';
+import { arrangeAttention, attentionFor, homeStatusFor, homeTitle, skyAt, systemAgeDetail, seasonalTipsFor, timelineFor } from './insights';
 import { endingWithin } from '../records/coverage';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
 import { buildStarterTask, chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
@@ -304,6 +304,18 @@ describe('a home system\'s warranty', () => {
   });
 });
 
+describe('the sky over the house', () => {
+  const at = (day: string, time: string) => skyAt(new Date(`${day}T${time}:00`).getTime());
+
+  it('follows the clock', () => {
+    expect(['03:00', '07:30', '12:00', '17:00', '22:00'].map((time) => at('2026-12-29', time))).toEqual(['night', 'dawn', 'day', 'dusk', 'night']);
+  });
+
+  it('gets dark later in summer', () => {
+    expect([at('2026-12-29', '19:00'), at('2026-07-01', '19:00')]).toEqual(['night', 'day']);
+  });
+});
+
 describe('the status sentence', () => {
   const status = (data: HomeData) => homeStatusFor(data, NOW);
   const late = (id: string) => task({ id, lastDoneAt: '2026-06-01' });
@@ -316,7 +328,7 @@ describe('the status sentence', () => {
 
   it('names overdue jobs first, then the others due this week', () => {
     expect(status(home({ tasks: [late('a'), late('b')] }))).toMatchObject({ tone: 'overdue', text: '2 jobs are overdue' });
-    expect(status(home({ tasks: [late('a'), dueNov3('b'), dueNov3('c')] }))?.clauses).toEqual(['1 job is overdue', '2 more are due this week']);
+    expect(status(home({ tasks: [late('a'), dueNov3('b'), dueNov3('c')] }))).toMatchObject({ clauses: ['1 job is overdue', '2 more are due this week'], waiting: 3 });
   });
 
   it('counts jobs due within seven days', () => {

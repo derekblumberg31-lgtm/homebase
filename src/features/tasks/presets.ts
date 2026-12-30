@@ -1,6 +1,7 @@
 /** Maintenance Planner presets: typical jobs with how often they repeat and a typical cost. */
-import type { TaskCategory } from '../../data/types';
+import type { Task, TaskCategory } from '../../data/types';
 import { formatCurrency } from '../../lib/dates';
+import { CAR_JOBS, typicalDays } from '../cars/carJobs';
 
 export type Category = TaskCategory;
 
@@ -27,7 +28,10 @@ export interface TaskPreset {
   category: Category;
   /** Days between one completion and the next. */
   lifespanDays: number;
-  cost: number;
+  /** Left out where prices vary too much to name one. */
+  cost?: number;
+  /** A car's job also goes by miles. */
+  byMiles?: Task['byMiles'];
 }
 
 export const TASK_PRESETS: TaskPreset[] = [
@@ -80,8 +84,7 @@ export const TASK_PRESETS: TaskPreset[] = [
   { id: 'pool-cartridge', label: 'Pool cartridge filter', category: 'pool', lifespanDays: 365, cost: 70 },
   { id: 'hot-tub', label: 'Hot tub filter', category: 'pool', lifespanDays: 180, cost: 35 },
   { id: 'aquarium', label: 'Aquarium filter media', category: 'pool', lifespanDays: 30, cost: 8 },
-  { id: 'car-cabin', label: 'Car cabin air filter', category: 'vehicle', lifespanDays: 365, cost: 24 },
-  { id: 'engine-air', label: 'Engine air filter', category: 'vehicle', lifespanDays: 365, cost: 22 },
+  ...CAR_JOBS.map(({ key, name, cost, every, orDays }): TaskPreset => ({ id: key, label: name, category: 'vehicle', lifespanDays: typicalDays({ every, orDays }), cost, byMiles: every ? { every, orDays } : undefined })),
   { id: 'vacuum-hepa', label: 'Vacuum HEPA filter', category: 'appliance', lifespanDays: 365, cost: 30 },
   { id: 'dehumidifier', label: 'Dehumidifier filter', category: 'appliance', lifespanDays: 180, cost: 12 },
 
@@ -110,6 +113,7 @@ export const CATEGORY_ORDER: Category[] = [
 
 /** A hint under the cost field. The typical cost is only ever shown, never saved as the user's cost. */
 export function presetCostHint(typeId: string, cost: string): string | undefined {
-  if (typeId === 'custom' || cost.trim() !== '') return undefined;
-  return `Often about ${formatCurrency(findType(typeId).cost)}`;
+  const typical = findType(typeId).cost;
+  if (typeId === 'custom' || !typical || cost.trim() !== '') return undefined;
+  return `Often about ${formatCurrency(typical)}`;
 }

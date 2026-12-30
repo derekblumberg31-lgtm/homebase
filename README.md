@@ -12,12 +12,12 @@ Homebase replaces two earlier apps and keeps everything they did:
 | Area | What's there |
 |---|---|
 | Home | The next three jobs, what needs a look (ending warranties, aging systems, a backup that's due), and pages for Coming up, This season, the Home Health Check and Activity |
-| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Keys and locks with Scan a key, a replacement planner, a house-sitter sheet and a belongings list for insurance |
+| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Cars (mileage, upkeep and what people forget), Keys and locks with Scan a key, a replacement planner, a house-sitter sheet and a belongings list for insurance |
 | Tasks | Maintenance Planner, Calendar and Costs; maintenance, repairs and projects |
-| Homie (the assistant) | Offline guided help: emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
+| Homie (the assistant) | Offline guided help for the home and the car, plus optional AI answers for signed-in people who turn them on ([docs/AI-SERVER.md](docs/AI-SERVER.md)): emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
 | Records | Warranties by what ends next, with a claim message written from what's saved; receipts, manuals and other documents with attached files; Service History |
-| Search | One box that finds any job, record, item, system, key or room |
-| Settings | Household members, appearance, reminders and calendars, optional sign-in and sync, backup and restore, privacy policy, terms of use and licenses |
+| Search | One box that finds any job, record, item, car, system, key or room |
+| Settings | Household members, appearance and front door color, reminders and calendars, optional sign-in and sync, backup and restore, privacy policy, terms of use and licenses |
 
 ## Data
 

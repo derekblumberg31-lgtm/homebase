@@ -1,34 +1,32 @@
-/* Homebase: the house logbook.
-   Graphite neutrals, one ballpoint-blue accent, IBM Plex Sans with Plex Mono for figures, sentence case.
-   The accent marks links, the selection and focus; buttons are ink. Red is only for overdue.
+/* Homebase: your front door.
+   People pick a color for their front door and the app wears it: buttons, links, the selection and focus.
+   Everything else is a cool paper white by day and a night blue after dark. Red is only for overdue, so no door is red.
+   The house on Home is the one picture. IBM Plex Sans with Plex Mono for figures, sentence case.
    Lists sit open on the ground; surfaces remain only for fields and things that float.
    Mobile: bottom tab bar. Tablet and desktop (>= 768px): a left sidebar. */
 
 :root {
   color-scheme: light;
-  --bg: #fafafa;
+  --bg: #f6f9fb;
   --surface: #ffffff;
-  --surface-2: #f4f4f5;
+  --surface-2: #edf2f6;
   --surface-raised: #ffffff;
-  --sidebar-bg: #f4f4f5;
-  --fill: #efeff0;
-  --fill-strong: #e4e4e6;
-  --text: #171717;
-  --text-2: #525252;
-  --text-3: #6b6b6b;
-  --line: rgba(23, 23, 23, 0.09);
-  --line-strong: rgba(23, 23, 23, 0.16);
-  --control-line: #808080;
-  --grid: #d0d0d2;
-  --ink-x: #8f8f8f;
-  --accent: #1f4fb0;
-  --accent-deep: #173d8a;
-  --accent-soft: rgba(31, 79, 176, 0.09);
-  --on-accent: #ffffff;
-  /* Buttons are ink, so the blue stays rare. */
-  --button-bg: var(--text);
-  --button-text: var(--bg);
-  --button-pressed: #333333;
+  --sidebar-bg: #eaf1f6;
+  --fill: #e6edf3;
+  --fill-strong: #d6e0e9;
+  --text: #16202e;
+  --text-2: #4c596b;
+  --text-3: #5d6a7d;
+  --line: rgba(22, 32, 46, 0.1);
+  --line-strong: rgba(22, 32, 46, 0.17);
+  --control-line: #76849a;
+  --grid: #c6d1dc;
+  --ink-x: #8593a6;
+  /* The front door: --accent for text, lines and focus, --button-bg for anything filled. */
+  --accent: var(--door-ink);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --button-bg: var(--door-paint);
+  --button-text: var(--door-text);
   --ink-bg: var(--text);
   --ink-text: var(--bg);
   --green: #16794a;
@@ -36,23 +34,23 @@
   --good-soft: var(--green-soft);
   --cool: var(--accent);
   --cool-soft: var(--accent-soft);
-  --amber: #835710;
-  --amber-soft: rgba(131, 87, 16, 0.12);
-  --amber-line: rgba(131, 87, 16, 0.35);
+  --amber: #7d520c;
+  --amber-soft: rgba(125, 82, 12, 0.12);
+  --amber-line: rgba(125, 82, 12, 0.35);
   --red: #b3361f;
   --overdue: var(--red);
   --red-soft: rgba(179, 54, 31, 0.09);
   --red-line: rgba(179, 54, 31, 0.35);
-  --scrim: rgba(0, 0, 0, 0.32);
+  --scrim: rgba(15, 23, 39, 0.36);
   --toast-bg: var(--ink-bg);
   --toast-text: var(--ink-text);
-  --toast-action: #a9c3f5;
+  --toast-action: var(--door-night);
   /* Only what floats carries a shadow. */
   --group-shadow: none;
   --field-ring: 0 0 0 0.5px var(--line-strong);
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.1);
-  --shadow-alert: 0 24px 64px rgba(0, 0, 0, 0.18);
+  --shadow-float: 0 1px 2px rgba(22, 32, 46, 0.06), 0 8px 24px rgba(22, 32, 46, 0.1);
+  --shadow-sheet: 0 -8px 40px rgba(22, 32, 46, 0.12);
+  --shadow-alert: 0 24px 64px rgba(22, 32, 46, 0.2);
   --r-xs: 6px;
   --r-sm: 8px;
   --r-sm-inner: 6px;
@@ -119,43 +117,82 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #141415;
-  --surface: #19191b;
-  --surface-2: #232325;
-  --surface-raised: #1d1d1f;
-  --sidebar-bg: #0f0f10;
-  --fill: #232325;
-  --fill-strong: #2e2e31;
-  --text: #ededed;
-  --text-2: #a1a1a6;
-  --text-3: #8b8b91;
-  --line: rgba(237, 237, 237, 0.08);
-  --line-strong: rgba(237, 237, 237, 0.14);
-  --control-line: #77777c;
-  --grid: #38383b;
-  --ink-x: #77777c;
-  --accent: #8fb0f2;
-  --accent-deep: #adc5f6;
-  --accent-soft: rgba(143, 176, 242, 0.14);
-  --on-accent: #0f1420;
-  --button-pressed: #cfcfcf;
-  --green: #4cc38a;
-  --green-soft: rgba(76, 195, 138, 0.14);
-  --amber: #d9b16e;
-  --amber-soft: rgba(217, 177, 110, 0.16);
-  --amber-line: rgba(217, 177, 110, 0.45);
-  --red: #ec6a5e;
-  --red-soft: rgba(236, 106, 94, 0.14);
-  --red-line: rgba(236, 106, 94, 0.45);
-  --scrim: rgba(0, 0, 0, 0.5);
+  --bg: #0f1727;
+  --surface: #162035;
+  --surface-2: #1f2b45;
+  --surface-raised: #1b2740;
+  --sidebar-bg: #0b1120;
+  --fill: #1f2b45;
+  --fill-strong: #2b3959;
+  --text: #e9eef6;
+  --text-2: #a7b3c6;
+  --text-3: #8f9cb2;
+  --line: rgba(233, 238, 246, 0.1);
+  --line-strong: rgba(233, 238, 246, 0.16);
+  --control-line: #74829c;
+  --grid: #34425f;
+  --ink-x: #74829c;
+  --accent: var(--door-night);
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --button-bg: var(--door-night);
+  --button-text: #0f1727;
+  --green: #55cc95;
+  --green-soft: rgba(85, 204, 149, 0.14);
+  --amber: #e0b872;
+  --amber-soft: rgba(224, 184, 114, 0.16);
+  --amber-line: rgba(224, 184, 114, 0.45);
+  --red: #ff8f7d;
+  --red-soft: rgba(255, 143, 125, 0.14);
+  --red-line: rgba(255, 143, 125, 0.45);
+  --scrim: rgba(4, 8, 16, 0.6);
   --toast-bg: var(--fill-strong);
   --toast-text: var(--text);
   --toast-action: var(--accent);
   --group-shadow: none;
   --field-ring: none;
-  --shadow-float: 0 0 0 0.5px rgba(237, 237, 237, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 0 0 0.5px rgba(233, 238, 246, 0.1), 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.5);
   --shadow-alert: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- front doors ---------- */
+
+/* Paint: the door itself, and buttons by day. Text: what is readable on it. Ink: links and icons on a light page.
+   Night: the same color on a dark page. */
+:root,
+[data-door='blue'] {
+  --door-paint: #1f5fbf;
+  --door-text: #ffffff;
+  --door-ink: #1f5fbf;
+  --door-night: #8fb8ff;
+}
+
+[data-door='green'] {
+  --door-paint: #1c6b4f;
+  --door-text: #ffffff;
+  --door-ink: #1c6b4f;
+  --door-night: #74d1a9;
+}
+
+[data-door='plum'] {
+  --door-paint: #7a3468;
+  --door-text: #ffffff;
+  --door-ink: #7a3468;
+  --door-night: #e6a1d4;
+}
+
+[data-door='yellow'] {
+  --door-paint: #f0b429;
+  --door-text: #2b2000;
+  --door-ink: #7a5600;
+  --door-night: #f7c65a;
+}
+
+[data-door='black'] {
+  --door-paint: #1b2330;
+  --door-text: #ffffff;
+  --door-ink: #1b2330;
+  --door-night: #e9eef6;
 }
 
 /* ---------- base ---------- */
@@ -1075,7 +1112,7 @@ button.row:focus-visible {
 }
 
 .button.is-primary:active:not(:disabled) {
-  background: var(--button-pressed);
+  filter: brightness(0.92);
 }
 
 .button.is-secondary {
@@ -1250,8 +1287,8 @@ button.row:focus-visible {
 
 .starter-row[aria-checked='true'] .starter-tick {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--button-bg);
+  color: var(--button-text);
 }
 
 .starter-when {
@@ -2100,8 +2137,8 @@ select.input {
   justify-content: center;
   gap: 3px;
   width: 88px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--button-bg);
+  color: var(--button-text);
   font-size: var(--text-footnote);
   font-weight: 600;
 }
@@ -2173,8 +2210,8 @@ select.input {
 .task-check-mark.is-checked,
 .task-check:active .task-check-mark.is-checked {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--button-bg);
+  color: var(--button-text);
 }
 
 .swipe-shell + .swipe-shell.row-wrap::before {
@@ -2351,7 +2388,12 @@ select.input {
 .bubble.is-user {
   scroll-margin-top: calc(16px + env(safe-area-inset-top));
   align-self: flex-end;
-  background: var(--fill);
+  background: var(--door-paint);
+  color: var(--door-text);
+}
+
+:root[data-theme='dark'] .bubble.is-user {
+  background: var(--accent-soft);
   color: var(--text);
 }
 
@@ -2362,9 +2404,36 @@ select.input {
   border-radius: 0;
 }
 
-/* An AI reply brings its own line breaks. */
-.bubble.is-assistant > p {
-  white-space: pre-line;
+.bubble > :is(p, ol, ul) + p {
+  margin-top: var(--space-2);
+}
+
+.bubble ul {
+  list-style: disc;
+}
+
+.bubble.is-thinking,
+.bubble-notice {
+  color: var(--text-2);
+}
+
+.bubble-notice {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-subhead);
+}
+
+/* The guide opened under an AI reply. */
+.bubble > .is-issue {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.chat-new {
+  align-self: flex-start;
+  min-height: 44px;
+  color: var(--text-2);
+  font-size: var(--text-subhead);
 }
 
 .bubble h3 {
@@ -2375,7 +2444,12 @@ select.input {
 .bubble ol,
 .bubble ul {
   margin: var(--space-2) 0 0;
-  padding-left: 20px;
+  padding-left: 1.25em;
+}
+
+/* Room for two-digit numbers. */
+.bubble ol:has(> li:nth-child(10)) {
+  padding-left: 1.8em;
 }
 
 .bubble li + li {
@@ -2418,6 +2492,8 @@ select.input {
   margin-top: var(--space-6);
   padding: 12px 0 var(--space-3);
   background: var(--bg);
+  /* Covers the gap down to the tab bar, so an answer doesn't show through it. */
+  box-shadow: 0 16px 0 var(--bg);
 }
 
 @media (min-width: 768px) {
@@ -2427,10 +2503,19 @@ select.input {
   }
 }
 
-.composer .input {
+.composer-box {
+  position: relative;
   flex: 1;
+}
+
+.composer .input {
+  display: block;
+  width: 100%;
   min-height: 56px;
-  padding: 0 64px 0 16px;
+  max-height: 32dvh;
+  padding: 16px 64px 16px 16px;
+  line-height: 1.4;
+  resize: none;
   border: 0;
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -2445,8 +2530,7 @@ select.input {
 .composer .round-button {
   position: absolute;
   right: 6px;
-  /* From the top: the space under the field changes with screen width. */
-  top: 18px;
+  bottom: 6px;
   width: 44px;
   height: 44px;
   background: var(--button-bg);
@@ -2713,7 +2797,7 @@ select.input {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--button-bg);
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -2821,7 +2905,7 @@ select.input {
 
 @media (hover: hover) {
   .button.is-primary:hover:not(:disabled) {
-    background: var(--accent-deep);
+    filter: brightness(1.08);
   }
 }
 
@@ -3138,8 +3222,8 @@ select.input {
 
 .health-step.is-done .health-mark {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--button-bg);
+  color: var(--button-text);
 }
 
 .health-body {
@@ -3563,12 +3647,11 @@ a.feed-row:focus-visible {
 }
 
 .assistant.is-compact .composer {
-  /* relative, not static: the Send button is placed against this box. */
-  position: relative;
-  bottom: auto;
+  position: static;
   margin: 0;
   padding: 12px 16px 8px;
   border-top: 1px solid var(--line);
+  box-shadow: none;
 }
 
 .assistant.is-compact .local-note {
@@ -3824,20 +3907,33 @@ a.feed-row:focus-visible {
   text-wrap: pretty;
 }
 
-.assistant-welcome .suggestions {
-  margin-top: var(--space-3);
+/* The offer to use AI: what it does and what it sends, before the button. */
+.ai-invite {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.ai-invite h3 {
+  font-size: var(--text-headline);
+  font-weight: 600;
+}
+
+.ai-invite p {
+  max-width: 60ch;
+  color: var(--text-2);
+  font-size: var(--text-subhead);
+  text-wrap: pretty;
 }
 
 /* While an emergency answer is on screen, Call 911 is the only filled object. */
-.assistant:has(.chat > .bubble:last-child .issue.is-emergency) .composer .round-button.is-send:not(:disabled) {
+.assistant:has(.chat > .bubble:last-of-type .issue.is-emergency) .composer .round-button.is-send:not(:disabled) {
   background: var(--fill);
   color: var(--text);
-}
-
-.assistant.is-compact .composer .round-button {
-  right: 20px;
-  top: auto;
-  bottom: 12px;
 }
 
 .assistant-panel {
@@ -3949,7 +4045,7 @@ a.feed-row:focus-visible {
 
 /* A focus ring that's visible on every surface. */
 :focus-visible {
-  outline: 3px solid var(--accent-deep);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -4389,6 +4485,15 @@ a.feed-row:focus-visible {
 
 .detail-hero-sub {
   color: var(--text-2);
+}
+
+/* A car's mileage: the mono face leaves a hole around the comma, and at large text the unit needs its own line. */
+.countdown.is-odometer {
+  flex-wrap: wrap;
+}
+
+.countdown.is-odometer .countdown-number {
+  font-family: inherit;
 }
 
 .task-actions {
@@ -4853,18 +4958,353 @@ a.feed-row:focus-visible {
   font-weight: 400;
 }
 
+/* ---------- the house on Home ---------- */
+
+/* A scene is a sky with the ground under it. Its palette follows the theme, and at night both themes share one. */
+.scene {
+  --sky: #cfe4f5;
+  --horizon: #e4f0f9;
+  --sun: #fff0b8;
+  --wall: #ffffff;
+  --wall-2: #eaf0f6;
+  --trim: #c3d0de;
+  --roof: #44546e;
+  --chimney: #8a6455;
+  --lit: #ffcf5c;
+  --unlit: #7d90a8;
+  --trunk: #7a5f4c;
+  --snow: #ffffff;
+  --path: #e9e0d2;
+  --leaf-spring: #8dc383;
+  --leaf-summer: #3f8a5f;
+  --leaf-fall: #d97b2e;
+  --leaf-winter: #6f9484;
+  --ground-spring: #bcdca9;
+  --ground-summer: #a3cf94;
+  --ground-fall: #dfcb9b;
+  --ground-winter: var(--bg);
+  --leaf: var(--leaf-winter);
+  --ground: var(--ground-winter);
+  --ground-height: 44px;
+  position: relative;
+  color: var(--text);
+  background: linear-gradient(var(--sky), var(--horizon));
+}
+
+.scene[data-sky='dawn'] {
+  --sky: #d9e3f3;
+  --horizon: #fbe6da;
+  --sun: #ffc79a;
+}
+
+.scene[data-sky='dusk'] {
+  --sky: #dfddf2;
+  --horizon: #fadccb;
+  --sun: #ffab7d;
+}
+
+:root[data-theme='dark'] .scene {
+  --sky: #1a3052;
+  --horizon: #244067;
+  --sun: #d8c98f;
+  --wall: #b4c2d8;
+  --wall-2: #9dadc7;
+  --trim: #7587a6;
+  --roof: #2c3a56;
+  --chimney: #6f5550;
+  --lit: #ffd36b;
+  --unlit: #4d5f80;
+  --trunk: #4f4a4a;
+  --snow: #dfe8f5;
+  --path: #7f8ba3;
+  --leaf-spring: #6da07a;
+  --leaf-summer: #3a7a5b;
+  --leaf-fall: #bb6a2d;
+  --leaf-winter: #4d7568;
+  --ground-spring: #38604d;
+  --ground-summer: #2f5747;
+  --ground-fall: #5d4f3a;
+  --ground-winter: #a9bbd6;
+}
+
+:root[data-theme='dark'] .scene[data-sky='dawn'] {
+  --sky: #1b2744;
+  --horizon: #3d3552;
+  --sun: #c98b78;
+}
+
+:root[data-theme='dark'] .scene[data-sky='dusk'] {
+  --sky: #1f2345;
+  --horizon: #4a3350;
+  --sun: #cf7f6b;
+}
+
+/* After dark the sky is dark on a light page too, so its words and buttons change over with it. */
+.scene[data-sky='night'],
+:root[data-theme='dark'] .scene[data-sky='night'] {
+  --text: #e9eef6;
+  --text-2: #a7b3c6;
+  --red: #ff8f7d;
+  --fill: rgba(233, 238, 246, 0.14);
+  --accent: var(--door-night);
+  --sky: #16233f;
+  --horizon: #24365a;
+  --wall: #56688c;
+  --wall-2: #47587b;
+  --trim: #6f82a6;
+  --roof: #0f1829;
+  --chimney: #3d3c4c;
+  --lit: #ffd36b;
+  --unlit: #273655;
+  --trunk: #232d44;
+  --snow: #b9c8e0;
+  --path: #46546f;
+  --leaf-spring: #456f60;
+  --leaf-summer: #28594c;
+  --leaf-fall: #8a5230;
+  --leaf-winter: #35554f;
+  --ground-spring: #274841;
+  --ground-summer: #22403b;
+  --ground-fall: #453d36;
+  --ground-winter: #7f93b6;
+}
+
+:root[data-theme='dark'] .scene[data-sky='night'] {
+  --sky: #0f1727;
+  --horizon: #1c2b49;
+}
+
+.scene[data-season='spring'] {
+  --leaf: var(--leaf-spring);
+  --ground: var(--ground-spring);
+}
+
+.scene[data-season='summer'] {
+  --leaf: var(--leaf-summer);
+  --ground: var(--ground-summer);
+}
+
+.scene[data-season='fall'] {
+  --leaf: var(--leaf-fall);
+  --ground: var(--ground-fall);
+}
+
+.house {
+  position: relative;
+  z-index: 1;
+  display: block;
+  overflow: visible;
+}
+
+.house-sun { fill: var(--sun); }
+.house-moon { fill: #e9eef6; }
+.house-wall { fill: var(--wall); }
+.house-wall-2 { fill: var(--wall-2); }
+.house-roof { fill: var(--roof); }
+.house-chimney { fill: var(--chimney); }
+.house-trim { fill: var(--trim); }
+.house-door { fill: var(--door-paint); }
+.house-lit { fill: var(--lit); }
+.house-unlit { fill: var(--unlit); }
+.house-trunk { fill: var(--trunk); }
+.house-leaf { fill: var(--leaf); }
+.house-shrub { fill: var(--leaf); }
+.house-snow { fill: var(--snow); }
+.house-path { fill: var(--path); }
+.house-blossom { fill: #fbdce6; }
+
+.house-branches {
+  fill: none;
+  stroke: var(--trunk);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.house-bar {
+  fill: none;
+  stroke: var(--wall);
+  stroke-width: 1.2;
+}
+
+/* The one moment: finish a late job, and its light comes on once the row has gone. */
+.house-lit,
+.house-unlit {
+  transition: fill 600ms var(--ease-out) 200ms;
+}
+
+/* The same scene opens the first run. On a short screen it gives its room to the buttons. */
+.onboarding .scene {
+  display: flex;
+  justify-content: flex-end;
+  margin: calc(max(10vh, 40px) * -1) calc(var(--gutter) * -1) var(--space-6);
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--gutter) var(--ground-height);
+}
+
+.onboarding .scene::after,
+.page-head.scene::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--ground-height);
+  background: var(--ground);
+}
+
+.onboarding .scene > .house {
+  width: 200px;
+  margin-bottom: calc(200px * -16 / 168);
+}
+
+@media (max-height: 640px) {
+  .onboarding .scene {
+    display: none;
+  }
+}
+
+/* On Home the scene is the page's own head: title and status on the left, the house on the right. With very large
+   text there isn't room for both, so the house moves under the words. */
+.page-head.scene {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  margin: calc(-8px - env(safe-area-inset-top)) calc(var(--gutter) * -1) 0;
+  padding: calc(8px + env(safe-area-inset-top)) var(--gutter) var(--ground-height);
+}
+
+.page-head.scene > .page-actions {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+}
+
+.page-head-words {
+  flex: 1 1 9rem;
+  align-self: center;
+  min-width: 0;
+  padding-bottom: var(--space-4);
+}
+
+.page-head-words .page-title {
+  font-size: min(1.75rem, 11vw);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* The drawing's last 16 units are the front path, which runs down over the ground. */
+.page-head.scene > .house {
+  flex: none;
+  width: min(38vw, 168px);
+  margin: 0 0 calc(min(38vw, 168px) * -16 / 168) auto;
+}
+
+@media (min-width: 768px) {
+  .page-head.scene {
+    margin: 0;
+    padding: var(--space-5) var(--space-6) var(--ground-height);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+
+  .page-head.scene > .house {
+    width: 220px;
+    margin-bottom: calc(220px * -16 / 168);
+  }
+}
+
+/* ---------- choosing a front door ---------- */
+
+.doors {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented + .doors {
+  margin-top: var(--space-5);
+}
+
+.door-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(48px, 3rem), 1fr));
+  gap: var(--space-2);
+}
+
+.door {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: var(--text-footnote);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.door:has(:checked) {
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.door:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A door in its white frame: a window at the top and a knob. */
+.door-leaf {
+  position: relative;
+  width: 34px;
+  height: 56px;
+  background: var(--door-paint);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px var(--control-line);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.door:active .door-leaf {
+  transform: scale(0.96);
+}
+
+.door-leaf::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  width: 18px;
+  height: 13px;
+  background: #fff3cf;
+}
+
+.door-leaf::after {
+  content: '';
+  position: absolute;
+  top: 31px;
+  right: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
 /* ---------- Home: the most urgent job is a service tag ---------- */
 
 :root {
   --text-count-lead: 3.5rem;
 }
 
+/* It sits at the end of the front path, over the edge of the grass, and its shadow falls on the row below. */
 .home-next .swipe-shell.is-featured {
-  margin-inline: 0;
-  margin-bottom: var(--space-2);
-  border: 1px solid var(--line);
+  z-index: 2;
+  margin: calc((var(--space-8) + 28px) * -1) 0 var(--space-2);
   border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: 0 0 0 0.5px var(--line-strong), var(--shadow-float);
 }
 
 .home-next .is-featured .task-track {

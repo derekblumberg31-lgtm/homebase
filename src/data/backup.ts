@@ -1,6 +1,6 @@
 import { isRealDate } from '../lib/dates';
 import { defaultSettings, type HomeData } from './store';
-import type { Household, Property, Settings, StoredFile } from './types';
+import { DOORS, type Household, type Property, type Settings, type StoredFile } from './types';
 
 /**
  * One backup file holds everything Homebase keeps on this device. Files (attachments) are embedded
@@ -85,6 +85,21 @@ function validKey(key: unknown): boolean {
   return isRecord(key) && Array.isArray(key.captures) && key.captures.every(isRecord) && isRecord(key.flags);
 }
 
+const isMiles = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+function validCar(car: unknown): boolean {
+  return (
+    isRecord(car) &&
+    typeof car.fuel === 'string' &&
+    isMiles(car.milesPerYear) &&
+    Array.isArray(car.readings) &&
+    car.readings.length > 0 &&
+    car.readings.every((r) => isRecord(r) && isRealDate(r.at) && isMiles(r.miles))
+  );
+}
+
+const validMiles = (rule: unknown) => isRecord(rule) && isMiles(rule.every) && rule.every > 0 && (rule.orDays == null || (isMiles(rule.orDays) && rule.orDays > 0)) && optionalDate(rule.since);
+
 /** What the screens rely on in each collection. A row that breaks these would crash them later. */
 const ROW_CHECKS = {
   rooms: (row: Row) => hasStrings(row, ['name']) && optionalStrings(row, ['floor', 'notes']),
@@ -100,7 +115,8 @@ const ROW_CHECKS = {
     optionalStrings(row, ['brand', 'model', 'serial', 'notes', 'roomId', 'contractorId']) &&
     optionalDate(row.purchaseDate) &&
     Array.isArray(row.photos) &&
-    (row.kind === 'key' || row.key != null ? validKey(row.key) : true),
+    (row.kind === 'key' || row.key != null ? validKey(row.key) : true) &&
+    (row.kind === 'vehicle' || row.car != null ? validCar(row.car) : true),
   tasks: (row: Row) =>
     hasStrings(row, ['name', 'kind']) &&
     optionalStrings(row, ['location', 'typeId', 'notes', 'roomId', 'itemId', 'systemId']) &&
@@ -108,6 +124,7 @@ const ROW_CHECKS = {
     isRealDate(row.lastDoneAt) &&
     typeof row.intervalDays === 'number' &&
     row.intervalDays > 0 &&
+    (row.byMiles == null || validMiles(row.byMiles)) &&
     typeof row.recurring === 'boolean' &&
     (row.status === 'open' || row.status === 'done') &&
     optionalDate(row.dueDate),
@@ -154,6 +171,7 @@ function validSettings(value: unknown): Settings {
   return {
     id: 'settings',
     theme: value.theme === 'light' || value.theme === 'dark' ? value.theme : defaults.theme,
+    door: DOORS.find((door) => door === value.door),
     reminders: value.reminders === true,
     dismissedTips: Array.isArray(value.dismissedTips) ? value.dismissedTips.filter((tip): tip is string => typeof tip === 'string') : [],
     tipStates: isRecord(value.tipStates) ? (value.tipStates as Settings['tipStates']) : {},

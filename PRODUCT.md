@@ -12,7 +12,7 @@ Anchor: someone who owns a 1990s house, keeps forgetting the furnace filter and 
 Homeowners (and renters) who want one calm place for their home: what needs doing, what they own, where the paperwork is, and what to do when something breaks. Mostly on an iPhone installed to the Home Screen, sometimes on a laptop or tablet when entering details.
 
 ## Product Purpose
-Homebase is "Your intelligent homeowner assistant". It brings together two earlier apps: Replacely (recurring maintenance countdowns) and KeyFinder (identifying house keys from photos). It adds a property profile, Home Inventory, Warranty Vault, Service History and offline guided help. Success means the homeowner trusts Home to tell them what needs attention, and finds any record in seconds.
+Homebase is "Your intelligent homeowner assistant". It brings together two earlier apps: Replacely (recurring maintenance countdowns) and KeyFinder (identifying house keys from photos). It adds a property profile, Home Inventory, cars and their upkeep, Warranty Vault, Service History, and Homie, an assistant with offline guides and optional AI answers. Success means the homeowner trusts Home to tell them what needs attention, and finds any record in seconds.
 
 ## Positioning
 A local-first home manager: no account needed, everything on the device, with one backup file covering all of it. Signing in is optional and keeps a copy in the owner's account. It is proactive (alerts, seasonal recommendations, a Home Health Check) without turning into a dashboard.
@@ -25,9 +25,9 @@ A local-first home manager: no account needed, everything on the device, with on
 ## Capabilities and Constraints
 - Areas:
   - Home: the next jobs, and what needs a look
-  - Property: details, rooms, systems, Home Inventory, Keys and locks with Scan a key, a replacement planner, a house-sitter sheet, a belongings list for insurance
+  - Property: details, rooms, systems, Home Inventory, Cars (mileage turned into due dates, and the upkeep people often miss), Keys and locks with Scan a key, a replacement planner, a house-sitter sheet, a belongings list for insurance
   - Tasks: Maintenance Planner, Calendar, Costs
-  - Homie, the assistant: offline guides
+  - Homie, the assistant: offline guides for the home and the car, answers from what's saved, and AI answers for people who sign in and turn them on
   - Records: warranties and claims, documents, Service History
   - Search across everything
   - Settings
@@ -37,6 +37,7 @@ A local-first home manager: no account needed, everything on the device, with on
 
 ## Brand Commitments
 - Name: Homebase. Tagline: "Your intelligent homeowner assistant".
+- The app wears the color of the owner's front door (five to choose from, never red), and Home opens on a drawing of the house.
 - An iPhone-native feel: grouped lists, sheets with drag to dismiss, native-style alerts, a bottom tab bar on phones and a sidebar from 768px up. No Apple logos or assets.
 
 ## Evidence on Hand

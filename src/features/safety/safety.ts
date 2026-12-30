@@ -44,9 +44,9 @@ export function shutoffLocation(data: HomeData, id: StarterStepId): string | und
   return shutoffRecord(data, id)?.notes || data.settings.healthSteps?.[id]?.note || undefined;
 }
 
-export type ContactRole = 'plumber' | 'electrician' | 'hvac' | 'insurer';
+export type ContactRole = 'plumber' | 'electrician' | 'hvac' | 'mechanic' | 'insurer' | 'car-insurer';
 
-/** Who to ring, by role. A trade role finds contractor records; the insurer finds insurance records. */
+/** Who to ring about the home, by role. A trade role finds contractor records; the insurer finds insurance records. */
 export const CONTACT_ROLES: { role: ContactRole; label: string }[] = [
   { role: 'plumber', label: 'Plumber' },
   { role: 'electrician', label: 'Electrician' },
@@ -57,11 +57,18 @@ export const CONTACT_ROLES: { role: ContactRole; label: string }[] = [
 /** The trade name a new contact for this role starts with. Only trades have one. */
 export const ROLE_VENDOR: Partial<Record<ContactRole, string>> = { plumber: 'Plumber', electrician: 'Electrician', hvac: 'HVAC' };
 
+/** A policy for a car: linked to one, or named for one. "Home and auto" is for both. */
+export function policyFor(record: HomeRecord, data: HomeData): { home: boolean; car: boolean } {
+  const words = `${record.title} ${record.vendor ?? ''}`;
+  const car = data.items.some((i) => i.car && i.id === record.itemId) || /\b(cars?|autos?(?![- ]owners)|automobiles?|vehicles?|trucks?)\b/i.test(words);
+  return { car, home: !car || /\b(home|homeowners?.?s?|house|renters?|condo|dwelling)\b/i.test(words) };
+}
+
 /** Saved contacts for a role, ones with a phone number first, then the most recently updated. */
 export function contactsFor(data: HomeData, role: ContactRole): HomeRecord[] {
   const matches =
-    role === 'insurer'
-      ? data.records.filter((r) => r.kind === 'insurance')
+    role === 'insurer' || role === 'car-insurer'
+      ? data.records.filter((r) => r.kind === 'insurance' && policyFor(r, data)[role === 'insurer' ? 'home' : 'car'])
       : data.records.filter((r) => r.kind === 'contractor' && TRADE_WORDS[role as Trade].test([r.vendor, r.title, r.notes].filter(Boolean).join(' ')));
   return [...matches].sort((a, b) => Number(Boolean(telHref(b.phone))) - Number(Boolean(telHref(a.phone))) || b.updatedAt.localeCompare(a.updatedAt));
 }

@@ -95,7 +95,7 @@ describe('common phrases', () => {
 
   it('only links to screens that exist', () => {
     const app = readFileSync('src/app/App.tsx', 'utf8');
-    const source = ['phrases', 'saved', 'guides'].map((file) => readFileSync(`src/features/assistant/${file}.ts`, 'utf8')).join('');
+    const source = ['phrases', 'saved', 'guides', 'carGuides', 'carAnswers'].map((file) => readFileSync(`src/features/assistant/${file}.ts`, 'utf8')).join('');
     const paths = [...source.matchAll(/'(\/(?:home|property|tasks|records|settings|legal|search)[^'$]*)'/g)].map((m) => m[1].split(/[?#]/)[0]);
     expect(paths.length).toBeGreaterThan(50);
     for (const path of paths) expect(app, path).toContain(`path="${path}"`);

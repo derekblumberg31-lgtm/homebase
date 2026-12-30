@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { useData } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
-import type { Item, ItemKind } from '../../data/types';
+import type { Item } from '../../data/types';
 import { isRealDate, MONEY_ERROR, parseCurrency, toDateInput } from '../../lib/dates';
 import { compressPhoto } from '../../lib/images';
 import { FormGroup, SelectField, TextArea, TextField } from '../../ui/controls';
 import { Section } from '../../ui/layout';
 import { Sheet, SheetCancel, useToast } from '../../ui/overlays';
 import { LabelScanButton } from './LabelScan';
-import { ITEM_KIND_LABEL } from './labels';
+import { ITEM_KIND_LABEL, type BelongingKind } from './labels';
 
 const MAX_PHOTOS = 6;
 
@@ -17,7 +17,7 @@ export function ItemForm({ item, draft, onClose, onSave }: { item?: Item; draft?
   const { rooms } = useData();
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [kind, setKind] = useState<Exclude<ItemKind, 'key'>>((item?.kind as Exclude<ItemKind, 'key'>) ?? 'appliance');
+  const [kind, setKind] = useState<BelongingKind>((item?.kind as BelongingKind) ?? 'appliance');
   const [name, setName] = useState(item?.name ?? '');
   const [brand, setBrand] = useState(item?.brand ?? '');
   const [model, setModel] = useState(item?.model ?? '');
@@ -76,7 +76,7 @@ export function ItemForm({ item, draft, onClose, onSave }: { item?: Item; draft?
     >
       <FormGroup>
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Dishwasher" error={errors.name} autoFocus />
-        <SelectField label="Kind" value={kind} onChange={(e) => setKind(e.target.value as Exclude<ItemKind, 'key'>)}>
+        <SelectField label="Kind" value={kind} onChange={(e) => setKind(e.target.value as BelongingKind)}>
           {(Object.keys(ITEM_KIND_LABEL) as (keyof typeof ITEM_KIND_LABEL)[]).map((k) => (
             <option key={k} value={k}>
               {ITEM_KIND_LABEL[k]}

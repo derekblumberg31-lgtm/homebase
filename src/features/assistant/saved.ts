@@ -3,14 +3,17 @@ import type { HomeRecord, HomeSystem, Item, Property, RecordKind, SystemKind } f
 import { formatCurrency, formatDate, toDateInput } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { filterSizeSuggestion, findBuyRecord, parseBuyList } from '../buy/buyList';
+import { aboutMiles } from '../cars/miles';
+import { carMeant, isCar, namesCar } from '../cars/upkeep';
 import { recommendationsFor } from '../home/insights';
-import { SYSTEM_LIFESPAN } from '../property/labels';
+import { isBelonging, SYSTEM_LIFESPAN } from '../property/labels';
 import { coversFor, coversOf, endingWithin, endsText } from '../records/coverage';
-import { contactsFor, telHref, type ContactRole } from '../safety/safety';
+import { contactsFor, policyFor, telHref, type ContactRole } from '../safety/safety';
 import { searchHome } from '../search/search';
 import { TROUBLE } from '../tasks/infer';
 import { spentByYear } from '../tasks/spent';
 import { annualCost, compareUrgency, countdownText, lastDoneKnown, withInfo, type TaskInfo } from '../tasks/taskMath';
+import { isCarQuestion } from './carGuides';
 import { TRADE_WORDS, type GuideAction } from './guides';
 import { MONTHS, tidy } from './phrases';
 import type { Answer } from './provider';
@@ -49,7 +52,7 @@ const ASKING = new Set(
 );
 const kept = (text: string) => text.split(' ').filter((w) => (w.length > 2 || w === 'ac' || w === 'tv') && !ASKING.has(w));
 /** What a question is about, to compare with saved names. */
-const subjectOf = (question: string) => kept(plain(question)).map(bare);
+export const subjectOf = (question: string) => kept(plain(question)).map(bare);
 /** The same words as they were typed, to say back. */
 const asTyped = (question: string) => kept(tidy(question)).join(' ');
 
@@ -89,6 +92,9 @@ export function findThings(question: string, data: HomeData): Thing[] {
   const asked = new Set(wordsOf(question));
   // A brand alone will do for "the Bosch", but "my LG washer" is not the LG fridge.
   const saysWhat = MACHINE.test(q) || Boolean(kindNamed(q));
+  // "My car" is any of them, and a question about the house is about none.
+  const aboutCar = isCarQuestion(question, data);
+  const carScore = (item: Item) => (!aboutCar ? 0 : namesCar(question, item) ? 3 : Number(/\b(car|truck|van|suv|minivan|vehicle)s?\b/.test(q)));
   const score = ({ name, brand }: HomeSystem | Item, kind?: RegExp) => {
     const all = wordsOf(name);
     // The last word is what it is ("Bosch dishwasher", "Garage fridge"), and "Washer & dryer" is either one.
@@ -101,7 +107,7 @@ export function findThings(question: string, data: HomeData): Thing[] {
   };
   const scored = [
     ...data.systems.map((system) => ({ thing: { at: system, system }, score: score(system, KIND[system.kind]) })),
-    ...data.items.filter((i) => i.kind !== 'key').map((item) => ({ thing: { at: item, item }, score: score(item) })),
+    ...data.items.filter((i) => i.kind !== 'key').map((item) => ({ thing: { at: item, item }, score: isCar(item) ? carScore(item) : score(item) })),
   ];
   const best = Math.max(1, ...scored.map((s) => s.score));
   return scored.filter((s) => s.score === best).map((s) => s.thing);
@@ -117,6 +123,8 @@ interface Fact {
   /** Finishes "You haven’t saved…". */
   missing: string;
   hint?: string;
+  /** Also asked of a car, always or only once it's saved. Its VIN, mileage and jobs are in carAnswers.ts. */
+  car?: 'always' | 'once saved';
   of: (thing: Thing, data: HomeData, now: Date) => string | undefined;
 }
 
@@ -131,6 +139,7 @@ const FACTS: Fact[] = [
   {
     asks: /\bwhat (did|do) (i|we) pay\b|\bwhat did (my|our|the)\b.*\bcost\b|\bhow much (did|was|were|is (my|our))\b(?!.*\bspend\b)|\b(price|worth|value)\b/,
     missing: 'what it cost',
+    car: 'once saved',
     of: ({ system, item }, data) => {
       const receipt = data.records.find((r) => (r.kind === 'receipt' || r.kind === 'invoice') && r.amount !== undefined && (system ? r.systemId === system.id : r.itemId === item?.id));
       if (receipt) return `${receipt.title}: ${formatCurrency(receipt.amount!)}.`;
@@ -141,10 +150,16 @@ const FACTS: Fact[] = [
     // "When did it last get serviced?" is about its history, not its age.
     asks: /^(?!.*\b(last|serviced|cleaned|changed|replaced|checked|flushed|tested|repaired|fixed)\b).*(\b(how old|what year|age of)\b|\bwhen (was|were|did)\b.*\b(buy|bought|get|got|install|installed|put in|purchased?)\b|\b(is|are) (my|our|the) .*\bold\b)/,
     missing: 'when you got it',
+    car: 'always',
     of: ({ system, item }, _data, now) => {
       if (system?.installYear) {
         const life = SYSTEM_LIFESPAN[system.kind];
         return `${system.name} was installed in ${system.installYear}, so it’s ${age(now.getFullYear() - system.installYear)}.${life ? ` These usually last around ${life} years.` : ''}`;
+      }
+      if (item?.car) {
+        // A car is as old as its model year, whenever it was bought.
+        const model = Number(/^\d{4}/.exec(item.name)?.[0]);
+        return [model && `It’s a ${model} model, so it’s ${age(now.getFullYear() - model)}.`, item.purchaseDate && `Bought ${formatDate(item.purchaseDate)}.`].filter(Boolean).join(' ') || undefined;
       }
       if (!item?.purchaseDate) return undefined;
       const [year, month, day] = item.purchaseDate.split('-').map(Number);
@@ -184,6 +199,7 @@ function factAnswer(question: string, data: HomeData, now: number): Answer | nul
     };
   }
   const answers = things.slice(0, 4).map((thing) => ({ thing, text: fact.of(thing, data, new Date(now)) }));
+  if (fact.car !== 'always' && things.some(({ item }) => item?.car) && (!fact.car || answers.some(({ text }) => !text))) return null;
   if (answers.length > 1) {
     return {
       text: 'More than one matches:',
@@ -240,15 +256,16 @@ function homeAnswer(question: string, data: HomeData, now: number): Answer | nul
 
 const linesOf = (notes?: string) => (notes ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-/** Paint, bulbs, filters and batteries: what's written on What to buy, in a room's notes or in a household note. */
+/** Paint, bulbs, filters, a car's tire size: what's written on What to buy, in a car's or a room's notes, or in a household note. */
 function notedAnswer(question: string, data: HomeData): Answer | null {
   const q = tidy(question);
-  if (!/^(what|whats|which)\b(?!.*\b(should|best|recommend|goes|cost)\b).*\b(sizes?|colou?rs?|paint|bulbs?|batter(y|ies)|filters?)\b/.test(q)) return null;
+  if (!/^(what|whats|which)\b(?!.*\b(should|best|recommend|goes|cost)\b).*\b(sizes?|colou?rs?|paint|bulbs?|batter(y|ies)|filters?|oil|plates?)\b/.test(q)) return null;
   const color = /\bcolou?rs?\b/.test(q);
-  const about = [...new Set([...subjectOf(question).filter((w) => !/^(size|colou?r|kind|type|air)$/.test(w)), ...(color ? ['paint'] : [])])];
+  const about = [...new Set([...subjectOf(question).filter((w) => !/^(size|colou?r|kind|type|air|license)$/.test(w)), ...(color ? ['paint'] : [])])];
   const list = findBuyRecord(data.records);
   const lines = [
     ...parseBuyList(list?.notes).flatMap(({ label, value }) => (value ? [{ text: `${label}: ${value}`, on: label, name: 'What to buy', href: '/property/buy' }] : [])),
+    ...data.items.filter(isCar).flatMap((c) => linesOf(c.notes).map((line) => ({ text: `${c.name}: ${line}`, on: `${c.name} car ${line}`, name: c.name, href: `/property/items/${c.id}` }))),
     ...data.rooms.flatMap((r) => linesOf(r.notes).map((line) => ({ text: `${r.name}: ${line}`, on: `${r.name} ${line}`, name: r.name, href: `/property/rooms/${r.id}` }))),
     ...data.records.flatMap((r) => (r.kind === 'note' && r !== list ? linesOf(r.notes).map((line) => ({ text: line, on: `${r.title} ${line}`, name: r.title, href: `/records/${r.id}` })) : [])),
   ].filter((line) => about.length && isAbout([line.on], about) && !/code|password|\bpin\b|combination/i.test(line.text));
@@ -259,6 +276,12 @@ function notedAnswer(question: string, data: HomeData): Answer | null {
       source: 'Your home',
       actions: [...new Map(lines.map((line) => [line.href, { label: `Open ${line.name}`, href: line.href }])).values()].slice(0, 2),
     };
+  }
+  if (isCarQuestion(question, data)) {
+    // Only the owner knows these. The car's oil and filters have general advice further on.
+    const car = carMeant(question, data.items);
+    const action = car ? { label: 'Add it', href: `/property/items/${car.id}?edit=1` } : { label: 'Open my cars', href: '/property/cars' };
+    return color || /\bplates?\b/.test(q) ? { title: car?.name, text: 'You haven’t saved that yet. Put it in the car’s notes, and you’ll have it with you.', source: 'Your cars', actions: [action] } : null;
   }
   const size = about.includes('filter') && !about.some((w) => /^(water|fridge)$/.test(w)) && filterSizeSuggestion(data.systems);
   if (size) return { text: `Your heating or cooling notes say ${size}.`, source: 'Home Systems', actions: [{ label: 'Open Home Systems', href: '/property/systems' }] };
@@ -272,6 +295,8 @@ const PEOPLE: [string, string, ContactRole?][] = [
   ['plumber', 'plumber', 'plumber'],
   ['electrician', 'electrician', 'electrician'],
   ['hvac(?: (?:company|technician|tech|guy|person|contractor))?|(?:heating|furnace|ac) (?:company|technician|tech|guy|person|contractor)', 'heating and cooling company', 'hvac'],
+  ['mechanic|(?:auto|car)(?:motive)? (?:shop|repair shop|mechanic|dealer|dealership)|(?:repair|body|tire) shop|dealer(?:ship)?', 'mechanic', 'mechanic'],
+  ['(?:car|auto|truck|vehicle) (?:insurer|insurance)(?: (?:company|agent|agency|policy))?', 'car insurer', 'car-insurer'],
   ['insurer|(?:home )?insurance(?: (?:company|agent|agency|policy))?', 'home insurer', 'insurer'],
   ['(?:gas|electric|electricity|power|water|utility) company', ''],
   ['roofer|handyman|locksmith|painter|landscaper|gardener|exterminator|carpenter|cleaner|contractor', ''],
@@ -305,7 +330,7 @@ function personNamed(q: string, data: HomeData): HomeRecord | undefined {
 function contactAnswer(question: string, data: HomeData): Answer | null {
   const q = tidy(question);
   for (const [words, label, role] of PEOPLE) {
-    const noun = new RegExp(`${ASKS_FOR}(${words})s?${ASKS_END}`).exec(q)?.[1];
+    const noun = new RegExp(`(?:${ASKS_FOR}(${words})s?${ASKS_END})|^(?:(?:the|my|our) )?(${words})s? (?:phone )?number$`).exec(q)?.slice(1).find(Boolean);
     if (!noun) continue;
     const who = label || noun;
     const people = role ? contactsFor(data, role) : data.records.filter((r) => r.kind === 'contractor' && (noun === 'contractor' || [r.vendor, r.title, r.notes].join(' ').toLowerCase().includes(noun)));
@@ -317,10 +342,10 @@ function contactAnswer(question: string, data: HomeData): Answer | null {
       return {
         text: `You haven’t saved ${one} yet. Save the one you trust, and the number is here when you need it.`,
         source: 'Your records',
-        actions: [{ label: `Save ${one}`, href: role === 'insurer' ? '/records?new=insurance' : `/records?new=contractor&vendor=${encodeURIComponent(who[0].toUpperCase() + who.slice(1))}` }],
+        actions: [{ label: `Save ${one}`, href: role?.endsWith('insurer') ? '/records?new=insurance' : `/records?new=contractor&vendor=${encodeURIComponent(who[0].toUpperCase() + who.slice(1))}` }],
       };
     }
-    return contactCard(person, ...(people.length > 1 && role !== 'insurer' ? [{ label: 'See all contractors', href: '/records?show=contractors' }] : []));
+    return contactCard(person, ...(people.length > 1 && !role?.endsWith('insurer') ? [{ label: 'See all contractors', href: '/records?show=contractors' }] : []));
   }
   const person = personNamed(q, data);
   return person ? contactCard(person) : null;
@@ -338,7 +363,8 @@ const LISTS: { words: string; name: string; one: string; href: string; of: (data
   { words: 'contractors', name: 'contractors', one: 'contractor', href: '/records?show=contractors', of: titles('contractor') },
   { words: 'notes', name: 'notes', one: 'note', href: '/records?show=notes', of: titles('note') },
   { words: 'appliances', name: 'appliances', one: 'appliance', href: '/property/inventory', of: (data) => data.items.filter((i) => i.kind === 'appliance').map((i) => i.name) },
-  { words: 'things|belongings|items|inventory|stuff', name: 'belongings', one: 'belonging', href: '/property/inventory', of: (data) => data.items.filter((i) => i.kind !== 'key').map((i) => i.name) },
+  { words: 'things|belongings|items|inventory|stuff', name: 'belongings', one: 'belonging', href: '/property/inventory', of: (data) => data.items.filter(isBelonging).map((i) => i.name) },
+  { words: 'cars|vehicles', name: 'cars', one: 'car', href: '/property/cars', of: (data) => data.items.filter((i) => i.car).map((i) => i.name) },
   { words: '(?:home )?systems', name: 'home systems', one: 'home system', href: '/property/systems', of: (data) => data.systems.map((s) => s.name) },
   { words: 'keys', name: 'keys', one: 'key', href: '/property/keys', of: (data) => data.items.filter((i) => i.kind === 'key').map((i) => i.name) },
   { words: 'rooms', name: 'rooms', one: 'room', href: '/property/rooms', of: (data) => data.rooms.map((r) => r.name) },
@@ -406,6 +432,8 @@ function paperAnswer(question: string, data: HomeData, now: number): Answer | nu
   // "Who did the furnace tune-up?" The job itself says, once it's logged.
   const job = /^who did\b/.test(q) ? lastJob(question, data) : undefined;
   if (job) return jobAnswer(job);
+  // A car's inspection is a date to renew, not a report.
+  if (noun === 'inspection report' && isCarQuestion(question, data)) return null;
   const [thing] = things;
   // The end date may be kept on the system itself, with no record.
   const [cover] = noun === 'warranty' && thing ? coversOf(covers, linkOf(thing)) : [];
@@ -413,7 +441,7 @@ function paperAnswer(question: string, data: HomeData, now: number): Answer | nu
   return {
     text: `I couldn’t find ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun} that mentions “${asTyped(question)}”.${noun === 'contractor' ? ' Save who you used, and I’ll know next time.' : ' If you have it on paper, snap a photo and save it in Records.'}`,
     source: 'Your records',
-    actions: [{ label: `Add ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`, href: `/records?${new URLSearchParams({ new: kinds[0], ...(thing ? linkOf(thing) : {}) })}` }],
+    actions: [{ label: `Add ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`, href: `/records?${new URLSearchParams({ new: kinds[0], ...(things.length === 1 ? linkOf(thing) : {}) })}` }],
   };
 }
 
@@ -426,10 +454,12 @@ function endingAnswer(question: string, data: HomeData, now: number): Answer | n
   if (!(named && ends) && !/^((any|my|our|the|home|saved) )*(warrant(y|ies)|insurance|policy)( policy)?$/.test(q) && !/^(what|whats|which|anything|does anything|is anything)\b.*\bexpir/.test(q)) return null;
   const covers = coversFor(data, now);
   if (policy) {
-    const policies = covers.filter((c) => c.record?.kind === 'insurance');
+    const car = isCarQuestion(question, data);
+    const one = car ? 'car' : /\b(home|house|homeowners?|renters?)\b/.test(q) ? 'home' : undefined;
+    const policies = covers.filter((c) => c.record?.kind === 'insurance' && (!one || policyFor(c.record, data)[one]));
     return policies.length
       ? { text: policies.length === 1 ? 'Your policy:' : 'Your policies:', steps: policies.map((c) => `${c.title}: ${endsText(c).replace('End', 'end')}`), source: 'Your records', actions: [{ label: `Open ${policies[0].title}`, href: policies[0].to }] }
-      : { text: 'You haven’t saved your home insurance yet. Add it with its end date and Homebase reminds you before it runs out.', source: 'Your records', actions: [{ label: 'Add my insurance', href: '/records?new=insurance' }] };
+      : { text: `You haven’t saved your ${car ? 'car' : 'home'} insurance yet. Add it with its end date and Homebase reminds you before it runs out.`, source: 'Your records', actions: [{ label: 'Add my insurance', href: '/records?new=insurance' }] };
   }
   if (!covers.length) {
     return { text: 'You haven’t saved any warranties yet. Add one with its end date and Homebase reminds you two months before it runs out.', source: 'Your records', actions: [{ label: 'Add a warranty', href: '/records?new=warranty' }] };
@@ -445,8 +475,12 @@ function endingAnswer(question: string, data: HomeData, now: number): Answer | n
 
 const openTasks = (data: HomeData, now: number) => withInfo(data.tasks.filter((t) => t.status === 'open'), now).sort(compareUrgency);
 /** "in 1 week", "tomorrow", "3 days over". */
-const whenDue = (info: TaskInfo) => (info.daysLeft > 1 ? `in ${countdownText(info)}` : countdownText(info).toLowerCase());
-const thingName = (data: HomeData, row: { systemId?: string; itemId?: string }) => [...data.systems, ...data.items].find((x) => x.id === row.systemId || x.id === row.itemId)?.name;
+export const whenDue = (info: TaskInfo) => (info.daysLeft > 1 ? `in ${countdownText(info)}` : countdownText(info).toLowerCase());
+/** What a job was done on, to match against a question. "The car" finds the CR-V, and so does "the CRV". */
+function thingName(data: HomeData, row: { systemId?: string; itemId?: string }) {
+  const item = data.items.find((x) => x.id === row.itemId);
+  return item?.car ? `${item.name} ${item.name.replace(/-/g, '')} car` : (data.systems.find((x) => x.id === row.systemId) ?? item)?.name;
+}
 
 const ASKS_WHEN_DONE = /^(when (did|was|were|have|has)|when(s| is) the last|how long (ago|since|has it been)|((whats|what is|what was) )?(the )?last time (i|we|someone|(the|my|our)\b.*\b(was|were|got))\b|who (last )?(did|\w+ed)\b|(have|has|did) (i|we|anyone|someone|the|my|our)\b.*\b(ever|already|yet|before|been \w+ed|(this|last) (week|month|year|spring|summer|fall|winter))\b)/;
 const JOB_VERB = /\b(last|done|clean|chang|replac|swap|test|check|flush|servic|inspect|fix|repair|paint|seal)/;
@@ -536,26 +570,31 @@ const ASKS_DUE = [
   /\banything (i|we) (need|have|should) (to )?do\b/,
 ];
 /** Words about the list itself, or a time, left over once the asking words are gone. */
-const LIST_WORDS = /^(due|overdue|past|task|job|chore|reminder|todo|list|schedule|upcoming|something|anything|else|thing|stuff|tomorrow|tonight|weekend|house|home|around|january|february|march|april|may|june|july|august|september|october|november|december)$/;
+const LIST_WORDS = /^(due|overdue|mile|until|till|past|task|job|chore|reminder|todo|list|schedule|upcoming|something|anything|else|thing|stuff|tomorrow|tonight|weekend|house|home|around|january|february|march|april|may|june|july|august|september|october|november|december)$/;
 
 /** "What’s due this week?", "Is the gutter cleaning due?" */
 function dueAnswer(question: string, data: HomeData, now: number): Answer | null {
   const q = tidy(question);
-  if (!ASKS_DUE.some((asks) => asks.test(q)) || /\bwarrant/.test(q)) return null;
+  // "How many miles until my next oil change?" is about a job on the list, or not about the list at all.
+  const next = /^(when|whens|how (long|soon|many (more )?miles))\b.*\b(next|until|till|before)\b/.test(q);
+  if ((!next && !ASKS_DUE.some((asks) => asks.test(q))) || /\bwarrant/.test(q)) return null;
   const open = openTasks(data, now);
   const subject = subjectOf(question).filter((w) => !LIST_WORDS.test(w));
   const actions = [{ label: 'Open Tasks', href: '/tasks' }];
   if (subject.length) {
     const about = open.filter(({ task }) => isAbout([task.name, task.location, thingName(data, task)], subject));
     if (about.length) {
+      const [{ task, info }] = about;
+      const car = task.byMiles && data.items.find((i) => i.id === task.itemId)?.car;
       return {
-        title: about.length === 1 ? about[0].task.name : undefined,
-        text: about.length === 1 ? `${about[0].info.daysLeft < 0 ? 'Was due' : 'Due'} ${formatDate(about[0].info.dueDate)}, ${whenDue(about[0].info)}.` : 'Soonest first:',
+        title: about.length === 1 ? task.name : undefined,
+        text: about.length === 1 ? `${info.daysLeft < 0 ? 'Was due' : 'Due'} ${formatDate(info.dueDate)}, ${whenDue(info)}.${car ? ` That’s at ${aboutMiles(car, toDateInput(info.dueDate))}.` : ''}` : 'Soonest first:',
         steps: about.length === 1 ? undefined : about.slice(0, 8).map((i) => `${i.task.name}: ${whenDue(i.info)}`),
         source: 'Your tasks',
-        actions: about.length === 1 ? [{ label: 'Open it', href: `/tasks/${about[0].task.id}` }] : actions,
+        actions: about.length === 1 ? [{ label: 'Open it', href: `/tasks/${task.id}` }] : actions,
       };
     }
+    if (next) return null;
     if (/^(when|whens|is|are|my|the|our)\b/.test(q)) return { text: `I don’t see “${asTyped(question).replace(/\b(over)?due\b/g, '').trim()}” in your tasks.`, source: 'Your tasks', actions };
   }
   const named = MONTHS.find((name) => q.split(' ').includes(name));
@@ -584,7 +623,7 @@ function costAnswer(question: string, data: HomeData, now: number): Answer | nul
   // "What did the furnace tune-up cost?" is a job. "What did the furnace cost?" is the furnace.
   if (/\bhow much (did|was|were)\b|\bwhat (did|was)\b.*\b(cost|pay|price)\b/.test(q)) {
     const job = lastJob(question, data);
-    const itsName = findThings(question, data).flatMap(({ at }) => wordsOf(at.name));
+    const itsName = findThings(question, data).flatMap(({ at, item }) => wordsOf(item?.car ? `${thingName(data, { itemId: at.id })} truck van suv minivan vehicle` : at.name));
     if (job?.cost && subjectOf(question).some((w) => !itsName.includes(w))) return jobAnswer(job);
   }
   const yearly = Math.round(openTasks(data, now).reduce((sum, i) => sum + annualCost(i.task), 0));

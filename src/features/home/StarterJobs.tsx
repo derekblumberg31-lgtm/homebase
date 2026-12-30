@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
 import { clearFlag, readFlag, writeFlag } from '../../lib/deviceFlags';
@@ -43,47 +43,55 @@ function Choices({ jobKey, value, labelId, onChoose }: { jobKey: string; value: 
   );
 }
 
+/** Jobs to tick; a ticked one asks when it was last done. Used by Home's starter block and a car's upkeep. */
+export function JobPicks<J extends { key: string; name: string }>({ jobs, picks, about, onToggle, onChoose }: { jobs: J[]; picks: StarterPicks; about: (job: J, choice?: LastDoneChoice) => ReactNode } & Pick<StarterListProps, 'onToggle' | 'onChoose'>) {
+  const uidBase = useId();
+  return (
+    <ul className="group starter-list">
+      {jobs.map((job, i) => {
+        const choice = picks[job.key];
+        const ticked = choice !== undefined;
+        const titleId = `${uidBase}-title-${i}`;
+        const subId = `${uidBase}-sub-${i}`;
+        const questionId = `${uidBase}-q-${i}`;
+        return (
+          <li key={job.key} className="starter-item">
+            <button type="button" role="checkbox" aria-checked={ticked} aria-labelledby={titleId} aria-describedby={subId} className="starter-row" onClick={() => onToggle(job.key)}>
+              <span className="starter-tick" aria-hidden="true">
+                {ticked && <Check size={14} strokeWidth={2.4} />}
+              </span>
+              <span className="row-main">
+                <span className="row-title is-wrap" id={titleId}>
+                  {job.name}
+                </span>
+                <span className="row-sub is-wrap" id={subId}>
+                  {about(job, choice)}
+                </span>
+              </span>
+            </button>
+            {ticked && (
+              <div className="starter-when">
+                <p id={questionId}>When did you last do this?</p>
+                <Choices jobKey={job.key} value={choice} labelId={questionId} onChoose={onChoose} />
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** The block itself, with no data access, so it can be rendered and tested on its own. */
 export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd, onDismiss }: StarterListProps) {
-  const uidBase = useId();
+  const headingId = useId();
   const count = Object.keys(picks).length;
   const due = starterDueDates(jobs, picks, now);
   return (
-    <section className="starter" aria-labelledby={`${uidBase}-h`}>
-      <h2 id={`${uidBase}-h`}>Start with a few common jobs</h2>
+    <section className="starter" aria-labelledby={headingId}>
+      <h2 id={headingId}>Start with a few common jobs</h2>
       <p>Choose the ones that apply. Nothing is saved until you add them.</p>
-      <ul className="group starter-list">
-        {jobs.map((job, i) => {
-          const choice = picks[job.key];
-          const ticked = choice !== undefined;
-          const titleId = `${uidBase}-title-${i}`;
-          const subId = `${uidBase}-sub-${i}`;
-          const questionId = `${uidBase}-q-${i}`;
-          return (
-            <li key={job.key} className="starter-item">
-              <button type="button" role="checkbox" aria-checked={ticked} aria-labelledby={titleId} aria-describedby={subId} className="starter-row" onClick={() => onToggle(job.key)}>
-                <span className="starter-tick" aria-hidden="true">
-                  {ticked && <Check size={14} strokeWidth={2.4} />}
-                </span>
-                <span className="row-main">
-                  <span className="row-title is-wrap" id={titleId}>
-                    {job.name}
-                  </span>
-                  <span className="row-sub is-wrap" id={subId}>
-                    {starterSubLine(job, choice, now, due[job.key])}
-                  </span>
-                </span>
-              </button>
-              {ticked && (
-                <div className="starter-when">
-                  <p id={questionId}>When did you last do this?</p>
-                  <Choices jobKey={job.key} value={choice} labelId={questionId} onChoose={onChoose} />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <JobPicks jobs={jobs} picks={picks} about={(job, choice) => starterSubLine(job, choice, now, due[job.key])} onToggle={onToggle} onChoose={onChoose} />
       <div className="starter-footer">
         <button type="button" className="button is-primary is-block" disabled={count === 0 || busy} onClick={onAdd}>
           {count === 0 ? 'Add jobs' : `Add ${count} ${count === 1 ? 'job' : 'jobs'}`}

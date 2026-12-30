@@ -1,7 +1,12 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Homebase: a simple house in ink on a pale ground; the door knob is the one blue accent. -->
-  <rect width="1024" height="1024" fill="#f4f4f5"/>
-  <path d="M512 236 214 486a24 24 0 0 0 15 42h55v236a24 24 0 0 0 24 24h408a24 24 0 0 0 24-24V528h55a24 24 0 0 0 15-42L512 236Z" fill="#171717"/>
-  <rect x="452" y="600" width="120" height="188" rx="14" fill="#f4f4f5"/>
-  <circle cx="548" cy="696" r="12" fill="#1f4fb0"/>
+  <!-- Homebase: the house from Home, with its blue front door and the lights on. Drawn inside the maskable safe area. -->
+  <rect width="1024" height="1024" fill="#cfe4f5"/>
+  <rect y="744" width="1024" height="280" fill="#a3cf94"/>
+  <path d="M318 744V470l194-190 194 190v274H318Z" fill="#ffffff"/>
+  <path d="m512 214 274 270-48 48-226-222-226 222-48-48 274-270Z" fill="#44546e"/>
+  <path d="M432 744V552h160v192H432Z" fill="#1f5fbf"/>
+  <path d="M462 584h100v52H462v-52Z" fill="#ffcf5c"/>
+  <circle cx="568" cy="676" r="10" fill="#ffffff"/>
+  <circle cx="512" cy="438" r="40" fill="#ffcf5c"/>
+  <path d="M432 744h160l44 280H388l44-280Z" fill="#e9e0d2"/>
 </svg>

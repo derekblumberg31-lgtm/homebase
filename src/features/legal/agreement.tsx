@@ -10,7 +10,7 @@ import { useDialogFocus } from '../../ui/overlays';
 
 /** Changing this asks everyone to agree again the next time they open Homebase. */
 // AI answers and Google Calendar change what can leave the device, so switching either on asks everyone again.
-export const LEGAL_VERSION = `2026-11-16${AI_ANSWERS ? '-ai' : ''}${GOOGLE_CALENDAR ? '-google' : ''}`;
+export const LEGAL_VERSION = `2026-12-29${AI_ANSWERS ? '-ai' : ''}${GOOGLE_CALENDAR ? '-google' : ''}`;
 
 /** True once this device has agreed to the current terms and privacy policy. */
 export function hasAgreed(): boolean {

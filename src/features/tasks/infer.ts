@@ -1,4 +1,5 @@
-import type { TaskCategory, TaskKind, TaskPriority } from '../../data/types';
+import type { Task, TaskCategory, TaskKind, TaskPriority } from '../../data/types';
+import { CAR_JOBS, noteFor, repeatOf } from '../cars/carJobs';
 import { findType, TASK_PRESETS } from './presets';
 
 /**
@@ -13,6 +14,8 @@ export interface TaskGuess {
   kind: TaskKind;
   category: TaskCategory;
   intervalDays: number;
+  /** A car's job also goes by miles. */
+  byMiles?: Task['byMiles'];
   priority: TaskPriority;
   seasonal: boolean;
   notes?: string;
@@ -33,6 +36,20 @@ interface Rule {
 export const TROUBLE = /\b(fix|repair|broken?|leak\w*|drip\w*|burst|clog\w*|stuck|crack\w*|isn.?t|doesn.?t|won.?t|not \w+ing|stopped|nois[ey]|no (heat|power|hot water))\b/;
 
 const RULES: Rule[] = [
+  // Cars come first: the plain "filter" below would take theirs.
+  ...CAR_JOBS.map((job): Rule => {
+    const { key, name, said, cost } = job;
+    return {
+      id: key,
+      test: said,
+      guess: { name, typeId: key, kind: 'maintenance', category: 'vehicle', ...repeatOf(job), priority: 'normal', seasonal: false, cost, notes: noteFor(job) },
+    };
+  }),
+  {
+    id: 'car-repair',
+    test: new RegExp(`^(?=.*(?:${TROUBLE.source}|\\breplace\\b)).*\\b(car|truck|suv|minivan|vehicle|brakes?|brake pads|tires?|windshield|headlights?|taillights?)\\b`),
+    guess: { typeId: 'custom', kind: 'repair', category: 'vehicle', intervalDays: 30, priority: 'normal', seasonal: false },
+  },
   {
     id: 'hvac-filter',
     label: 'HVAC air filter',
@@ -135,9 +152,9 @@ export function inferTask(text: string): TaskGuess | null {
   if (q.length < 3) return null;
   const rule = RULES.find((r) => r.test.test(q) && !(r.guess.kind === 'maintenance' && TROUBLE.test(q)));
   if (rule) return { ...rule.guess, name: undefined, matched: rule.label };
-  // Fall back to the Maintenance Planner presets by shared words.
+  // Fall back to the Maintenance Planner presets by shared words. Cars aren't among them: their rules above are exact.
   const words = new Set(q.split(/[^a-z]+/).filter((w) => w.length > 3));
-  const preset = TASK_PRESETS.filter((p) => p.id !== 'custom').find((p) => {
+  const preset = TASK_PRESETS.filter((p) => p.id !== 'custom' && p.category !== 'vehicle').find((p) => {
     const pw = p.label.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
     return pw.some((w) => words.has(w)) && pw.filter((w) => words.has(w)).length >= Math.min(2, pw.length);
   });
@@ -156,7 +173,7 @@ export function commonJob(text: string): TaskGuess | null {
   return guess?.kind === 'maintenance' ? { ...guess, name: guess.matched } : null;
 }
 
-export type GuessFields = Partial<Pick<TaskGuess, 'kind' | 'typeId' | 'intervalDays' | 'priority' | 'category' | 'seasonal' | 'notes'>>;
+export type GuessFields = Partial<Pick<TaskGuess, 'kind' | 'typeId' | 'intervalDays' | 'byMiles' | 'priority' | 'category' | 'seasonal' | 'notes'>>;
 
 /**
  * The form fields a guess may fill in, leaving out anything the homeowner already set. The typical
@@ -168,7 +185,7 @@ export function guessFields(guess: TaskGuess, touched: ReadonlySet<string>, chos
   const fits = !chosen || sameRhythm(guess.kind, chosen);
   if (!touched.has('kind') && fits) fields.kind = guess.kind;
   if (!touched.has('typeId')) fields.typeId = guess.typeId;
-  if (!touched.has('interval') && fits) fields.intervalDays = guess.intervalDays;
+  if (!touched.has('interval') && fits) Object.assign(fields, { intervalDays: guess.intervalDays, byMiles: guess.byMiles });
   if (!touched.has('priority')) fields.priority = guess.priority;
   if (!touched.has('category')) fields.category = guess.category;
   if (!touched.has('seasonal')) fields.seasonal = guess.seasonal;

@@ -14,16 +14,16 @@ export interface GuideAction {
   label: string;
   /** In-app route, or a task to plan. */
   href?: string;
-  task?: { name: string; kind: 'maintenance' | 'repair' | 'project'; /** Days between repeats. */ every?: number; due?: string };
+  task?: { name: string; kind: 'maintenance' | 'repair' | 'project'; /** Days between repeats. */ every?: number; /** Miles between them, on a car. */ miles?: number; due?: string };
   /** A phone number to call. */
   tel?: string;
 }
 
 /** The new-job form, filled in. */
-export const taskHref = ({ name, kind, every, due }: NonNullable<GuideAction['task']>) =>
-  `/tasks?${new URLSearchParams({ new: '1', kind, name, ...(every ? { every: String(every) } : {}), ...(due ? { due } : {}) })}`;
+export const taskHref = ({ name, kind, every, miles, due }: NonNullable<GuideAction['task']>) =>
+  `/tasks?${new URLSearchParams({ new: '1', kind, name, ...(every ? { every: String(every) } : {}), ...(miles ? { miles: String(miles) } : {}), ...(due ? { due } : {}) })}`;
 
-export type Trade = 'plumber' | 'hvac' | 'electrician' | 'appliance' | 'locksmith' | 'general';
+export type Trade = 'plumber' | 'hvac' | 'electrician' | 'appliance' | 'locksmith' | 'mechanic' | 'general';
 
 export const TRADE_LABEL: Record<Trade, string> = {
   plumber: 'Plumber',
@@ -31,18 +31,25 @@ export const TRADE_LABEL: Record<Trade, string> = {
   electrician: 'Electrician',
   appliance: 'Appliance repair',
   locksmith: 'Locksmith',
+  mechanic: 'Mechanic',
   general: 'Handyman',
 };
 
 /** Words that find a saved contractor for a trade. */
 export const TRADE_WORDS: Record<Trade, RegExp> = {
   plumber: /plumb|drain|sewer|water/i,
-  hvac: /hvac|heat|cool|air|furnace|mechanical/i,
+  // Not the "air" in "repair".
+  hvac: /hvac|heat|cool|\bair|furnace|mechanical/i,
   electrician: /electric/i,
-  appliance: /appliance|repair/i,
+  // "Smith Auto Repair" isn't who to call about a dishwasher.
+  appliance: /appliance|^(?!.*\b(auto|car|tire|brake|collision)\b).*repair/i,
   locksmith: /lock/i,
+  mechanic: /\b(mechanics?|auto(motive|body)?|cars?|tires?|brakes?|collision|dealer(ship)?|body shop)\b/i,
   general: /handy|general|contractor/i,
 };
+
+/** The guides in carGuides.ts. */
+export const isCarGuide = ({ id }: Pick<Guide, 'id'>) => id.startsWith('car-');
 
 export interface GuideOption {
   label: string;
@@ -73,6 +80,8 @@ export interface Guide {
   questions?: GuideQuestion[];
   /** Safe homeowner steps. */
   steps: string[];
+  /** Their heading, when "Safe for you to try" doesn't fit. */
+  stepsTitle?: string;
   /** Only a licensed professional should do these. */
   proOnly?: string[];
   /** When to stop and call a professional or emergency services. */
@@ -140,7 +149,7 @@ export const GUIDES: Guide[] = [
     keywords: [],
     // People smoke too, so "is smoking" counts only when it's a thing.
     urgentWhen:
-      /\bfire\b(?! (extinguisher|insurance|pit|blanket|door|escape))|\bflames\b|burning (\w+ )?smell|\b(burnt (plastic|rubber|wir(e|ing))|electrical) smell|smell(s|ing)?( of| like)? (something )?(burning|burnt|smoke|electrical)|\b(house|home|kitchen|garage|roof|wall|outlet|something)( is|[’']s) burning\b|smoke (is )?(coming|pouring|filling)|smoke (from|in (the|my|our))\b|\b(see(ing)?|there( is|[’']?s)|black|gr[ae]y|white|thick|full of)( \w+)? smoke\b(?! (alarm|detector|point|damage|stain))|\b(?!(neighbou?r|tenant|owner|renter|husband|wife|guest|someone|he|she|who|what|why|where)s?\b)\w+ (is|are|started|keeps) smoking\b|smoke (alarm|detector)(?!.*chirp).*(going off|go(es|ne)? off|went off|set off|sound(ed|ing)|blaring|won[’']?t stop)|\bspark(s|ed|ing)?\b(?! plug)/,
+      /\bfire\b(?! (extinguisher|insurance|pit|blanket|door|escape))|\bflames\b|burning (\w+ )?smell|\b(burnt (plastic|rubber|wir(e|ing))|electrical) smell|smell(s|ing)?( of| like)? (something )?(burning|burnt|smoke|electrical)|\b(house|home|kitchen|garage|roof|wall|outlet|something)( is|[’']s) burning\b|smoke (is )?(coming|pouring|filling)|smoke (from|in (the|my|our))\b|\b(see(ing)?|there( is|[’']?s)|black|gr[ae]y|white|thick|full of)( \w+)? smoke\b(?! (alarm|detector|point|damage|stain))|\b(?!(neighbou?r|tenant|owner|renter|husband|wife|guest|someone|he|she|who|what|why|where)s?\b)\w+ (is|are|started|keeps) smoking\b|smoke (alarm|detector)(?!.*chirp).*(going off|go(es|ne)? off|went off|set off|sound(ed|ing)|blaring|won[’']?t stop)|\bspark(s|ed|ing)?\b(?! plug)|\bsmoky (haze|air)\b/,
     summary: 'If you can see or smell smoke or fire, get out first and call 911 from outside.',
     steps: [
       'Get everyone out and close doors behind you if you can. Don’t go back for belongings.',

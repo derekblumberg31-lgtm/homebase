@@ -2,13 +2,14 @@ import { useData } from '../../data/DataProvider';
 import { Group, Page, Row, Section } from '../../ui/layout';
 import { findBuyRecord, parseBuyList } from '../buy/buyList';
 import { shutoffProgress } from '../safety/safety';
-import { PROPERTY_TYPE_LABEL } from './labels';
+import { isBelonging, PROPERTY_TYPE_LABEL } from './labels';
 
 /** Property: the home itself, then one row for each thing kept about it. The lists are one tap away. */
 export function PropertyPage() {
   const data = useData();
   const property = data.property;
-  const belongings = data.items.filter((item) => item.kind !== 'key');
+  const belongings = data.items.filter(isBelonging);
+  const cars = data.items.filter((item) => item.kind === 'vehicle');
   const keys = data.items.filter((item) => item.kind === 'key');
   const year = property?.yearBuilt;
   const shutoffs = shutoffProgress(data);
@@ -29,6 +30,7 @@ export function PropertyPage() {
         <Group>
           <Row title="Home Systems" sub="Heating, cooling, water heater, roof" value={data.systems.length || undefined} to="/property/systems" />
           <Row title="Home Inventory" sub="Appliances, electronics, furniture, tools" value={belongings.length || undefined} to="/property/inventory" />
+          <Row title="Cars" sub="Mileage, upkeep, and what people forget" value={cars.length || undefined} to="/property/cars" />
           <Row title="Keys and Locks" sub="Scan a key to find out which one it is" value={keys.length || undefined} to="/property/keys" />
           <Row title="Rooms" sub="What’s in each one, and what’s due there" value={data.rooms.length || undefined} to="/property/rooms" />
         </Group>

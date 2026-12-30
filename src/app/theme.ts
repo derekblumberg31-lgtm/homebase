@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import type { ThemePreference } from '../data/types';
-
-const GROUND = { light: '#fafafa', dark: '#141415' } as const;
+import type { Door, ThemePreference } from '../data/types';
 
 function systemTheme(): 'light' | 'dark' {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** Applies the theme to the page and browser chrome, following the system when asked to. */
-export function useApplyTheme(preference: ThemePreference) {
+/** Colors the browser's own bar like the top of the page: on phones that is the sky while the house is on screen. */
+export function paintChrome() {
+  const sky = window.matchMedia('(max-width: 767px)').matches && document.querySelector('.scene');
+  const color = getComputedStyle(sky || document.documentElement).getPropertyValue(sky ? '--sky' : '--bg').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+}
+
+/** Applies the theme and the front door's color to the page and browser chrome, following the system when asked to. */
+export function useApplyTheme(preference: ThemePreference, door: Door = 'blue') {
   const [system, setSystem] = useState(systemTheme);
 
   useEffect(() => {
@@ -23,12 +28,15 @@ export function useApplyTheme(preference: ThemePreference) {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolved;
+    root.dataset.door = door;
     root.style.colorScheme = resolved;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', GROUND[resolved]);
+    paintChrome();
     try {
+      // index.html reads these before the first paint.
       localStorage.setItem('homebase:theme', preference);
+      localStorage.setItem('homebase:door', door);
     } catch {
       // The theme still applies for this visit.
     }
-  }, [resolved, preference]);
+  }, [resolved, preference, door]);
 }

@@ -14,11 +14,13 @@ interface PageProps {
   compact?: boolean;
   /** Top-level areas show Search, and a button that opens Settings on phones (the sidebar has it otherwise). */
   profile?: boolean;
+  /** Home's picture beside the title. The attributes choose the sky and the season (see `.scene`). */
+  scene?: { sky: string; season: string; drawing: ReactNode };
   children: ReactNode;
 }
 
 /** Every screen's frame: an optional back link, a large title, actions on the right. */
-export function Page({ title, docTitle, subtitle, actions, back, wide = false, compact = false, profile = false, children }: PageProps) {
+export function Page({ title, docTitle, subtitle, actions, back, wide = false, compact = false, profile = false, scene, children }: PageProps) {
   // Each page names its own tab, so history, bookmarks and screen readers can tell them apart.
   const tabTitle = docTitle ?? title;
   useEffect(() => {
@@ -37,9 +39,15 @@ export function Page({ title, docTitle, subtitle, actions, back, wide = false, c
       </>
     );
   }
+  const words = (
+    <>
+      <h1 className={`page-title ${compact ? 'is-compact' : ''}`}>{title}</h1>
+      {subtitle && <p className="page-sub">{subtitle}</p>}
+    </>
+  );
   return (
     <div className={`page ${wide ? 'is-wide' : ''} ${back ? 'has-back' : ''}`}>
-      <header className="page-head">
+      <header className={`page-head ${scene ? 'scene' : ''}`} data-sky={scene?.sky} data-season={scene?.season}>
         {back && (
           <Link className="back-link" to={back.to}>
             <ArrowLeft size={17} />
@@ -47,8 +55,8 @@ export function Page({ title, docTitle, subtitle, actions, back, wide = false, c
           </Link>
         )}
         {actions && <div className="page-actions">{actions}</div>}
-        <h1 className={`page-title ${compact ? 'is-compact' : ''}`}>{title}</h1>
-        {subtitle && <p className="page-sub">{subtitle}</p>}
+        {scene ? <div className="page-head-words">{words}</div> : words}
+        {scene?.drawing}
       </header>
       {children}
     </div>

@@ -8,7 +8,7 @@ import { EmptyState, Group, Page, Row, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
 import { matches } from '../search/search';
 import { ItemForm } from './ItemForm';
-import { ITEM_KIND_LABEL } from './labels';
+import { isBelonging, ITEM_KIND_LABEL } from './labels';
 
 /** Home Inventory: appliances and belongings with their details, value and paperwork. */
 export function InventoryPage() {
@@ -19,7 +19,7 @@ export function InventoryPage() {
   const closeLink = useCloseLink();
   const [adding, setAdding] = useState(params.get('new') === '1');
   const [query, setQuery] = useState('');
-  const items = useMemo(() => data.items.filter((i) => i.kind !== 'key').sort((a, b) => a.name.localeCompare(b.name)), [data.items]);
+  const items = useMemo(() => data.items.filter(isBelonging).sort((a, b) => a.name.localeCompare(b.name)), [data.items]);
   const roomName = (id?: string) => data.rooms.find((r) => r.id === id)?.name;
   const shown = items.filter((i) => matches(query, [i.name, i.brand, i.model, i.serial, ITEM_KIND_LABEL[i.kind as keyof typeof ITEM_KIND_LABEL], roomName(i.roomId), i.notes]));
   const total = items.reduce((sum, i) => sum + (i.value ?? 0), 0);
