@@ -20,7 +20,10 @@ export const SYSTEM_LABEL: Record<SystemKind, string> = {
   other: 'Other system',
 };
 
-/** Typical service life in years, used for gentle "getting older" reminders on Home. */
+/** "18 years old, at its usual life of 18" at equality; "past its usual" only when it is older. */
+export const systemAgeDetail = (age: number, life: number) => (age > life ? `${age} years old, past its usual ${life}` : `${age} years old, at its usual life of ${life}`);
+
+/** Typical service life in years. */
 export const SYSTEM_LIFESPAN: Partial<Record<SystemKind, number>> = {
   heating: 18,
   cooling: 15,

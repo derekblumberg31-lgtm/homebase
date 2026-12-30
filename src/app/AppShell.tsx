@@ -2,7 +2,10 @@ import { Suspense, useMemo } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { TermsGate } from '../features/legal/agreement';
+import { useCloud } from '../cloud/cloudContext';
+import { syncStuck } from '../cloud/copy';
 import { endingWithin } from '../features/records/coverage';
+import { useDeviceNotice } from '../features/settings/useDeviceNotice';
 import { getTaskInfo } from '../features/tasks/taskMath';
 import { AREAS, type Area } from './areas';
 import { AssistantLauncher } from './AssistantLauncher';
@@ -17,8 +20,8 @@ export interface Badge {
   label: string;
 }
 
-/** Overdue tasks on Tasks, warranties ending soon on Records. Nothing else gets a badge. */
-function useBadges(): Partial<Record<Area['id'], Badge>> {
+/** Overdue tasks on Tasks, warranties ending soon on Records, and what this device needs on Settings. Nothing else gets a badge. */
+function useBadges(notices: number): Partial<Record<Area['id'], Badge>> {
   const { tasks, records, systems, items } = useData();
   const now = useNow();
   return useMemo(() => {
@@ -27,8 +30,9 @@ function useBadges(): Partial<Record<Area['id'], Badge>> {
     return {
       ...(overdue ? { tasks: { count: overdue, tone: 'overdue', label: `${overdue} overdue` } } : {}),
       ...(ending ? { records: { count: ending, tone: 'soon', label: `${ending} ending soon` } } : {}),
+      ...(notices ? { settings: { count: notices, tone: 'soon', label: `${notices} to look at` } } : {}),
     };
-  }, [tasks, records, systems, items, now]);
+  }, [tasks, records, systems, items, now, notices]);
 }
 
 /**
@@ -36,7 +40,9 @@ function useBadges(): Partial<Record<Area['id'], Badge>> {
  * Desktops (1100px+): the full sidebar. Settings sits apart at the bottom of both.
  */
 export function AppShell() {
-  const badges = useBadges();
+  const notice = useDeviceNotice();
+  const cloud = useCloud();
+  const badges = useBadges(Number(notice !== null) + Number(cloud !== null && syncStuck(cloud.status)));
   const { pathname } = useLocation();
   const main = AREAS.filter((a) => a.id !== 'settings');
   const settings = AREAS.find((a) => a.id === 'settings')!;
@@ -77,15 +83,15 @@ export function AppShell() {
 
       <main className="main" id="main" tabIndex={-1}>
         <Suspense fallback={<PageLoading />}>
-          <Outlet />
+          <Outlet context={notice} />
         </Suspense>
       </main>
 
       <AssistantLauncher />
       <TermsGate />
 
-      {/* Phones: the add control sits in the thumb zone, above the tab bar, on the four main pages only. On pages inside them it covered values and Save buttons, and each list there has its own way to add. */}
-      {['/home', '/property', '/tasks', '/records'].includes(pathname) && (
+      {/* Phones: the add control sits in the thumb zone, above the tab bar, on the three pages that hold lists only. On pages inside them it covered values and Save buttons, and each list there has its own way to add. */}
+      {['/tasks', '/property', '/records'].includes(pathname) && (
         <div className="add-fab">
           <QuickAdd variant="fab" />
         </div>

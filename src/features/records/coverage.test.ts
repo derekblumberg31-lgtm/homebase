@@ -55,6 +55,11 @@ describe('endingWithin', () => {
     };
     expect(endingWithin(data, now).map((c) => c.title)).toEqual(['permit', 'Water heater warranty']);
   });
+
+  it('keeps one 60-day window: today and the last day are in, the days either side are out', () => {
+    const ends = (expiresAt: string) => endingWithin({ ...emptyData(), records: [record('w', { expiresAt })] }, now).length;
+    expect(['2026-12-23', '2026-12-24', '2027-02-22', '2027-02-23'].map(ends)).toEqual([0, 1, 1, 0]);
+  });
 });
 
 describe('claimContact', () => {

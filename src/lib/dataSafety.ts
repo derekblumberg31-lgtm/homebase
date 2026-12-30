@@ -1,5 +1,6 @@
 import type { HomeData } from '../data/store';
 import { DAY_MS } from './dates';
+import { plural } from './plural';
 
 /** Pure rules for data safety: where the browser may clear data, when a backup is worth asking for, what counts as saved. */
 
@@ -153,9 +154,18 @@ export function storageCopyOptions(installMatters: boolean, label: DeviceLabel):
   return statuses.map((status) => storageCopy(status, label));
 }
 
-/** The words of Home's install row, for the device it is on. */
+/** The words of the install row, for the device it is on. */
 export function installRowCopy(label: DeviceLabel): { title: string; detail: string } {
   return { title: `Add to ${installPlace(label)}`, detail: 'Safari can clear data in a tab' };
+}
+
+/** "Last backed up 17 days ago · 2 things added or done since", or that there is no copy at all. */
+export function backupRowCopy(data: HomeData, nudge: BackupNudge, now: number): { title: string; detail: string } {
+  const title = 'Save a backup';
+  if (nudge.kind === 'first') return { title, detail: 'Your data is only on this device' };
+  const ago = `Last backed up ${plural(Math.floor((now - new Date(nudge.lastBackupAt).getTime()) / DAY_MS), 'day')} ago`;
+  const changes = changesSince(data, nudge.lastBackupAt);
+  return { title, detail: changes > 0 ? `${ago} · ${changesText(changes)}` : ago };
 }
 
 // ---------- saving a backup ----------

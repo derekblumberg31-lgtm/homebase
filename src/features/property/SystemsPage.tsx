@@ -16,7 +16,7 @@ import { RECORD_KIND_LABEL } from '../records/labels';
 import { TaskRow } from '../tasks/components';
 import { withInfo } from '../tasks/taskMath';
 import { useTaskActions } from '../tasks/useTaskActions';
-import { SYSTEM_LABEL, SYSTEM_LIFESPAN } from './labels';
+import { SYSTEM_LABEL, SYSTEM_LIFESPAN, systemAgeDetail } from './labels';
 import { LabelScanButton } from './LabelScan';
 
 const MAX_PHOTOS = 6;
@@ -29,6 +29,8 @@ export function systemAge(system: HomeSystem, now = Date.now()): number | undefi
 function ageText(system: HomeSystem): string | undefined {
   const age = systemAge(system);
   if (age === undefined) return undefined;
+  const life = SYSTEM_LIFESPAN[system.kind];
+  if (life && age >= life) return systemAgeDetail(age, life);
   return age <= 0 ? 'Installed this year' : `${plural(age, 'year')} old`;
 }
 
@@ -214,7 +216,7 @@ export function SystemPage() {
       <Section title="Upkeep and service history" aside={tasks.length > 0 || history.length > 0 ? <Link to={addTask}>Add task</Link> : undefined}>
         <Group>
           {tasks.map(({ task, info }) => (
-            <TaskRow key={task.id} task={task} info={info} now={now} onDone={() => complete(task)} />
+            <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />
           ))}
           {history.slice(0, 8).map((e) => (
             <Row key={e.id} title={e.title} sub={[`Done ${formatDate(e.date)}`, e.provider, e.notes].filter(Boolean).join(' · ')} value={e.cost != null ? formatCurrency(e.cost) : undefined} wrap />
@@ -389,7 +391,7 @@ export function SystemSheet({ system, draftKind, onClose, onSave }: { system?: H
         <FormGroup>
           <TextField label="Install year" optional inputMode="numeric" value={installYear} onChange={(e) => setInstallYear(e.target.value)} error={errors.installYear} hint="A year is enough for lifespan reminders." />
           <TextField label="Install or purchase date" optional type="date" max={toDateInput()} value={installDate} onChange={(e) => setInstallDate(e.target.value)} error={errors.installDate} />
-          <TextField label="Warranty ends" optional type="date" value={warrantyExpires} onChange={(e) => setWarrantyExpires(e.target.value)} error={errors.warrantyExpires} hint="Home reminds you 60 days before." />
+          <TextField label="Warranty ends" optional type="date" value={warrantyExpires} onChange={(e) => setWarrantyExpires(e.target.value)} error={errors.warrantyExpires} hint="Homebase reminds you 60 days before." />
           {contractors.length > 0 ? (
             <SelectField label="Contractor" optional value={contractorId} onChange={(e) => setContractorId(e.target.value)}>
               <option value="">None</option>

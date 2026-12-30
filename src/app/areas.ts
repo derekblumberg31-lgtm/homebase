@@ -1,28 +1,25 @@
 import type { ComponentType } from 'react';
-import { Building, ClipboardCheck, Folder, House, MessageCircle, Settings, type IconProps } from '../ui/Icons';
+import { Building, ClipboardCheck, Folder, MessageCircle, Settings, type IconProps } from '../ui/Icons';
 
 /**
- * The six main areas, in one place so the sidebar, tab bar, page titles and Home links all agree.
+ * The five main areas, in one place so the sidebar, the tab bar and the page titles all agree. The app opens on the first.
  * A new area or feature is added here and in routes.tsx; nothing else has to know about it.
  */
 export interface Area {
-  id: 'home' | 'property' | 'tasks' | 'assistant' | 'records' | 'settings';
+  id: 'tasks' | 'property' | 'assistant' | 'records' | 'settings';
   label: string;
   path: string;
   icon: ComponentType<IconProps>;
   /** What the area is for, in the homeowner's words. */
   summary: string;
-  /** Shown in the phone tab bar. Settings opens from the profile button instead. */
-  inTabBar: boolean;
 }
 
 export const AREAS: Area[] = [
-  { id: 'home', label: 'Home', path: '/home', icon: House, summary: 'What needs you today', inTabBar: true },
-  { id: 'property', label: 'Property', path: '/property', icon: Building, summary: 'Rooms, systems, belongings and keys', inTabBar: true },
-  { id: 'tasks', label: 'Tasks', path: '/tasks', icon: ClipboardCheck, summary: 'Maintenance, repairs and projects', inTabBar: true },
-  { id: 'assistant', label: 'Homie', path: '/assistant', icon: MessageCircle, summary: 'Help with fixes, planning and questions', inTabBar: true },
-  { id: 'records', label: 'Records', path: '/records', icon: Folder, summary: 'Warranties, receipts and service history', inTabBar: true },
-  { id: 'settings', label: 'Settings', path: '/settings', icon: Settings, summary: 'Household, notifications and your data', inTabBar: false },
+  { id: 'tasks', label: 'Tasks', path: '/tasks', icon: ClipboardCheck, summary: 'Maintenance, repairs and projects' },
+  { id: 'property', label: 'Property', path: '/property', icon: Building, summary: 'Rooms, systems, belongings and keys' },
+  { id: 'assistant', label: 'Homie', path: '/assistant', icon: MessageCircle, summary: 'Help with fixes, planning and questions' },
+  { id: 'records', label: 'Records', path: '/records', icon: Folder, summary: 'Warranties, receipts and service history' },
+  { id: 'settings', label: 'Settings', path: '/settings', icon: Settings, summary: 'Household, notifications and your data' },
 ];
 
 export const PRODUCT = {

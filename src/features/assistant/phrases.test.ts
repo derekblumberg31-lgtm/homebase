@@ -54,7 +54,7 @@ const COMMON: [string, RegExp][] = [
   ['how do I delete my account', /Delete my account/],
   ['can I use this on my iPad?', /browser/],
   ['When should I change my filter?', /Every 3 months/],
-  ['How often should I test the smoke alarms?', /Every month/],
+  ['How often should I test the smoke alarms?', /Monthly/],
 ];
 
 describe('common phrases', () => {

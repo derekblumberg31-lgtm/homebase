@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Search, Settings } from './Icons';
+import { AlertTriangle, ArrowLeft, ChevronRight, CircleCheck, Info, Search } from './Icons';
 
 interface PageProps {
   title: string;
-  /** The browser tab's name for this page, when the title on screen isn't one (Home's greeting). */
+  /** The browser tab's name for this page, when the title on screen isn't one (the home's own name). */
   docTitle?: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -12,30 +12,27 @@ interface PageProps {
   wide?: boolean;
   /** A detail screen whose big line is something else (the countdown), so its title steps down. */
   compact?: boolean;
-  /** Top-level areas show Search, and a button that opens Settings on phones (the sidebar has it otherwise). */
-  profile?: boolean;
-  /** Home's picture beside the title. The attributes choose the sky and the season (see `.scene`). */
+  /** The areas that hold the home's things show Search. */
+  search?: boolean;
+  /** The opening screen's picture beside the title. The attributes choose the sky and the season (see `.scene`). */
   scene?: { sky: string; season: string; drawing: ReactNode };
   children: ReactNode;
 }
 
 /** Every screen's frame: an optional back link, a large title, actions on the right. */
-export function Page({ title, docTitle, subtitle, actions, back, wide = false, compact = false, profile = false, scene, children }: PageProps) {
+export function Page({ title, docTitle, subtitle, actions, back, wide = false, compact = false, search = false, scene, children }: PageProps) {
   // Each page names its own tab, so history, bookmarks and screen readers can tell them apart.
   const tabTitle = docTitle ?? title;
   useEffect(() => {
     document.title = `${tabTitle} · Homebase`;
   }, [tabTitle]);
-  if (profile) {
+  if (search) {
     actions = (
       <>
         <Link className="round-button" to="/search" aria-label="Search your home" title="Search">
           <Search size={19} />
         </Link>
         {actions}
-        <Link className="round-button profile-button" to="/settings" aria-label="Settings" title="Settings">
-          <Settings size={19} />
-        </Link>
       </>
     );
   }

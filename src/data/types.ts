@@ -255,7 +255,7 @@ export interface HomeRecord {
   kind: RecordKind;
   title: string;
   date?: DateString;
-  /** Warranties, insurance and permits can expire; Home warns before they do. */
+  /** Warranties, insurance and permits can expire; Records warns before they do. */
   expiresAt?: DateString;
   amount?: number;
   vendor?: string;
@@ -319,7 +319,7 @@ export interface Settings {
   /** The front door's color, which the app wears too. Undefined is blue. */
   door?: Door;
   reminders: boolean;
-  /** Dismissed Home recommendations, by id. Kept for older data; new choices go in tipStates. */
+  /** Dismissed seasonal suggestions, by id. Kept for older data; new choices go in tipStates. */
   dismissedTips: string[];
   /** What the homeowner did with each seasonal recommendation, by id. */
   tipStates?: Record<string, TipState>;

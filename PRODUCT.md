@@ -37,14 +37,14 @@ A local-first home manager: no account needed, everything on the device, with on
 
 ## Brand Commitments
 - Name: Homebase. Tagline: "Your intelligent homeowner assistant".
-- The app wears the color of the owner's front door (five to choose from, never red), and Home opens on a drawing of the house.
+- The app wears the color of the owner's front door (five to choose from, never red), and it opens on a drawing of the house.
 - An iPhone-native feel: grouped lists, sheets with drag to dismiss, native-style alerts, a bottom tab bar on phones and a sidebar from 768px up. No Apple logos or assets.
 
 ## Evidence on Hand
 There are no testimonials, user counts or reviews, and the app ships with no sample data. Don't fabricate any.
 
 ## Product Principles
-1. Home shows what needs attention first; everything else is a tap away.
+1. The app opens on every job, soonest first; everything else is a tap away.
 2. Logging something done or filing a record takes one gesture or one sheet.
 3. Everything works offline, and the data belongs to the user.
 4. The app only shows what the user entered or what follows from it.

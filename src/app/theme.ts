@@ -27,10 +27,16 @@ export function useApplyTheme(preference: ThemePreference, door: Door = 'blue') 
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = resolved;
-    root.dataset.door = door;
-    root.style.colorScheme = resolved;
-    paintChrome();
+    const apply = () => {
+      root.dataset.theme = resolved;
+      root.dataset.door = door;
+      root.style.colorScheme = resolved;
+      paintChrome();
+    };
+    const changes = root.dataset.theme !== resolved || (root.dataset.door ?? door) !== door;
+    // The old colors fade into the new ones, so a bright page never flashes on after a dark one. Without support it's a cut.
+    if (changes && document.startViewTransition) document.startViewTransition(apply).ready.catch(() => {});
+    else apply();
     try {
       // index.html reads these before the first paint.
       localStorage.setItem('homebase:theme', preference);

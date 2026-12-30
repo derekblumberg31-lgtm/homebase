@@ -149,7 +149,7 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
   // The sheet's position is written straight to the element, never through state, so a frame costs no render.
   const offset = useRef(0);
   const spring = useRef<SpringRun | null>(null);
-  const closing = useRef(false);
+  const closing = useRef<'fade' | 'slide' | null>(null);
   const exitTimer = useRef<number | undefined>(undefined);
   const grab = useRef<{ startY: number; base: number } | null>(null);
   const tracker = useRef(velocityTracker());
@@ -172,20 +172,26 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
     spring.current = runSpring({ from: offset.current, to: target, velocity, response: SHEET_RESPONSE }, place, done);
   }
 
-  /** Leaves the way it arrived (down), starting from wherever the sheet is right now and at the speed it was let go. */
+  /**
+   * Leaves the way it arrived. A phone's sheet goes down, from wherever it is right now and at the speed it was let go. A
+   * panel in the middle of a wide screen fades back down the 16px it rose, unless it was thrown.
+   */
   function dismiss(velocity = 0) {
     const sheet = ref.current;
     if (closing.current || !sheet) return;
-    closing.current = true;
+    const still = prefersReducedMotion();
+    const inPlace = velocity === 0 && offset.current === 0 && window.matchMedia('(min-width: 768px)').matches;
+    closing.current = still || inPlace ? 'fade' : 'slide';
     sheet.style.animation = 'none';
-    if (prefersReducedMotion()) {
-      // No travel: the sheet and its backdrop cross-fade, for exactly as long as the CSS says.
+    if (closing.current === 'fade') {
+      // The sheet and its backdrop go together, for exactly as long as the CSS says. Reduced motion: no travel at all.
       const ms = cssDurationMs('--dur-exit', 150);
       for (const node of [sheet, overlayRef.current]) {
         if (!node) continue;
-        node.style.transition = `opacity ${ms}ms linear`;
+        node.style.transition = `opacity ${ms}ms linear, transform ${ms}ms linear`;
         node.style.opacity = '0';
       }
+      if (!still) sheet.style.transform = 'translateY(16px)';
       exitTimer.current = window.setTimeout(onClose, ms);
       return;
     }
@@ -216,14 +222,14 @@ export function Sheet({ title, onClose, children, leading, trailing, footer }: S
     const sheet = ref.current;
     if (!sheet || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if ((event.target as HTMLElement).closest(OWN_TAPS)) return;
-    if (prefersReducedMotion() && closing.current) return;
+    if (closing.current === 'fade') return;
     // A grab cancels the close in flight, including its fallback timer.
     window.clearTimeout(exitTimer.current);
     // Grabbing a sheet that is arriving or leaving: take its on-screen position, stop whatever was moving it, and carry on from there.
     const live = spring.current ? spring.current.state().x : liveOffsetY(sheet);
     spring.current?.stop();
     spring.current = null;
-    closing.current = false;
+    closing.current = null;
     sheet.style.animation = 'none';
     place(live);
     grab.current = { startY: event.clientY, base: live };

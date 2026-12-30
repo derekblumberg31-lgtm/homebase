@@ -23,7 +23,7 @@ export function SearchPage() {
   }
 
   return (
-    <Page title="Search" back={{ to: '/home', label: 'Home' }}>
+    <Page title="Search" back={{ to: '/tasks', label: 'Tasks' }}>
       {/* Return goes to the first result, which also puts a phone's keyboard away. */}
       <form
         className="section"

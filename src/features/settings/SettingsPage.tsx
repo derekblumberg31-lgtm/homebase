@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { PRODUCT } from '../../app/areas';
 import { AI_ANSWERS, AI_LEFT_OUT, AI_LINE } from '../../cloud/aiAnswers';
 import { GOOGLE_CALENDAR } from '../../cloud/googleCalendar';
@@ -15,6 +15,7 @@ import { changesSince, changesText, deviceLabel, installMatters, installRowCopy,
 import { clearHomeFlags } from '../../lib/deviceFlags';
 import { storagePersisted } from '../../lib/storage';
 import { FormGroup, Segmented, Switch, TextField } from '../../ui/controls';
+import { X } from '../../ui/Icons';
 import { Group, Page, Row, Section } from '../../ui/layout';
 import { Sheet, useToast } from '../../ui/overlays';
 import { SaveFailed, useSave } from '../../ui/save';
@@ -22,6 +23,7 @@ import { ConfirmWithBackup } from './ConfirmWithBackup';
 import { DoorPicker } from './DoorPicker';
 import { ImportButton } from './ImportButton';
 import { InstallSheet } from './InstallSheet';
+import type { DeviceNotice } from './useDeviceNotice';
 import { useSaveBackup } from './useSaveBackup';
 
 // Remembered between visits, so the Storage row is already filled in when Settings opens again.
@@ -50,6 +52,7 @@ export function SettingsPage() {
   const data = useData();
   const toast = useToast();
   const navigate = useNavigate();
+  const notice = useOutletContext<DeviceNotice | null>();
   const cloud = useCloud();
   const cloudState = useCloudState();
   const [memberSheet, setMemberSheet] = useState<Member | 'new' | null>(null);
@@ -72,7 +75,7 @@ export function SettingsPage() {
   const notificationsSupported = typeof Notification !== 'undefined';
   const household = data.household;
   const lastBackupChanges = data.settings.lastBackupAt ? changesSince(data, data.settings.lastBackupAt) : 0;
-  // Links like /settings#data (from Home's backup reminder) land on that section.
+  // Links like /settings#data land on that section.
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id) window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50);
@@ -95,7 +98,7 @@ export function SettingsPage() {
       return;
     }
     if (!notificationsSupported) {
-      toast('This browser can’t show reminders. Due tasks still appear on Home.', { tone: 'error' });
+      toast('This browser can’t show reminders. Due jobs are still at the top of Tasks.', { tone: 'error' });
       return;
     }
     const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
@@ -120,7 +123,35 @@ export function SettingsPage() {
   }
 
   return (
-    <Page title="Settings" back={{ to: '/home', label: 'Home' }}>
+    <Page title="Settings">
+      {notice && (
+        <Section title="Needs a look">
+          <Group>
+            <div className="row-wrap notice-row">
+              <Row
+                title={notice.title}
+                sub={notice.detail}
+                wrap
+                onClick={() => (notice.kind === 'install' ? setInstallOpen(true) : void saveBackup())}
+              />
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Hide: ${notice.title}`}
+                onClick={() => {
+                  notice.hide();
+                  // The button has gone with its row.
+                  document.getElementById('main')?.focus({ preventScroll: true });
+                  toast(`Hidden. It’s still under ${notice.kind === 'install' ? 'App' : 'Your data and privacy'}.`, { action: { label: 'Undo', run: notice.show } });
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </Group>
+        </Section>
+      )}
+
       <AccountSection />
 
       <Section
@@ -141,7 +172,7 @@ export function SettingsPage() {
         </Group>
       </Section>
 
-      <Section title="Appearance" foot="Buttons and links take the door’s color. On Home, a dark window is a job that’s overdue or due this week.">
+      <Section title="Appearance" foot="Buttons and links take the door’s color. On the house in Tasks, a dark window is a job that’s overdue or due this week.">
         <Segmented<ThemePreference>
           label="Theme"
           value={data.settings.theme}

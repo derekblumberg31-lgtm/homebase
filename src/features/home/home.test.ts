@@ -4,10 +4,9 @@ import { emptyData, HomeStore, type HomeData } from '../../data/store';
 import type { HomeRecord, Task } from '../../data/types';
 import { firstNameOf } from '../../session/session';
 import { LocalGuideProvider } from '../assistant/provider';
-import { taskCategory, taskMetaParts } from '../tasks/meta';
-import { getTaskInfo } from '../tasks/taskMath';
-import { arrangeAttention, attentionFor, homeStatusFor, homeTitle, skyAt, systemAgeDetail, seasonalTipsFor, timelineFor } from './insights';
-import { endingWithin } from '../records/coverage';
+import { systemAgeDetail } from '../property/labels';
+import { taskCategory, taskMetaLine } from '../tasks/meta';
+import { homeStatusFor, homeTitle, skyAt, seasonalTipsFor, timelineFor } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, snoozeTip } from './tipActions';
 import { buildStarterTask, chooseStarter, starterDueDates, starterJobsFor, starterSubLine, toggleStarter } from './firstJobs';
 import { addStarterJobs } from './firstJobActions';
@@ -51,57 +50,11 @@ async function freshStore() {
   return store;
 }
 
-describe('backup nudge', () => {
-  const household = (onboardedAt: string) => ({ id: 'household' as const, name: 'Home', members: [], createdAt: onboardedAt, onboardedAt });
-  const hasNudge = (data: HomeData) => attentionFor(data, NOW).some((item) => item.id === 'backup');
-  const settings = (lastBackupAt?: string) => ({ ...emptyData().settings, lastBackupAt });
-
-  it('nudges once there are 3 entries, whatever the onboarding date', () => {
-    const three = [task({ id: 'a' }), task({ id: 'b' }), task({ id: 'c' })];
-    expect(hasNudge(home({ household: household('2026-01-01T00:00:00.000Z') }))).toBe(false);
-    expect(hasNudge(home({ household: household('2026-01-01T00:00:00.000Z'), tasks: [task({})] }))).toBe(false);
-    expect(hasNudge(home({ household: household('2026-10-26T00:00:00.000Z'), tasks: three }))).toBe(true);
-    expect(hasNudge(home({ tasks: three }))).toBe(true);
-  });
-
-  it('goes quiet after a backup and returns a month later', () => {
-    const changed = [{ id: 'x', at: '2026-09-01T00:00:00.000Z', kind: 'task-added' as const, text: 'Added' }];
-    const base = { household: household('2026-01-01T00:00:00.000Z'), records: [record({})], activity: changed };
-    expect(hasNudge(home({ ...base, settings: settings('2026-10-20T00:00:00.000Z') }))).toBe(false);
-    expect(hasNudge(home({ ...base, settings: settings('2026-08-01T00:00:00.000Z') }))).toBe(true);
-    expect(hasNudge(home({ ...base, activity: [], settings: settings('2026-08-01T00:00:00.000Z') }))).toBe(false);
-  });
-
-  it('F8-T5: the row says how long ago and how many things changed since', () => {
-    const at = (day: string) => `2026-10-${day}T00:00:00.000Z`;
-    const log = [
-      { id: 'x', at: at('20'), kind: 'task-done' as const, text: 'Done' },
-      { id: 'y', at: at('21'), kind: 'task-added' as const, text: 'Added' },
-    ];
-    const base = { household: household('2026-01-01T00:00:00.000Z'), records: [record({})], settings: settings('2026-10-10T00:00:00.000Z') };
-    const detail = (activity: typeof log) => attentionFor(home({ ...base, activity }), NOW).find((a) => a.id === 'backup')?.detail;
-    expect(detail(log)).toBe('Last backed up 17 days ago · 2 things added or done since');
-    expect(detail(log.slice(0, 1))).toBe('Last backed up 17 days ago · 1 thing added or done since');
-  });
-
-  it('F8-T6: a hidden row stays hidden until a newer backup plus new changes', () => {
-    const changed = [{ id: 'x', at: '2026-09-01T00:00:00.000Z', kind: 'task-added' as const, text: 'Added' }];
-    const base = { household: household('2026-01-01T00:00:00.000Z'), records: [record({})], activity: changed, settings: settings('2026-08-01T00:00:00.000Z') };
-    const shown = (dismissedAt?: string) => attentionFor(home(base), NOW, dismissedAt).some((alert) => alert.id === 'backup');
-    expect(shown()).toBe(true);
-    expect(shown('2026-09-15T00:00:00.000Z')).toBe(false);
-    const afterNewBackup = { ...base, settings: settings('2026-09-20T00:00:00.000Z'), activity: [{ id: 'z', at: '2026-10-01T00:00:00.000Z', kind: 'task-done' as const, text: 'Done' }] };
-    expect(attentionFor(home(afterNewBackup), NOW, '2026-09-15T00:00:00.000Z').some((alert) => alert.id === 'backup')).toBe(true);
-  });
-});
-
 describe('home title', () => {
-  it('names the place, and says Home when it has no name', () => {
+  it('names the place, and says My home when it has no name', () => {
     expect(homeTitle('Maple House')).toBe('Maple House');
     expect(homeTitle('  Maple House  ')).toBe('Maple House');
-    expect(homeTitle('')).toBe('Home');
-    expect(homeTitle('   ')).toBe('Home');
-    expect(homeTitle(undefined)).toBe('Home');
+    expect(['', '   ', undefined].map(homeTitle)).toEqual(['My home', 'My home', 'My home']);
     expect(homeTitle('Maple House')).not.toMatch(/good (morning|afternoon|evening)|there/i);
   });
 });
@@ -130,9 +83,10 @@ describe('task metadata', () => {
     expect(taskCategory({ typeId: 'custom', category: 'air' })).toBe('air');
   });
 
-  it('describes the kind and the date in one short line', () => {
-    const t = task({ category: 'air', cost: 24, seasonal: true });
-    expect(taskMetaParts(t, getTaskInfo(t, NOW))).toEqual(['Air', 'Due Oct 30']);
+  it('says how often, or what kind of one-off it is, and which car it’s for', () => {
+    expect(taskMetaLine(task({ category: 'air', cost: 24, seasonal: true }))).toBe('Every 3 months');
+    expect([task({ recurring: false, kind: 'repair' }), task({ recurring: false, kind: 'project' }), task({ recurring: false })].map(taskMetaLine)).toEqual(['Repair', 'Project', 'One time']);
+    expect(taskMetaLine(task({ category: 'vehicle', location: 'Civic', intervalDays: 365 }))).toBe('Civic · Yearly');
   });
 });
 
@@ -223,84 +177,6 @@ describe('seasonal plan draft', () => {
     const draft = planDraftFor({ taskName: 'Swap the HVAC filter', category: 'air' }, NOW);
     expect(draft).toMatchObject({ dueDate: '2026-11-10', intervalDays: 365, seasonal: true, kind: 'maintenance' });
     expect('lastDoneAt' in draft).toBe(false);
-  });
-});
-
-describe('what needs a look', () => {
-  const household = { id: 'household' as const, name: 'Home', members: [], createdAt: '2026-01-01T00:00:00.000Z', onboardedAt: '2026-01-01T00:00:00.000Z' };
-  const system = { id: 's1', kind: 'water-heater' as const, name: 'Water heater', installYear: 2010, createdAt: '', updatedAt: '' };
-  const busy = home({
-    household,
-    records: [record({ id: 'r2', title: 'Roof warranty', expiresAt: '2026-12-01' }), record({ id: 'r1', expiresAt: '2026-11-05' })],
-    systems: [system],
-  });
-
-  it('keeps one 60-day window: the end date is in, a day later is out', () => {
-    const ids = (expiresAt: string) => endingWithin(home({ records: [record({ expiresAt })] }), NOW).length;
-    expect(ids('2026-12-26')).toBe(1);
-    expect(ids('2026-12-27')).toBe(0);
-    expect(ids('2026-10-26')).toBe(0);
-    expect(ids('2026-10-27')).toBe(1);
-  });
-
-  it('orders warranties soonest first, then systems, then the backup', () => {
-    expect(attentionFor(busy, NOW).map((i) => i.id)).toEqual(['record-r1', 'record-r2', 'system-s1', 'backup']);
-  });
-
-  it('gives the backup a guaranteed slot and keeps the rest for "Show more"', () => {
-    const { rows, more } = arrangeAttention(attentionFor(busy, NOW), new Set());
-    expect(rows.map((i) => i.id)).toEqual(['record-r1', 'backup']);
-    expect(more.map((i) => i.id)).toEqual(['record-r2', 'system-s1']);
-
-    const all = arrangeAttention(attentionFor(busy, NOW), new Set(), Infinity);
-    expect(all.rows.map((i) => i.id)).toEqual(['record-r1', 'record-r2', 'system-s1', 'backup']);
-    expect(all.more).toEqual([]);
-
-    const noBackup = arrangeAttention(attentionFor({ ...busy, settings: { ...busy.settings, lastBackupAt: '2026-10-20T00:00:00.000Z' } }, NOW), new Set());
-    expect(noBackup.rows.map((i) => i.id)).toEqual(['record-r1', 'record-r2']);
-    expect(noBackup.more.map((i) => i.id)).toEqual(['system-s1']);
-  });
-
-  it('hides a dismissed row until its end date changes', () => {
-    const key = 'record-r1:2026-11-05';
-    const shown = (data: HomeData) => arrangeAttention(attentionFor(data, NOW), new Set([key]), Infinity).rows.map((i) => i.id);
-    expect(shown(busy)).not.toContain('record-r1');
-
-    const moved = home({ ...busy, records: [record({ id: 'r1', expiresAt: '2026-11-06' })] });
-    expect(shown(moved)).toContain('record-r1');
-  });
-
-  it('keeps a hidden backup row away until a backup is saved after hiding it', () => {
-    const data = home({ household, tasks: [task({ id: 'a' }), task({ id: 'b' }), task({ id: 'c' })] });
-    expect(attentionFor(data, NOW).map((i) => i.id)).toContain('backup');
-    expect(attentionFor(data, NOW, '2026-10-20T00:00:00.000Z').map((i) => i.id)).not.toContain('backup');
-    const saved = home({ ...data, settings: { ...emptyData().settings, lastBackupAt: '2026-10-21T00:00:00.000Z' } });
-    expect(attentionFor(saved, NOW, '2026-10-20T00:00:00.000Z').map((i) => i.id)).not.toContain('backup');
-  });
-});
-
-describe('a home system\'s warranty', () => {
-  // NOW is Oct 27, so Nov 16 is 20 days out and Nov 5 is 9 days out.
-  const sys = { id: 's9', kind: 'heating' as const, name: 'Furnace', warrantyExpires: '2026-11-16', createdAt: '', updatedAt: '' };
-  const data = home({ systems: [sys], records: [record({ id: 'r1', expiresAt: '2026-11-05' }), record({ id: 'r2', title: 'Roof warranty', expiresAt: '2026-12-01' })] });
-
-  it('is a warranty row, sorted with record warranties soonest first', () => {
-    const items = attentionFor(data, NOW).filter((i) => i.kind !== 'backup');
-    expect(items.map((i) => i.id)).toEqual(['record-r1', 'system-warranty-s9', 'record-r2']);
-    expect(items[1]).toMatchObject({ kind: 'warranty', title: 'Furnace warranty', href: '/property/systems/s9', dismissKey: 'system-warranty-s9:2026-11-16' });
-  });
-
-  it('is hidden by its dismiss key and comes back when the end date changes', () => {
-    const only = home({ systems: [sys] });
-    const key = 'system-warranty-s9:2026-11-16';
-    expect(arrangeAttention(attentionFor(only, NOW), new Set([key])).rows).toHaveLength(0);
-    const moved = home({ systems: [{ ...sys, warrantyExpires: '2026-11-20' }] });
-    expect(arrangeAttention(attentionFor(moved, NOW), new Set([key])).rows).toHaveLength(1);
-  });
-
-  it('keeps out warranties that are over or far off', () => {
-    expect(attentionFor(home({ systems: [{ ...sys, warrantyExpires: '2026-10-26' }] }), NOW)).toHaveLength(0);
-    expect(attentionFor(home({ systems: [{ ...sys, warrantyExpires: '2027-03-01' }] }), NOW)).toHaveLength(0);
   });
 });
 
@@ -431,10 +307,10 @@ describe('starter jobs', () => {
 
   it('describes each row before and after it is ticked', () => {
     const [furnace, , , hvac] = starterJobsFor(home(), NOW);
-    expect(starterSubLine(furnace, undefined, NOW)).toBe('Every year · Seasonal');
+    expect(starterSubLine(furnace, undefined, NOW)).toBe('Yearly · Seasonal');
     expect(starterSubLine(hvac, undefined, NOW)).toBe('Every 3 months');
     expect(starterSubLine(hvac, 'this-month', NOW)).toBe('Every 3 months · Next due Jan 10, 2027');
-    expect(starterSubLine(furnace, 'not-sure', NOW)).toBe('Every year · Due within a week');
+    expect(starterSubLine(furnace, 'not-sure', NOW)).toBe('Yearly · Due within a week');
   });
 
   it('adds one ticked job and Home reads "1 job is due this week"', async () => {

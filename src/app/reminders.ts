@@ -42,7 +42,7 @@ export function useReminders() {
       return;
     }
     showNotification('Homebase', { body, tag: 'homebase-daily' }).catch(() => {
-      // Home still shows everything due. Clearing the mark lets the next check try again.
+      // Tasks still shows everything due. Clearing the mark lets the next check try again.
       try {
         localStorage.removeItem(SENT_KEY);
       } catch {

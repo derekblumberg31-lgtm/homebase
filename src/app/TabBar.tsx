@@ -4,7 +4,6 @@ import { AREAS, type Area } from './areas';
 import type { Badge } from './AppShell';
 import { tabIndexAt, tabTapAction } from './scrollMemory';
 
-const TABS = AREAS.filter((area) => area.inTabBar);
 /** How far a finger moves before a tap becomes a slide. */
 const SLIDE_START = 12;
 
@@ -29,10 +28,10 @@ export function TabBar({ badges }: { badges: Partial<Record<Area['id'], Badge>> 
       slid.current = true;
       bar.current.setPointerCapture?.(event.pointerId);
     }
-    setTarget(tabIndexAt(event.clientX, event.clientY, bar.current.getBoundingClientRect(), TABS.length));
+    setTarget(tabIndexAt(event.clientX, event.clientY, bar.current.getBoundingClientRect(), AREAS.length));
   }
   function end(go: boolean) {
-    const chosen = target === null ? undefined : TABS[target];
+    const chosen = target === null ? undefined : AREAS[target];
     startX.current = null;
     setTarget(null);
     if (go && slid.current && chosen && chosen.path !== pathname) navigate(chosen.path);
@@ -55,7 +54,7 @@ export function TabBar({ badges }: { badges: Partial<Record<Area['id'], Badge>> 
         event.stopPropagation();
       }}
     >
-      {TABS.map(({ id, label, path, icon: Icon }, index) => {
+      {AREAS.map(({ id, label, path, icon: Icon }, index) => {
         const badge = badges[id];
         return (
           <NavLink

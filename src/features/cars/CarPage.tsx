@@ -95,7 +95,7 @@ export function CarPage({ item }: { item: Car }) {
           )}
           {tasks.map(({ task, info }) => (
             // Every job here is this car's, so its name isn't repeated under each one.
-            <TaskRow key={task.id} task={{ ...task, location: '' }} info={info} now={now} onDone={() => complete(task)} />
+            <TaskRow key={task.id} task={{ ...task, location: '' }} info={info} onDone={() => complete(task)} />
           ))}
         </Group>
       </Section>

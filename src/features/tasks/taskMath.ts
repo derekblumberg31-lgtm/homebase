@@ -71,19 +71,14 @@ export interface CountdownParts {
   label: string;
 }
 
+/** Days while the exact number helps someone plan, then months, then years. */
 function largestUnit(days: number): { value: number; unit: string } {
-  if (days >= 30) {
-    const months = Math.floor(days / 30);
-    return { value: months, unit: months === 1 ? 'month' : 'months' };
-  }
-  if (days >= 7) {
-    const weeks = Math.floor(days / 7);
-    return { value: weeks, unit: weeks === 1 ? 'week' : 'weeks' };
-  }
+  if (days >= 730) return { value: Math.floor(days / 365), unit: 'years' };
+  if (days >= 60) return { value: Math.floor(days / 30), unit: 'months' };
   return { value: days, unit: days === 1 ? 'day' : 'days' };
 }
 
-/** Countdown in the largest whole unit: "3 months", "2 weeks", "5 days", "Today", "2 days over". */
+/** The countdown in words: "11 months", "41 days", "Tomorrow", "Today", "2 days over". */
 export function countdownParts(info: TaskInfo): CountdownParts {
   if (info.status === 'done') return { value: null, unit: 'Done', overdue: false, label: 'Done' };
   if (info.status === 'overdue') {
@@ -94,6 +89,23 @@ export function countdownParts(info: TaskInfo): CountdownParts {
   if (info.daysLeft === 1) return { value: null, unit: 'Tomorrow', overdue: false, label: 'Due tomorrow' };
   const { value, unit } = largestUnit(info.daysLeft);
   return { value, unit, overdue: false, label: `${value} ${unit} left` };
+}
+
+/** The most segments a ring has. More than this and a phone can't show them apart. */
+const MAX_SEGMENTS = 14;
+
+/**
+ * The countdown as a ring: one segment for each day of the wait, or for each week, month, quarter or year of a longer
+ * one. `left` is how many are lit, and one stays lit to the last day. A ring never shows less than a week, so a job due
+ * tomorrow looks nearly empty even if it was added today. Late or done, there is nothing left to count: the ring is a
+ * single unbroken piece.
+ */
+export function ringOf(task: Pick<Task, 'lastDoneAt'>, info: TaskInfo): { total: number; left: number } {
+  if (info.status === 'overdue' || info.status === 'done') return { total: 1, left: 1 };
+  const wait = Math.max(7, Math.round((info.dueDate.getTime() - parseDateInput(task.lastDoneAt).getTime()) / DAY_MS));
+  const unit = [1, 7, 30, 91, 365].find((days) => Math.round(wait / days) <= MAX_SEGMENTS) ?? wait / MAX_SEGMENTS;
+  const total = Math.round(wait / unit);
+  return { total, left: Math.min(total, Math.max(1, Math.round((info.daysLeft / wait) * total))) };
 }
 
 export function countdownText(info: TaskInfo): string {

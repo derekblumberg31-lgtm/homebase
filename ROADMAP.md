@@ -24,12 +24,12 @@ Homebase ships local-first with offline guided help. Each future feature below n
 - Home tells the whole picture: one status line, the next jobs, and alert rows that can be hidden.
 - Data safety at first value: Storage and install guidance, a save-a-backup option before Erase, and a plain message when a save fails.
 - Accessibility floor: 44px hit areas, a "Messages" region for toasts, native-style radio keys and focus that is never lost.
-- Home Health Check: eight safety steps (water, electrical and gas shut-offs, alarms, systems, an emergency contact), reached from Home, with progress that never counts "0 overdue".
+- Home Health Check: eight safety steps (water, electrical and gas shut-offs, alarms, systems, an emergency contact), reached from Property, with progress that never counts "0 overdue".
 - Your own shut-off in emergency guides: the location saved in the Health Check shows up in the Assistant's answer.
 - Assistant answers turn into records: a repair task, a follow-up check, a note, a shopping list, a damage report or a resolved Service History entry.
 - Snooze and reschedule a job, and see every job on a month calendar in Tasks, and add jobs to your own calendar as a .ics file (entries from a file don't move when a job is marked done).
 - Two-way Google Calendar is built and switched off until docs/GOOGLE-CALENDAR.md is done.
-- A page for each home system, with its paperwork, jobs and history, and its warranty on Home.
+- A page for each home system, with its paperwork, jobs, history and warranty.
 - Warranties listed by what ends next, whether the date is on a record or on a home system. Each has its time left, what a company asks for in a claim, and a claim message ready to email or share. Repairs on something still covered say so.
 - Search across jobs, records, items, systems, keys and rooms.
 - A house-sitter sheet, a belongings list for insurance and a replacement planner, all from what's already saved.

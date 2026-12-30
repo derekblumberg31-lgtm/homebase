@@ -92,7 +92,7 @@ export function issueContextFor(guide: Guide, question: string, data: HomeData, 
   // Where the shutoffs and panel are, for the problems that need them.
   const where = (id: 'water-shutoff' | 'electrical-panel' | 'gas-shutoff', label: string) => {
     const loc = shutoffLocation(data, id);
-    facts.push(loc ? { label, text: loc, photoRecordId: photoOf(data, id) } : { label, text: 'Not saved yet. Find it once the problem is under control.', href: '/home/health', warn: true });
+    facts.push(loc ? { label, text: loc, photoRecordId: photoOf(data, id) } : { label, text: 'Not saved yet. Find it once the problem is under control.', href: '/property/health', warn: true });
   };
   if (guide.id === 'gas-smell') {
     // An emergency shows only what the homeowner saved, never a prompt to save something.

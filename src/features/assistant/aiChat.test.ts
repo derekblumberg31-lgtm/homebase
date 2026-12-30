@@ -30,7 +30,7 @@ describe('what the AI is told about the home', () => {
         'Cars:',
         '- 2018 Honda CR-V, gas, all-wheel drive, about 62,900 miles, drives about 12,000 miles a year',
         'Open jobs, most urgent first:',
-        '- Change the oil, for the 2018 Honda CR-V, 1 month overdue, every 5,000 miles or 6 months',
+        '- Change the oil, for the 2018 Honda CR-V, 31 days overdue, every 5,000 miles or 6 months',
         'Warranties:',
         '- Gas furnace warranty, ends Mar 1, 2027',
         'Finished lately:',

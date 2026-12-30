@@ -10,10 +10,10 @@ describe('BrandLink', () => {
     </MemoryRouter>,
   );
 
-  it('is a link to Home with a name that says where it goes', () => {
+  it('is a link to the opening screen with a name that says where it goes', () => {
     expect(html).toContain('<a ');
-    expect(html).toContain('href="/home"');
-    expect(html).toContain('aria-label="Homebase, go to Home"');
+    expect(html).toContain('href="/tasks"');
+    expect(html).toContain('aria-label="Homebase, go to Tasks"');
   });
 
   it('keeps the logo decorative and shows the name', () => {

@@ -109,7 +109,7 @@ export default defineConfig({
         name: 'Homebase',
         short_name: 'Homebase',
         description: 'Maintenance, property details, keys, records and help for your home, all in one place.',
-        start_url: `${base}home`,
+        start_url: `${base}tasks`,
         scope: base,
         display: 'standalone',
         orientation: 'any',

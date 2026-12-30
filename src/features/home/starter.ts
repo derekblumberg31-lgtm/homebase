@@ -4,7 +4,7 @@ import { shutoffLocation } from '../safety/safety';
 
 /**
  * The starter Home Health Check: eight concrete jobs every home should have done once. It's
- * created for every new home, so Home is useful straight after onboarding. Some steps finish on
+ * created for every new home, so the app is useful straight after onboarding. Some steps finish on
  * their own when the matching data exists (an HVAC system, a contractor); the rest are marked by
  * the homeowner and kept in settings.healthSteps.
  */
@@ -226,7 +226,7 @@ export function healthDoneText(check: StarterCheck): string {
   return `${check.done} of ${check.total} done`;
 }
 
-/** The Home row under Home: the same figure, plus the time left while steps remain. */
+/** The Home Health Check row on Property: the same figure, plus the time left while steps remain. */
 export function healthRowText(check: StarterCheck): string {
   return check.complete ? healthDoneText(check) : `${healthDoneText(check)} · about ${check.minutesLeft} min`;
 }

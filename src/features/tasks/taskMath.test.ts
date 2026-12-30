@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '../../data/types';
 import { toDateInput } from '../../lib/dates';
 import { presetCostHint } from './presets';
-import { annualCost, compareUrgency, countdownText, dueDateOf, getTaskInfo, lastDoneKnown, withInfo } from './taskMath';
+import { annualCost, compareUrgency, countdownText, dueDateOf, getTaskInfo, lastDoneKnown, ringOf, withInfo } from './taskMath';
 
 const now = new Date(2026, 9, 27, 12).getTime();
 const daysAgo = (n: number) => toDateInput(new Date(2026, 9, 27 - n));
@@ -47,13 +47,46 @@ describe('getTaskInfo', () => {
 });
 
 describe('countdownText', () => {
-  it('uses the largest whole unit', () => {
-    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(0), intervalDays: 120 }), now))).toBe('4 months');
-    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(0), intervalDays: 15 }), now))).toBe('2 weeks');
+  it('counts days while they help, then months, then years', () => {
+    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(0), intervalDays: 730 }), now))).toBe('2 years');
+    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(30), intervalDays: 365 }), now))).toBe('11 months');
+    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(0), intervalDays: 60 }), now))).toBe('2 months');
+    expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(49), intervalDays: 90 }), now))).toBe('41 days');
     expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(0), intervalDays: 5 }), now))).toBe('5 days');
     expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(1), intervalDays: 2 }), now))).toBe('Tomorrow');
     expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(3), intervalDays: 3 }), now))).toBe('Today');
     expect(countdownText(getTaskInfo(task({ lastDoneAt: daysAgo(12), intervalDays: 10 }), now))).toBe('2 days over');
+  });
+});
+
+describe('ringOf', () => {
+  const ring = (doneAgo: number, every: number, over: Partial<Task> = {}) => {
+    const t = task({ lastDoneAt: daysAgo(doneAgo), intervalDays: every, ...over });
+    const { total, left } = ringOf(t, getTaskInfo(t, now));
+    return `${left}/${total}`;
+  };
+
+  it('has a segment per day, week, month, quarter or year, and lights the ones still left', () => {
+    expect(ring(6, 7)).toBe('1/7');
+    expect(ring(49, 90)).toBe('6/13');
+    expect(ring(30, 365)).toBe('11/12');
+    expect(ring(0, 730)).toBe('8/8');
+    expect(ring(365, 3650)).toBe('9/10');
+  });
+
+  it('is full the day a job starts over, keeps one segment to the last day, and closes once late', () => {
+    expect(ring(0, 90)).toBe('13/13');
+    expect(ring(89, 90)).toBe('1/13');
+    expect(ring(90, 90)).toBe('1/13');
+    expect(ring(91, 90)).toBe('1/1');
+  });
+
+  it('counts a one-off from the day it was added, against a week at least, and never breaks on odd dates', () => {
+    expect(ring(4, 0, { recurring: false, dueDate: toDateInput(new Date(2026, 9, 27 + 6)) })).toBe('6/10');
+    expect(ring(0, 0, { recurring: false, dueDate: daysAgo(-1) })).toBe('1/7');
+    expect(ring(0, 0, { recurring: false, dueDate: daysAgo(0) })).toBe('1/7');
+    expect(ring(-40, 0, { recurring: false, dueDate: toDateInput(new Date(2026, 9, 27 + 3)) })).toBe('3/7');
+    expect(ring(0, 365 * 40)).toBe('14/14');
   });
 });
 

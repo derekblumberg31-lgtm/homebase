@@ -1,140 +1,15 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useState, type ComponentType } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useData, useStore } from '../../data/DataProvider';
 import type { ActivityKind, Task } from '../../data/types';
 import { formatDateShort, formatRelativeTime, toDateInput } from '../../lib/dates';
-import {
-  AlertTriangle,
-  Calendar,
-  Check,
-  ChevronRight,
-  CircleCheck,
-  Clock,
-  Download,
-  FileText,
-  Key,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Share,
-  Trash2,
-  Upload,
-  X,
-  type IconProps,
-} from '../../ui/Icons';
+import { Calendar, Check, CircleCheck, Clock, FileText, Key, MoreHorizontal, Pencil, Plus, Trash2, Upload, type IconProps } from '../../ui/Icons';
 import { Menu } from '../../ui/menu';
 import { useToast } from '../../ui/overlays';
 import { TaskForm } from '../tasks/TaskForm';
 import { getTaskInfo } from '../tasks/taskMath';
-import type { AttentionItem, HomeStatus, SeasonalTip, TimelineMonth } from './insights';
+import type { SeasonalTip, TimelineMonth } from './insights';
 import { completeTip, hideTip, planDraftFor, planTip, resetTip, snoozeTip, wakeSnoozedTips } from './tipActions';
-
-// ---------- Home status sentence and alert rows ----------
-
-/** The sentence under the title. Only the overdue clause is brick; the rest stays grey. */
-export function HomeStatusLine({ status }: { status: HomeStatus }) {
-  if (status.tone !== 'overdue') return <span className="home-status">{status.text}</span>;
-  const [first, second] = status.clauses;
-  return (
-    <span className="home-status">
-      <span className="home-status-clause is-overdue">{first}</span>
-      {second && `, and ${second}`}
-    </span>
-  );
-}
-
-function HomeAlertRow({
-  title,
-  detail,
-  lead,
-  href,
-  onSelect,
-  onDismiss,
-}: {
-  title: string;
-  detail: string;
-  lead: ReactNode;
-  href?: string;
-  onSelect?: () => void;
-  onDismiss: () => void;
-}) {
-  const body = (
-    <>
-      <span className="row-lead">{lead}</span>
-      <span className="row-main">
-        <span className="row-title">{title}</span>
-        <span className="row-sub is-wrap">{detail}</span>
-      </span>
-      <ChevronRight size={17} className="row-chevron" />
-    </>
-  );
-  return (
-    <li className="row-wrap home-alert-row">
-      {onSelect || !href ? (
-        <button type="button" className="row" onClick={onSelect}>
-          {body}
-        </button>
-      ) : (
-        <Link className="row" to={href}>
-          {body}
-        </Link>
-      )}
-      <button type="button" className="home-alert-dismiss" aria-label={`Hide from Home: ${title}`} onClick={onDismiss}>
-        <X size={16} />
-      </button>
-    </li>
-  );
-}
-
-export function HomeAlertRows({
-  rows,
-  more,
-  onMore,
-  onDismiss,
-  onBackup,
-  onInstall,
-}: {
-  rows: AttentionItem[];
-  /** The ones that didn't fit. `onMore` opens them in this same list. */
-  more: AttentionItem[];
-  onMore: () => void;
-  onDismiss: (item: AttentionItem) => void;
-  /** Tap on the backup row. Until it is passed, the backup row links to its href. */
-  onBackup?: () => void;
-  /** The same for the install row. */
-  onInstall?: () => void;
-}) {
-  if (rows.length === 0) return null;
-  return (
-    <section className="section home-alerts" aria-labelledby="home-alerts-title">
-      <div className="section-head">
-        <h2 id="home-alerts-title" className="section-title">
-          Needs a look
-        </h2>
-      </div>
-      <ul className="group">
-        {rows.map((item) => (
-          <HomeAlertRow
-            key={item.id}
-            title={item.title}
-            detail={item.detail}
-            lead={item.kind === 'backup' ? <Download size={18} /> : item.kind === 'install' ? <Share size={18} /> : <AlertTriangle size={18} className="home-alert-icon" />}
-            href={item.href}
-            onSelect={item.kind === 'backup' ? onBackup : item.kind === 'install' ? onInstall : undefined}
-            onDismiss={() => onDismiss(item)}
-          />
-        ))}
-      </ul>
-      {more.length > 0 && (
-        <p className="section-foot">
-          <button type="button" className="text-button" onClick={onMore}>
-            Show {more.length} more
-          </button>
-        </p>
-      )}
-    </section>
-  );
-}
 
 // ---------- Maintenance timeline ----------
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useData, useNow, useStore } from '../../data/DataProvider';
 import type { Task } from '../../data/types';
@@ -8,11 +8,15 @@ import { Segmented } from '../../ui/controls';
 import { Plus } from '../../ui/Icons';
 import { EmptyState, Group, Page, Section } from '../../ui/layout';
 import { useToast } from '../../ui/overlays';
+import { HomeStatusLine } from '../home/HomeStatusLine';
+import { HouseDrawing } from '../home/HouseDrawing';
+import { currentSeason, homeStatusFor, homeTitle, skyAt } from '../home/insights';
+import { StarterJobs } from '../home/StarterJobs';
 import { TaskRow } from './components';
 import { CalendarView } from './CalendarView';
 import { CostsView } from './CostsView';
 import { addTask } from './actions';
-import { asTaskSort, groupTasks, TASK_SORTS, type OpenStatus } from './sort';
+import { asTaskSort, groupTasks, STATUS_LABEL, TASK_SORTS, type OpenStatus } from './sort';
 import { StatusBar } from './StatusBar';
 import { TaskForm, type TaskDraft } from './TaskForm';
 import { withInfo } from './taskMath';
@@ -20,7 +24,7 @@ import { useTaskActions } from './useTaskActions';
 
 type View = 'list' | 'calendar' | 'costs';
 
-/** Maintenance Planner: everything the home needs, most urgent first unless sorted another way. */
+/** The opening screen: the house, how its jobs stand, and every open job counting down, soonest first unless sorted another way. */
 export function TasksPage() {
   const data = useData();
   const store = useStore();
@@ -34,7 +38,7 @@ export function TasksPage() {
   const view: View = asked === 'calendar' || asked === 'schedule' ? 'calendar' : asked === 'costs' ? 'costs' : 'list';
   const [sort, setSort] = useState(() => asTaskSort(readFlag('homebase:task-sort')));
   const [picked, setPicked] = useState<OpenStatus | null>(null);
-  // Other areas (Home, quick add, Homie, rooms, inventory) open a prefilled form with ?new=1.
+  // Other areas (quick add, Homie, rooms, inventory) open a prefilled form with ?new=1.
   const draftFromParams = (): TaskDraft | null =>
     params.get('new')
       ? {
@@ -62,7 +66,19 @@ export function TasksPage() {
   const items = useMemo(() => withInfo(open, now), [open, now]);
   // Finishing the last job in the picked state shows everything again, not an empty list.
   const status = items.some((item) => item.info.status === picked) ? picked : null;
-  const groups = groupTasks(status ? items.filter((item) => item.info.status === status) : items, sort, now, data.rooms);
+  const groups = groupTasks(status ? items.filter((item) => item.info.status === status) : items, sort, data.rooms);
+  const standing = useMemo(() => homeStatusFor(data, now), [data, now]);
+  const sky = skyAt(now);
+  const season = currentSeason(now);
+  const list = useRef<HTMLDivElement>(null);
+
+  /** The starter jobs give way to the list they made: show it from the top, and take focus there. */
+  function onStarted() {
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      (list.current ?? document.getElementById('main'))?.focus({ preventScroll: true });
+    });
+  }
 
   function setView(next: View) {
     const p = new URLSearchParams(params);
@@ -103,8 +119,11 @@ export function TasksPage() {
 
   return (
     <Page
-      title="Tasks"
-      profile
+      title={homeTitle(data.property?.nickname)}
+      docTitle="Tasks"
+      subtitle={standing && <HomeStatusLine status={standing} />}
+      scene={{ sky, season, drawing: <HouseDrawing dark={standing?.waiting} sky={sky} season={season} /> }}
+      search
       actions={
         <button type="button" className="round-button is-add" aria-label="Add task" onClick={() => setForm({})}>
           <Plus size={20} />
@@ -118,7 +137,7 @@ export function TasksPage() {
             value={view}
             onChange={setView}
             options={[
-              { value: 'list', label: 'Planner' },
+              { value: 'list', label: 'List' },
               { value: 'calendar', label: 'Calendar' },
               { value: 'costs', label: 'Costs' },
             ]}
@@ -127,50 +146,43 @@ export function TasksPage() {
         </div>
       )}
 
-      {data.tasks.length === 0 && view !== 'costs' && (
-        <div className="section">
-          <EmptyState
-            title="Nothing to keep track of yet"
-            body="Add what your home needs, like filters, gutters or a leaky tap, and Homebase counts down to each one."
-            action={{ label: 'Add a task', onClick: () => setForm({}) }}
-          />
-        </div>
-      )}
-
-      {view === 'list' && open.length > 0 && (
-        <>
+      {view === 'costs' ? (
+        <CostsView tasks={open} allTasks={data.tasks} serviceEvents={data.serviceEvents} systems={data.systems} items={data.items} now={now} />
+      ) : data.tasks.length === 0 ? (
+        <StarterJobs onAdded={onStarted} />
+      ) : view === 'calendar' ? (
+        <CalendarView now={now} onDone={(t) => complete(t)} onAdd={(dueDate) => setForm({ dueDate })} />
+      ) : (
+        <div className="task-list" ref={list} tabIndex={-1}>
           {/* Keyed by place, so the menu in the first heading keeps focus when the sort changes the headings. */}
           {groups.map((group, index) => (
-            <Section key={index} title={group.title} aside={index === 0 && sortBy}>
+            <Section key={index} title={status && sort === 'deadline' ? STATUS_LABEL[status] : group.title} aside={index === 0 && sortBy}>
+              {index === 0 && data.serviceEvents.length === 0 && (
+                <p className="section-hint">
+                  <span className="hint-touch">Tap a ring or swipe left to mark a job done.</span>
+                  <span className="hint-pointer">Click a ring to mark a job done.</span>
+                </p>
+              )}
               <Group>
-                {group.items.map(({ task, info }, place) => (
-                  <TaskRow key={task.id} task={task} info={info} now={now} featured={index + place === 0 && (sort === 'urgency' || sort === 'deadline')} onDone={() => complete(task)} />
+                {group.items.map(({ task, info }) => (
+                  <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />
                 ))}
               </Group>
             </Section>
           ))}
-          {data.serviceEvents.length === 0 && (
-            <p className="local-note">
-              <span className="hint-touch">Tap the circle or swipe left to mark a task done.</span>
-              <span className="hint-pointer">Click the circle to mark a task done.</span>
-            </p>
-          )}
-        </>
-      )}
 
-      {view === 'list' && open.length === 0 && data.tasks.length > 0 && (
-        <div className="section">
-          <EmptyState
-            title="All caught up"
-            body="Add the next task when it comes up."
-            action={{ label: 'Add a task', onClick: () => setForm({}) }}
-            secondary={{ label: 'See what’s been done', to: '/records/service-history' }}
-          />
+          {open.length === 0 && (
+            <div className="section">
+              <EmptyState
+                title="All caught up"
+                body="Add the next task when it comes up."
+                action={{ label: 'Add a task', onClick: () => setForm({}) }}
+                secondary={{ label: 'See what’s been done', to: '/records/service-history' }}
+              />
+            </div>
+          )}
         </div>
       )}
-
-      {view === 'calendar' && data.tasks.length > 0 && <CalendarView now={now} onDone={(t) => complete(t)} onAdd={(dueDate) => setForm({ dueDate })} />}
-      {view === 'costs' && <CostsView tasks={open} allTasks={data.tasks} serviceEvents={data.serviceEvents} systems={data.systems} items={data.items} now={now} />}
 
       {form && (
         <TaskForm

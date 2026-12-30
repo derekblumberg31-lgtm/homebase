@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearFlag, clearHomeFlags, readFlag, readStringList, writeFlag, writeStringList } from './deviceFlags';
+import { clearFlag, clearHomeFlags, readFlag, writeFlag } from './deviceFlags';
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -38,22 +38,6 @@ describe('deviceFlags with working storage', () => {
     clearFlag('homebase:install-row-dismissed');
     expect(readFlag('homebase:install-row-dismissed')).toBeNull();
   });
-
-  it('round-trips the id list', () => {
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
-    expect(writeStringList('homebase:alert-rows-dismissed', ['a', 'b'])).toBe(true);
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual(['a', 'b']);
-  });
-
-  it('treats corrupt or wrong-shaped list data as empty', () => {
-    writeFlag('homebase:alert-rows-dismissed', '{nope');
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
-    writeFlag('homebase:alert-rows-dismissed', '{"a":1}');
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
-    writeStringList('homebase:alert-rows-dismissed', ['x']);
-    writeFlag('homebase:alert-rows-dismissed', JSON.stringify(['x', 3, null]));
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual(['x']);
-  });
 });
 
 describe('deviceFlags when localStorage throws', () => {
@@ -63,8 +47,6 @@ describe('deviceFlags when localStorage throws', () => {
     expect(readFlag('homebase:starter-dismissed')).toBeNull();
     expect(writeFlag('homebase:starter-dismissed', '1')).toBe(false);
     expect(() => clearFlag('homebase:starter-dismissed')).not.toThrow();
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
-    expect(writeStringList('homebase:alert-rows-dismissed', ['a'])).toBe(false);
   });
 });
 
@@ -73,7 +55,6 @@ describe('deviceFlags when localStorage is missing', () => {
     vi.stubGlobal('localStorage', undefined);
     expect(readFlag('homebase:backup-row-dismissed')).toBeNull();
     expect(writeFlag('homebase:backup-row-dismissed', 'x')).toBe(false);
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
   });
 });
 
@@ -83,13 +64,13 @@ describe('clearHomeFlags', () => {
     writeFlag('homebase:starter-dismissed', '1');
     writeFlag('homebase:install-row-dismissed', '2026-01-01T00:00:00Z');
     writeFlag('homebase:backup-row-dismissed', '2026-01-01T00:00:00Z');
-    writeStringList('homebase:alert-rows-dismissed', ['a']);
+    writeFlag('homebase:alert-rows-dismissed', '["a"]');
     localStorage.setItem('homebase:theme', 'dark');
     clearHomeFlags();
     expect(readFlag('homebase:starter-dismissed')).toBeNull();
     expect(readFlag('homebase:install-row-dismissed')).toBe('2026-01-01T00:00:00Z');
     expect(readFlag('homebase:backup-row-dismissed')).toBeNull();
-    expect(readStringList('homebase:alert-rows-dismissed')).toEqual([]);
+    expect(readFlag('homebase:alert-rows-dismissed')).toBeNull();
     expect(localStorage.getItem('homebase:theme')).toBe('dark');
   });
 

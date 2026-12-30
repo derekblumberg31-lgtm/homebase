@@ -43,31 +43,16 @@ export function clearFlag(key: DeviceFlagKey): void {
   }
 }
 
-/** Reads a JSON array of strings; anything else (missing, corrupt, wrong shape) is []. */
-export function readStringList(key: DeviceFlagKey): string[] {
-  const raw = readFlag(key);
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-export function writeStringList(key: DeviceFlagKey, list: string[]): boolean {
-  return writeFlag(key, JSON.stringify(list));
-}
-
 const HOME_FLAGS: DeviceFlagKey[] = [
   'homebase:starter-dismissed',
   'homebase:backup-row-dismissed',
+  // Nothing writes this one now. Devices that used an earlier version still have it.
   'homebase:alert-rows-dismissed',
 ];
 
 /**
- * After "Erase everything": the Home dismissals described a home that no longer exists, so a fresh
- * start shows its rows again. The install row is about this browser, not the home, so it stays hidden.
+ * After "Erase everything": what was hidden described a home that no longer exists, so a fresh
+ * start shows it again. The install row is about this browser, not the home, so it stays hidden.
  */
 export function clearHomeFlags(): void {
   for (const key of HOME_FLAGS) clearFlag(key);

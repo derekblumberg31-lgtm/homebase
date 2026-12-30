@@ -3,7 +3,7 @@ import { useData } from '../../data/DataProvider';
 import { uid } from '../../data/ids';
 import type { Task, TaskCategory, TaskKind, TaskPriority } from '../../data/types';
 import { addDays, daysBetween, formatCurrency, formatDate, isRealDate, MONEY_ERROR, parseCurrency, startOfDay, toDateInput } from '../../lib/dates';
-import { Chips, FormGroup, Segmented, SelectField, Switch, TextArea, TextField } from '../../ui/controls';
+import { Chips, FormGroup, Segmented, SelectField, TextArea, TextField } from '../../ui/controls';
 import { ChevronDown } from '../../ui/Icons';
 import { Section } from '../../ui/layout';
 import { Sheet, SheetCancel } from '../../ui/overlays';
@@ -482,13 +482,6 @@ export function TaskForm({ initial, draft, onClose, onSave }: TaskFormProps) {
                   ))}
                 </SelectField>
               )}
-              <div className="field is-switch">
-                <span className="row-main">
-                  <span className="field-label">Seasonal job</span>
-                  <span className="field-hint">Shown with this season’s recommendations on Home.</span>
-                </span>
-                <Switch checked={seasonal} onChange={(v) => { touch('seasonal'); setSeasonal(v); }} label="Seasonal job" />
-              </div>
             </FormGroup>
           </Section>
         </div>

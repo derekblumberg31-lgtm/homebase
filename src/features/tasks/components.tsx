@@ -1,57 +1,35 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../../data/types';
-import { DAY_MS, parseDateInput } from '../../lib/dates';
 import { Check } from '../../ui/Icons';
 import { tick } from '../../ui/haptics';
 import { project, rubberband, runSpring, velocityTracker, type SpringRun } from '../../ui/physics';
-import { PRIORITY_LABEL, taskMetaParts, taskPriority } from './meta';
+import { PRIORITY_LABEL, taskMetaLine, taskPriority } from './meta';
 import { finishTimeline } from './finish';
-import { countdownParts, lastDoneKnown, type TaskInfo } from './taskMath';
+import { countdownParts, ringOf, type TaskInfo } from './taskMath';
 
-export function Countdown({ info, large = false }: { info: TaskInfo; large?: boolean }) {
-  const parts = countdownParts(info);
-  const className = [
-    'countdown',
-    parts.overdue && 'is-overdue',
-    parts.value === null && 'is-word',
-    info.status === 'done' && 'is-done',
-    large && 'is-large',
-  ]
-    .filter(Boolean)
-    .join(' ');
+/** The ring is drawn in a 52-unit square: how thick it is, and the gap between two pieces. */
+const RING_WIDTH = 6.5;
+const RING_GAP = 2.8;
+const RADIUS = 26 - RING_WIDTH / 2;
+const AROUND = 2 * Math.PI * RADIUS;
+
+/**
+ * The time left, as a ring that empties from the top: yellow when it's due soon, green with time to spare, and one
+ * unbroken red ring once it's late. The words beside it always say the same. `closing` draws it shut as a job is finished.
+ */
+export function Ring({ task, info, large = false, closing = false, children }: { task: Task; info: TaskInfo; large?: boolean; closing?: boolean; children?: ReactNode }) {
+  const { total, left } = ringOf(task, info);
+  const gap = total > 1 ? RING_GAP : 0;
+  const pieces = (count: number) => Array.from({ length: count }, () => `${AROUND / total - gap} ${gap}`).join(' ');
   return (
-    <span className={className} aria-label={parts.label}>
-      {parts.value !== null && <span className="countdown-number">{parts.value}</span>}
-      <span className="countdown-unit">{parts.unit}</span>
-    </span>
-  );
-}
-
-/** Most days one strip shows; longer jobs show their final stretch, every square still one day. */
-const MAX_SQUARES = 14;
-
-/** A recurring task's run as calendar days: gone by are crossed off, today fills, late days are red. */
-export function DayStrip({ task, now }: { task: Pick<Task, 'lastDoneAt' | 'intervalDays'>; now: number }) {
-  const start = parseDateInput(task.lastDoneAt).getTime();
-  const elapsed = Math.max(0, now - start);
-  const today = Math.floor(elapsed / DAY_MS);
-  const todayFill = (elapsed % DAY_MS) / DAY_MS;
-  const total = Math.max(task.intervalDays, today + 1);
-  const first = Math.max(0, total - MAX_SQUARES);
-
-  const squares = [];
-  for (let day = first; day < total; day += 1) {
-    const late = day >= task.intervalDays;
-    let state = 'is-ahead';
-    if (day < today) state = late ? 'is-late' : 'is-gone';
-    else if (day === today) state = late ? 'is-today is-late' : 'is-today';
-    const style = day === today ? ({ '--day-fill': `${Math.round(todayFill * 100)}%` } as CSSProperties) : undefined;
-    squares.push(<i key={day} className={state} style={style} />);
-  }
-  return (
-    <span className={`day-strip ${first > 0 ? 'is-cut' : ''}`} aria-hidden="true">
-      {squares}
+    <span className={`ring is-${info.status} ${large ? 'is-large' : ''} ${closing ? 'is-closing' : ''}`}>
+      <svg viewBox="0 0 52 52" strokeWidth={RING_WIDTH} aria-hidden="true" focusable="false">
+        {left < total && <circle className="ring-gone" cx="26" cy="26" r={RADIUS} strokeDasharray={`0 ${(AROUND * left) / total} ${pieces(total - left)}`} strokeDashoffset={-gap / 2} />}
+        <circle cx="26" cy="26" r={RADIUS} strokeDasharray={`${pieces(left)} 0 ${AROUND}`} strokeDashoffset={-gap / 2} />
+        {closing && <circle className="ring-close" cx="26" cy="26" r={RADIUS} strokeDasharray={AROUND} style={{ '--around': AROUND } as CSSProperties} />}
+      </svg>
+      {children}
     </span>
   );
 }
@@ -65,8 +43,6 @@ const reducedMotion = () => typeof window !== 'undefined' && typeof window.match
 interface TaskRowProps {
   task: Task;
   info: TaskInfo;
-  now: number;
-  featured?: boolean;
   /** Resolves true when the completion was saved; false returns the row to rest. */
   onDone: () => Promise<boolean> | boolean | void;
 }
@@ -76,8 +52,8 @@ interface Finish {
   collapseDelayMs: number;
 }
 
-/** A task line: the check circle completes it, a tap opens it, a left swipe reveals Done. The write waits for the finish so the list does not jump. */
-export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowProps) {
+/** A task line: its ring completes it, a tap opens it, a left swipe reveals Done. The write waits for the finish so the list does not jump. */
+export function TaskRow({ task, info, onDone }: TaskRowProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   // The row's position is written straight to its element; state only says whether it is being dragged or settling.
@@ -186,13 +162,16 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
   }
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || !start.current) return;
-    const dx = event.clientX - start.current.x;
-    const dy = event.clientY - start.current.y;
     if (start.current.horizontal === null) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      start.current.horizontal = Math.abs(dx) > Math.abs(dy);
-      // Capture only once it is clearly a swipe, so a plain tap keeps its own target.
+      const dx = Math.abs(event.clientX - start.current.x);
+      const dy = Math.abs(event.clientY - start.current.y);
+      if (dx < 8 && dy < 8) return;
+      start.current.horizontal = dx > dy;
       if (start.current.horizontal) {
+        moved.current = true;
+        // The row starts from here, so it doesn't jump the distance it took to tell a swipe from a tap.
+        start.current.x = event.clientX;
+        // Capture only once it is clearly a swipe, so a plain tap keeps its own target.
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -202,8 +181,7 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
       }
     }
     if (!start.current.horizontal) return;
-    if (Math.abs(dx) > 8) moved.current = true;
-    const raw = start.current.base + dx;
+    const raw = start.current.base + event.clientX - start.current.x;
     tracker.current.add(raw);
     // Follows the finger 1:1 between closed and open, and resists past either edge.
     place(raw > 0 ? rubberband(raw, ACTION_WIDTH) : raw < -ACTION_WIDTH ? -ACTION_WIDTH + rubberband(raw + ACTION_WIDTH, ACTION_WIDTH) : raw);
@@ -236,13 +214,14 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
   }
 
   const canSwipe = task.status !== 'done';
-  const where = taskMetaParts(task, info).join(' · ');
+  const about = taskMetaLine(task);
+  const left = countdownParts(info).label;
   const priority = taskPriority(task);
 
   return (
     <div
       ref={shellRef}
-      className={`swipe-shell row-wrap ${featured ? 'is-featured' : ''} ${open || moving ? 'is-revealed' : ''} ${finish ? 'is-leaving' : ''}`}
+      className={`swipe-shell row-wrap ${open || moving ? 'is-revealed' : ''} ${finish ? 'is-leaving' : ''}`}
       style={finish ? ({ '--collapse-delay': `${finish.collapseDelayMs}ms` } as CSSProperties) : undefined}
     >
       {canSwipe && (
@@ -275,36 +254,30 @@ export function TaskRow({ task, info, now, featured = false, onDone }: TaskRowPr
             aria-disabled={finish ? true : undefined}
             onClick={() => startFinish('check')}
           >
-            <span className={`task-check-mark ${finish?.trigger === 'check' ? 'is-checked' : ''}`}>
-              <Check size={14} strokeWidth={2.4} />
-            </span>
+            <Ring task={task} info={info} closing={finish?.trigger === 'check'}>
+              <Check size={24} strokeWidth={2.4} className="ring-check" />
+            </Ring>
           </button>
         ) : (
-          <span className="task-check is-static" aria-hidden="true">
-            <span className="task-check-mark is-checked">
-              <Check size={14} strokeWidth={2.4} />
-            </span>
+          <span className="task-check" aria-hidden="true">
+            <Ring task={task} info={info}>
+              <Check size={24} strokeWidth={2.4} className="ring-check" />
+            </Ring>
           </span>
         )}
         <button
           type="button"
           className="task-row"
-          aria-label={`${task.name}${priority !== 'normal' ? `, ${PRIORITY_LABEL[priority]}` : ''}${where ? `, ${where}` : ''}, ${countdownParts(info).label}`}
+          aria-label={`${task.name}${priority !== 'normal' ? `, ${PRIORITY_LABEL[priority]}` : ''}, ${about}, ${left}`}
           onClick={() => {
             if (finish) return;
             if (open) settleTo(false);
             else navigate(`/tasks/${task.id}`);
           }}
         >
-          <span className="row-line">
-            <span className="row-main">
-              {priority === 'high' && <span className="priority-mark" title={PRIORITY_LABEL.high} aria-hidden="true" />}
-              <span className="row-title">{task.name}</span>
-              {where && <span className="row-sub is-wrap">{where}</span>}
-            </span>
-            <Countdown info={info} />
-          </span>
-          {featured && task.recurring && lastDoneKnown(task) && <DayStrip task={task} now={now} />}
+          <span className={`row-title ${priority === 'high' ? 'is-high' : ''}`}>{task.name}</span>
+          <span className="row-sub is-wrap">{about}</span>
+          <span className={`time-left is-${info.status}`}>{left}</span>
         </button>
       </div>
     </div>

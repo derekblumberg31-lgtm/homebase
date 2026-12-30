@@ -3,6 +3,7 @@ import { emptyData, type HomeData } from '../data/store';
 import type { Task } from '../data/types';
 import {
   backupNudge,
+  backupRowCopy,
   changesSince,
   changesText,
   dataSafetyRow,
@@ -185,6 +186,18 @@ describe('shareOutcome', () => {
     expect(shareOutcome(new DOMException('x', 'NotAllowedError'))).toBe('needs-tap');
     expect(shareOutcome(new TypeError('x'))).toBe('fallback');
     expect(shareOutcome(undefined)).toBe('fallback');
+  });
+});
+
+describe('backupRowCopy', () => {
+  const NOW = new Date('2026-10-27T19:00:00').getTime();
+  const lastBackupAt = '2026-10-10T00:00:00.000Z';
+  const done = (day: string) => ({ id: day, at: `2026-10-${day}T00:00:00.000Z`, kind: 'task-done' as const, text: 'Done' });
+
+  it('says there is no copy, or how old it is and how much changed since', () => {
+    expect(backupRowCopy(home(), { kind: 'first' }, NOW).detail).toBe('Your data is only on this device');
+    expect(backupRowCopy(home({ activity: [done('20')] }), { kind: 'stale', lastBackupAt }, NOW).detail).toBe('Last backed up 17 days ago · 1 thing added or done since');
+    expect(backupRowCopy(home({ activity: [done('20'), done('21')] }), { kind: 'stale', lastBackupAt }, NOW).detail).toBe('Last backed up 17 days ago · 2 things added or done since');
   });
 });
 

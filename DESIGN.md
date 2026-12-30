@@ -1,6 +1,6 @@
 ---
 name: Homebase
-description: A calm paper-white app that wears the color of your front door, with one drawn house on Home and stamped mono figures.
+description: A calm paper-white app that wears the color of your front door, with one drawn house on the opening screen and a ring that counts down beside every job.
 colors:
   door-blue: "#1f5fbf"
   door-green: "#1c6b4f"
@@ -10,7 +10,10 @@ colors:
   red: "#b3361f"
   red-dark: "#ff8f7d"
   done-green: "#16794a"
-  due-amber: "#7d520c"
+  due-amber: "#8a5a00"
+  ring-late: "#d6452b"
+  ring-soon: "#c07d00"
+  ring-fine: "#219a60"
   ink: "#16202e"
   ink-secondary: "#4c596b"
   ink-tertiary: "#5d6a7d"
@@ -136,15 +139,15 @@ components:
 
 **Creative North Star: "Your Front Door"**
 
-People choose the color of their front door, and the app wears it. Home opens on a small drawing of a house with that door, under a sky that follows the clock and the season. A dark window is a job that's overdue or due this week, so finishing one turns its light on.
+People choose the color of their front door, and the app wears it. It opens on a small drawing of a house with that door, under a sky that follows the clock and the season. A dark window is a job that's overdue or due this week, so finishing one turns its light on.
 
 - **Character:** warm, steady, a little proud of the place.
-- **The house is the one picture.** It is on Home and the welcome screen, and nowhere else. Every other screen is calm: open lists on a cool paper white, or a night blue in the dark theme.
+- **The house is the one picture.** It is on the opening screen and the welcome screen, and nowhere else. Every other screen is calm: open lists on a cool paper white, or a night blue in the dark theme.
 - **One accent,** the door's color: buttons, links, the selection, focus and the person's own chat bubbles.
-- **One moment per screen.** On Home the most urgent job is a card at the end of the front path, with its countdown at 56px in the mono face.
-- **Signature:** figures are stamped. Countdowns, counts, key codes and dates-as-data are set in IBM Plex Mono.
+- **Signature:** the ring. Every job has one, cut into the time it has left, and pressing it marks the job done.
+- **Stamped figures:** a warranty's time left, a car's mileage and key codes are set in IBM Plex Mono.
 
-Two signatures carry over from the apps Homebase replaces: the largest-unit countdown ("3 months", "Today", "4 days over") with its day strip, and the rimmed code tag that names a key's blank.
+Two things carry over from the apps Homebase replaces: the countdown in the largest whole unit ("3 months left", "Due today", "4 days overdue"), and the rimmed code tag that names a key's blank.
 
 The tokens in `src/styles/app.css` are the source of truth for every value here.
 
@@ -166,16 +169,17 @@ Defined in `src/styles/app.css` (`:root`, `[data-door]`, `[data-theme='dark']` a
 
 - **`--accent`** is for text, thin lines and focus. **`--button-bg` and `--button-text`** are for anything filled: buttons, the round +, a ticked circle. Use the pair, never the accent, behind text.
 - **Red** (`--red`, alias `--overdue`): #b3361f in light, #ff8f7d in dark. Only overdue, destructive and emergency.
-- **Green** (`--green`): #16794a in light, #55cc95 in dark. Only done.
-- **Amber** (`--amber`): #7d520c in light, #e0b872 in dark. Due soon or "check this".
+- **Green** (`--green`): #16794a in light, #55cc95 in dark. Done, or on track.
+- **Amber** (`--amber`): #8a5a00 in light, #f0c463 in dark. Due soon or "check this".
+- **Rings** (`--ring-late`, `--ring-soon`, `--ring-fine`): the same three, brighter in light (#d6452b, #c07d00, #219a60) because a shape needs 3:1, not 4.5:1. In dark they are the text colors.
 - **Hairlines** (`--line`) are the text color at 10 percent. Control borders (`--control-line`) are 3:1 or better.
 
 The rules:
 
 - **No red door.** Red means overdue, so a door can't be red.
 - **The door isn't a status.** The accent never says that something is good, late or done. Words and the three status colors do.
-- **The Status Hue Rule.** Green means done, amber means due soon, red means overdue. None is used for category color, and overdue never relies on color alone: the word "over" says it too.
-- **Open by default.** A block is a surface only if you type into it, it floats, or it is the top job on Home.
+- **The Status Hue Rule.** Red means overdue, amber means due soon, green means there's time or it's done. None is used for category color, and none stands alone: the words beside a ring say the same.
+- **Open by default.** A block is a surface only if you type into it or it floats.
 - **The sky is the only gradient.** No glows and no colored shadows.
 
 ### The house
@@ -194,7 +198,7 @@ IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with
 
 | Role | Spec | Used for |
 |---|---|---|
-| Display | Mono 500, 3.5rem, tabular | Home service-tag countdown |
+| Display | 600, 3rem, tabular; mono on warranties and cars | The number in a job's large ring, a warranty's time left, a car's mileage |
 | Large | 500, 2.125rem, -0.015em | Page titles, onboarding titles |
 | Home title | 500, 1.75rem | The home's name, in the scene |
 | Title | 600, 1.375rem | Empty-state titles, detail page titles |
@@ -202,36 +206,38 @@ IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with
 | Body | 400, 1.0625rem, tracking 0 | Row titles, inputs, chat |
 | Subhead | 400, 0.9375rem; 500 to 600 for buttons | Row subtitles, page subtitle |
 | Footnote | 400, 0.8125rem | Hints, captions, footers |
-| Count | Mono 500, 1.25rem, tabular | Right side of a task row, sidebar counts, badges |
+| Count | Mono 500, 1.25rem, tabular | Smaller countdowns |
 
 - **The Sentence Case Rule.** Nothing is uppercased or letter-spaced into a label.
 - **No negative tracking under 20px.** Only titles and the display figure tighten.
-- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on Home, task detail and a warranty.
-- **Home is titled with the home's own name,** not a greeting.
+- **The One Big Line Rule.** Each screen has one large line: the page title, or the countdown on a job, a warranty and a car.
+- **The opening screen is titled with the home's own name,** not a greeting or "Tasks".
 - **The reader's text size wins.** Sizes are in rem, and every screen holds at 200% on a 375px phone. Only what has a fixed place stops growing: tab labels and badges at 14px, the segmented control at 18px, and page titles at 11% of the screen width.
 
 ## Layout
 
 - **Phone (below 768px):**
   - The page column has a 20px gutter (32px from 768px) and `--page-max` 720px.
-  - A bottom tab bar shows five areas (Home, Property, Tasks, Homie, Records). The tab bar is solid (no blur). The active tab's icon and label take the door's color, with a 4px dot under the label.
-  - Count badges: overdue tasks on Tasks, warranties ending soon on Records.
-  - The main areas show two header buttons: Search, and Settings (the sidebar has Settings from 768px). A round + in the door's color sits in the thumb zone above the tab bar on Home, Property, Tasks and Records only. On the pages inside them it covered values and Save buttons.
-- **Header:** the back link and the actions share a 44px row above the title, which gets the full width. From 768px the actions sit beside the title.
-- **Tablet (768–1099px):** an 88px icon rail with small labels, a round fill + button, and Settings below a rule. Badges become dots. Every page title starts at the same left edge.
+  - A bottom tab bar shows five areas (Tasks, Property, Homie, Records, Settings). It is the app's one see-through surface: nine tenths solid over a 20px blur, so the list slides under it and its labels stay readable. It is solid under reduced transparency and high contrast. The active tab's icon and label take the door's color, with a 4px dot under the label.
+  - Count badges: overdue jobs on Tasks, warranties ending soon on Records, and a 1 on Settings when something there needs a look.
+  - Tasks, Property, Homie and Records have a Search button on the title's line. A round + in the door's color sits in the thumb zone above the tab bar on Tasks, Property and Records only. On the pages inside them it covered values and Save buttons.
+- **Header:** the title starts at the same height on every tab. On a phone a back link and the actions share a 44px row above the title, which then gets the full width.
+- **Tablet (768–1099px):** an 88px icon rail with small labels, a round fill + button, and Settings below a rule. Badges become dots. Every page title starts at the same left edge. A phone on its side gets this rail too: the logo steps out, the areas scroll if they must, Settings stays in reach, and nothing sits under the camera notch.
 - **Desktop (1100px and up):**
-  - A 232px sidebar: brand (the name only), an Add row, the five areas, and Settings set apart at the bottom.
+  - A 232px sidebar: brand (the name only), an Add row, the areas, and Settings set apart at the bottom.
   - The rail and sidebar are one step darker than the page, with a 0.5px right border. The active item has a fill, and its icon takes the door's color.
-  - Pages are max 720px, or 1040px for `Page wide`. From 1100px Home becomes two columns: the jobs on the left, the More list at 320px on the right.
-- **Home** is for a few seconds in front of the thing that needs doing:
+  - Pages are max 720px, or 1040px for `Page wide`.
+- **Tasks** is the opening screen, for a few seconds in front of the thing that needs doing:
   - the house, with the home's name and one status line saying whether anything is overdue
-  - the next three jobs: the first is a card over the edge of the grass, with its countdown at 56px and the check on the trailing edge; swipe to mark done
-  - alert rows under a "Needs a look" label: a warranty ending, a system to check, a backup that is due, and the install row. Each is one row with an icon, a title of up to two lines, a detail line and a chevron, with its own 44px hide button at the right. Hiding one offers Undo and leaves the item in its own list. Two rows show at first; "Show 3 more" opens the rest in place.
-  - on a new home with no jobs, the starter block (below) in place of the list
-  - a "More" list: Coming up, This season, Home Health Check and Activity, each on its own page one tap away
+  - List, Calendar and Costs
+  - the status bar: how many jobs are overdue, due soon and on track
+  - every open job with its ring, soonest first. "Sort by" offers the other orders and remembers the choice on this device.
+  - on a new home with no jobs, the starter block (below) in place of all that
+- **Settings** opens with "Needs a look" when there is one thing worth doing about the app itself: add it to the Home Screen, or save a backup. An × puts it away, with Undo.
+- **Property** ends with "Looking after it": Coming up, This season, Home Health Check and Activity, each on its own page.
   - Each of those pages is its title, one sentence and its list. It never repeats its own title as a heading, or what another screen already shows.
 - **Launcher lane:** from 768px the main column keeps a 72px lane on the right for the Ask Homie launcher, so it never covers content. The launcher sits 72px above the bottom edge.
-- **Starter block** (`features/home/StarterJobs.tsx`): the first thing on an empty Home.
+- **Starter block** (`features/home/StarterJobs.tsx`): the first thing in a home with no jobs.
   - A heading, one sentence saying nothing is saved until the jobs are added, and five tick rows at least 56px tall.
   - Ticking a row opens its "last done" choices under it: radios you move through with the arrow keys, with "Not sure" chosen by default. The tick fills with the door's color.
   - One Add button, and quiet links to add your own or leave it. Nothing is saved before Add.
@@ -245,17 +251,17 @@ IBM Plex Sans for the interface and IBM Plex Mono for figures, both bundled with
 | Surface | Shadow |
 |---|---|
 | Lists, groups and modules | none: lists are open. Form groups carry a 0.5px ring (`--field-ring`, none in dark) |
-| The top job on Home, menus, toasts, launcher | `--shadow-float`: `0 1px 2px` and `0 8px 24px` (in dark, `0 12px 32px` and a 0.5px light hairline) |
+| Menus, toasts, the round +, launcher | `--shadow-float`: `0 1px 2px` and `0 8px 24px` (in dark, `0 12px 32px` and a 0.5px light hairline) |
 | Sheets | `--shadow-sheet`: `0 -8px 40px` |
 | Alerts | `--shadow-alert`: `0 24px 64px` |
 
-Only the top job on Home, menus, toasts, sheets, alerts, the launcher and the assistant panel carry a shadow.
+Only menus, toasts, sheets, alerts, the round +, the launcher and the assistant panel carry a shadow.
 
 ## Components
 
 All of these live in `src/ui/` and `src/features/*/components`.
 
-- **Page** (`layout.tsx`): large title, optional subtitle, back link, trailing actions, and Search and Settings on the main areas.
+- **Page** (`layout.tsx`): large title, optional subtitle, back link, trailing actions, and Search on the main areas.
 - **Section / Group / Row:** the building blocks of every screen. A Row takes a title, sub, value, chevron, `to` or `onClick`, and is keyboard reachable. A title wraps to two lines and a sub to three, then ends in an ellipsis. On a narrow screen or with larger text nothing is cut off. A long value wraps inside its own half of the row, so it never pushes the page sideways.
 - **EmptyState:** a title, one plain sentence and at most one action. It has inline and full variants.
 - **Skeleton:** a soft pulse with an accessible label, never a spinner.
@@ -265,11 +271,12 @@ All of these live in `src/ui/` and `src/features/*/components`.
   - Confirm is the native-style alert, with Cancel focused by default and the default action in ink text and destructive actions in red text, never a red fill.
   - Toasts stack, at most a few at once, from a region named "Messages" that is always in the page. Two hidden live regions (polite and assertive) carry the announcement, so a toast is not read twice. A toast with Undo, and an error, lives six seconds; a plain one about three. Hovering or focusing the stack pauses the timers. Errors are announced assertively. Each toast leaves in 150ms; under reduced motion it fades.
 - **Controls** (`controls.tsx`): TextField, TextArea, SelectField, FormGroup, SearchField, Segmented, Switch, Chips.
-- **StatusBar** (`features/tasks/StatusBar.tsx`): the open jobs as one 8px bar, red for overdue, amber for due soon and neutral for on track, never green. Each count under it is a 44px button that filters the list; tapping it again shows everything.
-- **TaskRow, Countdown, DayStrip** (`features/tasks/components.tsx`):
-  - Task rows swipe left for Done. The round check at the left does the same with a tap, in a 50px-wide target.
-  - A task title wraps to two lines, then ends in an ellipsis. The check stays at the first line and the row grows by one line.
-  - The day strip appears only on the most urgent task and on task detail: up to 14 squares of 9px. Squares for days past due are red.
+- **StatusBar** (`features/tasks/StatusBar.tsx`): the open jobs as one 8px bar in the rings' three colors. Each count under it is a 44px button that filters the list. The picked one shows a small ×, and tapping it again shows everything.
+- **Ring, TaskRow** (`features/tasks/components.tsx`):
+  - A ring is cut into up to 14 pieces of the time a job started with (days for a week, months for a year), lit clockwise from the top for what is left. An overdue or finished job is one closed ring. `ringOf` in `taskMath.ts` does the sums and is tested.
+  - The ring is 60px, grows with the reader's text to 76px, and is the button that marks the job done. Swiping the row left does the same.
+  - Beside it: the name in full, how often it repeats, and the time left in the ring's color.
+  - The job's own page shows the same ring large, with the time left inside it.
 - **CodeTag, ReplacementCard, PhotoCanvas** (`features/property/keys`): the key visuals.
   - A result page says in its subtitle whether the key matches. The match gets no colour of its own.
   - The replacement card leads with where to get the copy cut, and ends with one line of caution.
@@ -280,7 +287,7 @@ All of these live in `src/ui/` and `src/features/*/components`.
   - CoverHero is the page's one big line: how long the warranty still runs.
   - ThingCover is the Warranty section on an item's or a system's page. StillCovered is one line on a repair, so nobody pays for something that's covered.
   - ClaimSheet writes the message from what's saved and names what's missing.
-- **StarterChecklist, MaintenanceTimeline, SeasonalSection, ActivityFeed** (`features/home`): each page behind Home's More list has its own form, not the same card:
+- **StarterChecklist, MaintenanceTimeline, SeasonalSection, ActivityFeed** (`features/home`): each page under Property's "Looking after it" has its own form, not the same card:
   - health: a progress line, then two lists (Safety first, Then) of steps that explain why, each with one text action
   - timeline: dated entries on a vertical rule, grouped by month
   - seasonal: Plan, plus a menu with Snooze, Already done and Hide
@@ -309,16 +316,19 @@ All of these live in `src/ui/` and `src/features/*/components`.
 
 Following Apple's *Designing Fluid Interfaces* (`ui/physics.ts`):
 - **Swipe to done:**
-  - The row tracks the finger 1:1 and rubber-bands past both edges.
+  - The row tracks the finger 1:1 from the point where the swipe is told apart from a tap, and rubber-bands past both edges.
   - On release it decides from the projected end point (velocity × deceleration), not the release point.
   - A long, fast swipe marks it done straight away, with Undo.
 - **Sheets:**
   - Dragging down tracks 1:1; upward drag resists.
   - A flick dismisses on velocity alone.
-  - Dismissing by drag, Escape or a tap outside slides the sheet back down from wherever it is, the way it came.
-- **Menus and the Ask Homie panel** grow from their trigger (`transform-origin` on the button side), not from their centre.
+  - Dismissing by drag, Escape or a tap outside slides the sheet back down from wherever it is, the way it came. From 768px a panel rises 16px as it fades in, and leaves the same way.
+- **Menus and the Ask Homie panel** grow from their trigger (`transform-origin` on the button side), not from their centre, and the panel shrinks back into it.
+- **Pressed** shows on pointer-down, with no wait, on everything that can be tapped.
+- **Light, dark and the door's color** cross-fade when they change.
 - **Preferences:**
   - Reduced motion swaps slides and scales for fades.
+  - Reduced transparency makes the tab bar solid.
   - High contrast strengthens lines and secondary text.
 - **Tracking follows size:** large titles at -0.02em, body (17px) at -0.01em, text under 16px at 0.
 - **Spacing sits on a 4px scale** (4, 8, 12, 16, 20, 24, 32, 40, 48). The only off-scale values are the iOS switch (51 by 31) and 2px nudges inside small controls. Row padding is 16px.
@@ -350,8 +360,8 @@ Every list has four states:
 - Give every new list an empty, loading and error state.
 
 **Don't:**
-- Add dashboards of metric tiles, tallies of what a list already shows, progress rings, ticking seconds or "coming soon" panels.
+- Add dashboards of metric tiles, tallies of what a list already shows, rings for anything but a job's time left, ticking seconds or "coming soon" panels.
 - Add a second typeface, uppercase labels, colored side stripes, or gradients other than the sky.
-- Put the house, or another picture, on more screens. It means something because it is only on Home and the welcome screen.
-- Add decorative icon tiles beside rows or extra badges. The only badges are the overdue count on Tasks and the ending-soon count on Records.
+- Put the house, or another picture, on more screens. It means something because it is only on the opening screen and the welcome screen.
+- Add decorative icon tiles beside rows or extra badges. The only badges are the overdue count on Tasks, the ending-soon count on Records and the 1 on Settings.
 - Use bounce or overshoot easing, or give in-page rows more than the group shadow.

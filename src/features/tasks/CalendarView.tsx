@@ -115,7 +115,7 @@ export function CalendarView({ now, onDone, onAdd }: { now: number; onDone: (tas
         {day ? (
           <Group>
             {day.due.map((task) => (
-              <TaskRow key={task.id} task={task} info={getTaskInfo(task, now)} now={now} onDone={() => onDone(task)} />
+              <TaskRow key={task.id} task={task} info={getTaskInfo(task, now)} onDone={() => onDone(task)} />
             ))}
             {day.repeats.map((task) => (
               <Row key={`repeat-${task.id}`} title={task.name} sub="Due again, if it’s done on time until then" to={`/tasks/${task.id}`} />

@@ -43,7 +43,7 @@ function Choices({ jobKey, value, labelId, onChoose }: { jobKey: string; value: 
   );
 }
 
-/** Jobs to tick; a ticked one asks when it was last done. Used by Home's starter block and a car's upkeep. */
+/** Jobs to tick; a ticked one asks when it was last done. Used by a new home's starter block and a car's upkeep. */
 export function JobPicks<J extends { key: string; name: string }>({ jobs, picks, about, onToggle, onChoose }: { jobs: J[]; picks: StarterPicks; about: (job: J, choice?: LastDoneChoice) => ReactNode } & Pick<StarterListProps, 'onToggle' | 'onChoose'>) {
   const uidBase = useId();
   return (
@@ -112,8 +112,8 @@ export function StarterList({ jobs, picks, now, busy, onToggle, onChoose, onAdd,
 const readDismissed = () => readFlag('homebase:starter-dismissed') === '1';
 
 /**
- * Home's empty state for a first-time user: common jobs to tick, or (once dismissed, or when tasks
- * exist but none is open) the plain empty state. `onAdded` lets Home move focus to the new list.
+ * The opening screen for a first-time user: common jobs to tick, or (once dismissed, or when tasks
+ * exist but none is open) the plain empty state. `onAdded` lets the screen move focus to the new list.
  */
 export function StarterJobs({ onAdded }: { onAdded: () => void }) {
   const data = useData();

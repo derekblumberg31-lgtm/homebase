@@ -13,7 +13,7 @@ const WINDOWS = [
 
 const BLOSSOM = [[13, 78], [24, 70], [31, 82], [18, 92], [29, 97], [9, 95], [22, 107]] as const;
 const LEAVES = [[8, 137], [33, 139], [27, 136], [156, 138]] as const;
-const STARS = [[10, 22], [33, 9], [104, 12], [126, 34], [20, 48]] as const;
+const STARS = [[6, 8], [47, 11], [101, 14], [119, 40], [11, 52]] as const;
 
 /**
  * The front of the house, for a `.scene`: the door is the color people chose, and one window is dark for each job the
@@ -27,17 +27,18 @@ export function HouseDrawing({ dark = 0, sky, season }: { dark?: number; sky: Sk
   }, [sky, season]);
 
   const winter = season === 'winter';
+  // The sky over the low wing stays clear, because the opening screen's buttons sit there.
   return (
     <svg className="house" viewBox="0 0 168 150" aria-hidden="true" focusable="false">
       {sky === 'night' ? (
         <g className="house-moon">
-          <path d="M149 12a11 11 0 1 0 9 17 9.5 9.5 0 0 1-9-17Z" />
+          <path d="M28 13a11 11 0 1 0 9 17 9.5 9.5 0 0 1-9-17Z" />
           {STARS.map(([x, y]) => (
             <circle key={x} cx={x} cy={y} r="1" />
           ))}
         </g>
       ) : (
-        <circle className="house-sun" cx="150" cy={sky === 'day' ? 26 : 68} r={sky === 'day' ? 11 : 15} />
+        <circle className="house-sun" cx={sky === 'day' ? 27 : 150} cy={sky === 'day' ? 26 : 68} r={sky === 'day' ? 11 : 15} />
       )}
 
       {/* The tree changes with the season. */}

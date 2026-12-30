@@ -90,8 +90,8 @@ describe('looks up what this home has saved', () => {
     ['How much did we spend this year?', 'You’ve logged $140 in 2026, across 2 jobs.'],
     ['How much have we spent on the furnace?', 'You’ve logged $269 on Gas furnace, across 2 jobs.'],
     // The list of jobs
-    ['When is the leaky tap due?', 'Fix leaky tap | Was due Oct 20, 2026, 1 week over.'],
-    ['Is the HVAC filter due?', 'Change HVAC filter | Due Nov 18, 2026, in 3 weeks.'],
+    ['When is the leaky tap due?', 'Fix leaky tap | Was due Oct 20, 2026, 7 days over.'],
+    ['Is the HVAC filter due?', 'Change HVAC filter | Due Nov 18, 2026, in 22 days.'],
     ['What’s due in March?', 'Nothing is due in March. The next task is Fix leaky tap, due Oct 20, 2026.'],
     ['How long does a roof last?', 'Most last around 22 years. Roof was installed in 2006, so it’s about 20 years old. Wear matters more than age, so have it looked at once it’s past halfway.'],
     ['Show me my appliances', '4 appliances | What you’ve saved: | Dishwasher | Fridge | Garage fridge | Washer'],

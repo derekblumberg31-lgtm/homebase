@@ -97,7 +97,7 @@ export function ItemPage() {
         ) : (
           <Group>
             {tasks.map(({ task, info }) => (
-              <TaskRow key={task.id} task={task} info={info} now={now} onDone={() => complete(task)} />
+              <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />
             ))}
             {history.slice(0, 5).map((event) => (
               <Row key={event.id} title={event.title} sub={`Done ${formatDate(event.date)}${event.provider ? ` · ${event.provider}` : ''}`} value={event.cost != null ? formatCurrency(event.cost) : undefined} />

@@ -1,7 +1,6 @@
 import type { Task, TaskCategory, TaskPriority } from '../../data/types';
-import { formatDateShort } from '../../lib/dates';
-import { CATEGORY_META, findType } from './presets';
-import type { TaskInfo } from './taskMath';
+import { repeatText } from '../cars/miles';
+import { findType } from './presets';
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   high: 'High priority',
@@ -17,16 +16,8 @@ export function taskCategory(task: Pick<Task, 'category' | 'typeId'>): TaskCateg
 
 export const taskPriority = (task: Pick<Task, 'priority'>): TaskPriority => task.priority ?? 'normal';
 
-/**
- * The short line under a task's name: what kind and when, nothing more. The place, the cost and
- * whether it's seasonal are on the task's own page. Normal priority isn't mentioned.
- */
-export function taskMetaParts(task: Task, info: TaskInfo): string[] {
-  const category = taskCategory(task);
-  return [
-    task.kind === 'repair' ? 'Repair' : task.kind === 'project' ? 'Project' : category !== 'other' && category !== 'vehicle' ? CATEGORY_META[category].label : null,
-    // Which car, not just that it's a car.
-    category === 'vehicle' ? task.location : null,
-    task.status === 'done' ? null : `${info.status === 'overdue' ? 'Was due' : 'Due'} ${formatDateShort(info.dueDate)}`,
-  ].filter((part): part is string => Boolean(part));
+/** The short line under a task's name: which car it's for, then how often. The date, place and cost are on the task's own page. */
+export function taskMetaLine(task: Task): string {
+  const often = task.recurring ? repeatText(task) : task.kind === 'project' ? 'Project' : task.kind === 'repair' ? 'Repair' : 'One time';
+  return [taskCategory(task) === 'vehicle' && task.location, often].filter(Boolean).join(' · ');
 }

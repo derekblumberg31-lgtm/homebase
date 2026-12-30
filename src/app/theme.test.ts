@@ -56,6 +56,17 @@ describe('every door is readable, by day and at night', () => {
     const tokens = pageTokens(theme, 'blue');
     for (const ground of [...GROUNDS, '--sidebar-bg']) for (const text of ['--text', '--text-2', '--text-3', '--red', '--green', '--amber']) expect(contrast(tokens, text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokens, '--control-line', '--surface'), 'field outline').toBeGreaterThanOrEqual(3);
+    for (const ring of ['--ring-late', '--ring-soon', '--ring-fine']) for (const ground of ['--bg', '--surface']) expect(contrast(tokens, ring, ground), `${ring} on ${ground}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(THEMES.flatMap((theme) => DOORS.map((door) => [theme, door])))('the see-through tab bar over anything: %s, %s door', (theme, door) => {
+    const tokens = pageTokens(theme, door);
+    const solid = Number(/\.tab-bar \{[^}]*color-mix\(in srgb, var\(--bg\) (\d+)%, transparent\)/.exec(css)?.[1]) / 100;
+    for (const behind of [0, 255]) {
+      const mixed = [1, 3, 5].map((at) => Math.round(parseInt(color(tokens, '--bg').slice(at, at + 2), 16) * solid + behind * (1 - solid)).toString(16).padStart(2, '0'));
+      const bar = { ...tokens, '--bar': `#${mixed.join('')}` };
+      for (const label of ['--text-2', '--accent']) expect(contrast(bar, label, '--bar'), `${label} over ${behind ? 'white' : 'black'}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

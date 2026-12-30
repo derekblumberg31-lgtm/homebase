@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useData, useNow } from '../data/DataProvider';
 import { recommendationsFor } from '../features/home/insights';
@@ -9,6 +9,7 @@ import { lazyPage } from './lazyPage';
 const AssistantPanel = lazyPage(() => import('./AssistantPanel'), 'AssistantPanel');
 
 const SEEN_KEY = 'homebase:launcher-seen';
+const PANEL_EXIT_MS = 150;
 
 /** What the launcher would bring up first, if anything: overdue work, then seasonal suggestions. */
 function useSuggestion() {
@@ -24,7 +25,7 @@ function useSuggestion() {
     }
     const tips = recommendationsFor(data, now);
     if (tips.length) {
-      return { key: `tips:${tips.map((t) => t.id).join(',')}`, nudge: { text: `${tips.length} seasonal ${tips.length === 1 ? 'job is' : 'jobs are'} worth doing now.`, href: '/home/season', label: 'See them' } };
+      return { key: `tips:${tips.map((t) => t.id).join(',')}`, nudge: { text: `${tips.length} seasonal ${tips.length === 1 ? 'job is' : 'jobs are'} worth doing now.`, href: '/property/season', label: 'See them' } };
     }
     return null;
   }, [data, now]);
@@ -46,12 +47,24 @@ function readSeen() {
 export function AssistantLauncher() {
   const { pathname } = useLocation();
   const suggestion = useSuggestion();
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<'open' | 'leaving' | null>(null);
+  const leaveTimer = useRef<number | undefined>(undefined);
+  const open = panel === 'open';
   const [seen, setSeen] = useState(readSeen);
   const fresh = Boolean(suggestion && suggestion.key !== seen);
 
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+
+  /** It shrinks back into the button it grew from, then goes. */
+  function closePanel() {
+    window.clearTimeout(leaveTimer.current);
+    setPanel('leaving');
+    leaveTimer.current = window.setTimeout(() => setPanel(null), PANEL_EXIT_MS);
+  }
+
   function openPanel() {
-    setOpen(true);
+    window.clearTimeout(leaveTimer.current);
+    setPanel('open');
     if (suggestion) {
       setSeen(suggestion.key);
       try {
@@ -72,7 +85,7 @@ export function AssistantLauncher() {
           className={`launcher ${fresh ? 'has-news' : ''}`}
           aria-expanded={open}
           aria-haspopup="dialog"
-          onClick={() => (open ? setOpen(false) : openPanel())}
+          onClick={() => (open ? closePanel() : openPanel())}
         >
           <MessageCircle size={22} />
           {fresh && <span className="launcher-dot" aria-hidden="true" />}
@@ -83,9 +96,9 @@ export function AssistantLauncher() {
           Ask Homie{fresh ? ' · new suggestion' : ''}
         </span>
       </div>
-      {open && (
+      {panel && (
         <Suspense fallback={null}>
-          <AssistantPanel nudge={suggestion?.nudge} onClose={() => setOpen(false)} />
+          <AssistantPanel nudge={suggestion?.nudge} leaving={panel === 'leaving'} onClose={closePanel} />
         </Suspense>
       )}
     </>

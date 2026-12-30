@@ -50,7 +50,7 @@ export function RoomPage() {
       <Section title="Tasks here" aside={tasks.length > 0 ? <Link to={addTask}>Add task</Link> : undefined}>
         <Group>
           {tasks.map(({ task, info }) => (
-            <TaskRow key={task.id} task={task} info={info} now={now} onDone={() => complete(task)} />
+            <TaskRow key={task.id} task={task} info={info} onDone={() => complete(task)} />
           ))}
           {tasks.length === 0 && <Row title="Add a task" sub="Nothing is due in this room" to={addTask} />}
         </Group>

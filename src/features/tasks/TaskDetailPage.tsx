@@ -13,11 +13,11 @@ import { toDateInput, addDays } from '../../lib/dates';
 import { aboutMiles, repeatText } from '../cars/miles';
 import { StillCovered } from '../records/CoverParts';
 import { CompleteSheet } from './CompleteSheet';
-import { Countdown, DayStrip } from './components';
+import { Ring } from './components';
 import { TaskForm } from './TaskForm';
 import { PRIORITY_LABEL, taskCategory, taskPriority } from './meta';
 import { CATEGORY_META } from './presets';
-import { annualCost, getTaskInfo, lastDoneKnown } from './taskMath';
+import { annualCost, countdownParts, getTaskInfo, lastDoneKnown } from './taskMath';
 import { useTaskActions } from './useTaskActions';
 
 export function TaskDetailPage() {
@@ -46,6 +46,7 @@ export function TaskDetailPage() {
   }
 
   const info = getTaskInfo(task, now);
+  const left = countdownParts(info);
   const history = data.serviceEvents.filter((e) => e.taskId === task.id).sort((a, b) => b.date.localeCompare(a.date));
   const room = data.rooms.find((r) => r.id === task.roomId);
   const item = data.items.find((i) => i.id === task.itemId);
@@ -70,8 +71,12 @@ export function TaskDetailPage() {
   return (
     <Page title={task.name} subtitle={[kindLabel, task.location].filter(Boolean).join(' · ')} back={{ to: '/tasks', label: 'Tasks' }} compact actions={<button type="button" className="button is-quiet" onClick={() => setEditing(true)}>Edit</button>}>
       <div className="detail-hero">
-        <Countdown info={info} large />
-        {task.recurring && task.status === 'open' && lastDoneKnown(task) && <DayStrip task={task} now={now} />}
+        <Ring task={task} info={info} large>
+          <span className="ring-words">
+            {left.value !== null && <b>{left.value} </b>}
+            {left.value === null ? left.label : left.label.slice(`${left.value} `.length)}
+          </span>
+        </Ring>
       </div>
 
       {task.kind === 'repair' && task.status === 'open' && <StillCovered systemId={task.systemId} itemId={task.itemId} />}

@@ -1,7 +1,7 @@
 /* Homebase: your front door.
    People pick a color for their front door and the app wears it: buttons, links, the selection and focus.
    Everything else is a cool paper white by day and a night blue after dark. Red is only for overdue, so no door is red.
-   The house on Home is the one picture. IBM Plex Sans with Plex Mono for figures, sentence case.
+   The house above the tasks is the one picture. IBM Plex Sans with Plex Mono for figures, sentence case.
    Lists sit open on the ground; surfaces remain only for fields and things that float.
    Mobile: bottom tab bar. Tablet and desktop (>= 768px): a left sidebar. */
 
@@ -21,7 +21,6 @@
   --line-strong: rgba(22, 32, 46, 0.17);
   --control-line: #76849a;
   --grid: #c6d1dc;
-  --ink-x: #8593a6;
   /* The front door: --accent for text, lines and focus, --button-bg for anything filled. */
   --accent: var(--door-ink);
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -34,13 +33,17 @@
   --good-soft: var(--green-soft);
   --cool: var(--accent);
   --cool-soft: var(--accent-soft);
-  --amber: #7d520c;
-  --amber-soft: rgba(125, 82, 12, 0.12);
-  --amber-line: rgba(125, 82, 12, 0.35);
+  --amber: #8a5a00;
+  --amber-soft: rgba(138, 90, 0, 0.12);
+  --amber-line: rgba(138, 90, 0, 0.35);
   --red: #b3361f;
   --overdue: var(--red);
   --red-soft: rgba(179, 54, 31, 0.09);
   --red-line: rgba(179, 54, 31, 0.35);
+  /* The rings and the bar above them: the same three, brighter, because a shape needs less contrast than words. */
+  --ring-late: #d6452b;
+  --ring-soon: #c07d00;
+  --ring-fine: #219a60;
   --scrim: rgba(15, 23, 39, 0.36);
   --toast-bg: var(--ink-bg);
   --toast-text: var(--ink-text);
@@ -73,6 +76,8 @@
   --page-max: 720px;
   --gutter: 20px;
   --row-pad: 12px;
+  /* The countdown ring beside a job. It grows with the reader's text, but never takes the row over. */
+  --ring: min(3.75rem, 76px);
   --sidebar: 232px;
   --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* Figures, counts and codes: the stamped date on a service tag. */
@@ -112,7 +117,6 @@
   --text-caption: min(0.75rem, 14px);
   --lh-caption: 1.2;
   --text-count: 1.25rem;
-  --text-count-lead: 3rem;
 }
 
 :root[data-theme='dark'] {
@@ -131,19 +135,21 @@
   --line-strong: rgba(233, 238, 246, 0.16);
   --control-line: #74829c;
   --grid: #34425f;
-  --ink-x: #74829c;
   --accent: var(--door-night);
   --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
   --button-bg: var(--door-night);
   --button-text: #0f1727;
   --green: #55cc95;
   --green-soft: rgba(85, 204, 149, 0.14);
-  --amber: #e0b872;
-  --amber-soft: rgba(224, 184, 114, 0.16);
-  --amber-line: rgba(224, 184, 114, 0.45);
+  --amber: #f0c463;
+  --amber-soft: rgba(240, 196, 99, 0.16);
+  --amber-line: rgba(240, 196, 99, 0.45);
   --red: #ff8f7d;
   --red-soft: rgba(255, 143, 125, 0.14);
   --red-line: rgba(255, 143, 125, 0.45);
+  --ring-late: var(--red);
+  --ring-soon: var(--amber);
+  --ring-fine: var(--green);
   --scrim: rgba(4, 8, 16, 0.6);
   --toast-bg: var(--fill-strong);
   --toast-text: var(--text);
@@ -341,9 +347,29 @@ img {
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 4px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 4px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
   background: var(--bg);
-  border-top: 0.5px solid var(--line-strong);
+  /* Nine tenths solid: its labels keep 4.5:1 even over a black photo. */
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-top: 0.5px solid var(--line);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* The one see-through surface: the list slides under it. Solid for anyone who asks for less of that, or for more contrast,
+   and in a browser that can't blur what is behind. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tab-bar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tab-bar {
+    background: var(--bg);
+  }
 }
 
 .tab-item {
@@ -355,7 +381,8 @@ img {
   min-height: 52px;
   padding: 8px 4px 4px;
   border-radius: var(--r-sm);
-  color: var(--text-3);
+  /* A step darker than other quiet labels, so it reads over whatever is passing underneath. */
+  color: var(--text-2);
   font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0;
@@ -460,7 +487,7 @@ img {
 
   .shell {
     display: grid;
-    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    grid-template-columns: calc(var(--sidebar) + env(safe-area-inset-left)) minmax(0, 1fr);
   }
 
   .tab-bar,
@@ -474,17 +501,19 @@ img {
 
   /* The right-hand lane stays clear for the Ask Homie launcher, so it never covers content. */
   .main {
-    padding-right: 72px;
+    padding-right: calc(72px + env(safe-area-inset-right));
     padding-bottom: 56px;
   }
 
   .sidebar {
     position: sticky;
     top: 0;
+    /* Its Add menu opens over the page, the picture included. */
+    z-index: 30;
     display: flex;
     flex-direction: column;
     height: 100dvh;
-    padding: 20px 12px 16px;
+    padding: 20px 12px 16px calc(12px + env(safe-area-inset-left));
     border-right: 0.5px solid var(--line);
     background: var(--sidebar-bg);
   }
@@ -612,10 +641,6 @@ img {
     flex: 1;
     min-height: 16px;
   }
-
-  .round-button.profile-button {
-    display: none;
-  }
 }
 
 @media (hover: hover) and (min-width: 768px) {
@@ -631,7 +656,7 @@ img {
   }
 
   .sidebar {
-    padding: 20px 12px 16px;
+    padding: 20px 12px 16px calc(12px + env(safe-area-inset-left));
   }
 
   .brand {
@@ -711,6 +736,43 @@ img {
   }
 }
 
+/* A phone on its side: the logo steps out, the areas scroll when they must, and Settings stays in reach. */
+@media (min-width: 768px) and (max-height: 480px) {
+  .sidebar {
+    padding-block: 8px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .side-add {
+    margin-bottom: 4px;
+  }
+
+  .side-links {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .side-links .side-link {
+    flex: none;
+  }
+
+  .side-links .side-link:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .side-spacer {
+    min-height: 4px;
+  }
+
+  .side-foot {
+    padding-top: 4px;
+  }
+}
+
 /* ---------- page ---------- */
 
 .page {
@@ -745,22 +807,23 @@ img {
 .page-head {
   display: grid;
   grid-template:
-    'back actions' auto
-    'title title' auto
+    'back back' auto
+    'title actions' auto
     'sub sub' auto / minmax(0, 1fr) auto;
   align-items: center;
 }
 
-/* The back link and the actions share one 44px row above the title, so the title gets the full
-   width and starts at the same height on every screen. */
 .page-head > .back-link {
   grid-area: back;
   justify-self: start;
 }
 
+/* Centered on the title's first line, so the title starts at the same height on every tab. */
 .page-head > .page-actions {
   grid-area: actions;
+  align-self: start;
   min-height: 44px;
+  margin-top: calc(var(--space-1) + (min(var(--text-large), 11vw) * var(--lh-large) - 44px) / 2);
 }
 
 .page-head > .page-title {
@@ -773,18 +836,18 @@ img {
   margin-top: 4px;
 }
 
-@media (min-width: 768px) {
-  .page-head {
+/* On a phone the back link and the actions share one row above the title, which then gets the full width. */
+@media (max-width: 767px) {
+  .has-back > .page-head {
     grid-template:
-      'back back' auto
-      'title actions' auto
+      'back actions' auto
+      'title title' auto
       'sub sub' auto / minmax(0, 1fr) auto;
   }
 
-  /* Centre the actions on the title's first line. */
-  .page-head > .page-actions {
-    align-self: start;
-    margin-top: calc((var(--text-large) * var(--lh-large) - 44px) / 2);
+  .has-back > .page-head > .page-actions {
+    align-self: center;
+    margin-top: 0;
   }
 }
 
@@ -892,8 +955,13 @@ img {
 }
 
 /* The first row's own padding already gives air, so a label reads as belonging to the rows below it. */
-.section-head + :is(.group, ul):has(> :first-child:is(.row, .row-wrap, .swipe-shell, li)) {
+.section-head + :is(.group, ul):has(> :first-child:is(.row, .row-wrap, li)) {
   margin-top: calc(-2 * var(--space-2));
+}
+
+/* A ring is as tall as its row, so a list of jobs keeps a little more of that air. */
+.section-head + .group:has(> .swipe-shell:first-child) {
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .section-title {
@@ -1995,7 +2063,7 @@ select.input {
   }
 }
 
-/* ---------- task pieces: countdown, day strip ---------- */
+/* ---------- a big figure with its unit: time left on a warranty, a car's miles ---------- */
 
 .countdown {
   display: inline-flex;
@@ -2016,33 +2084,10 @@ select.input {
   font-variant-numeric: tabular-nums;
 }
 
-/* Home's first job is the hero: its countdown is the screen's focal point. */
-.home-next .is-featured .countdown-number,
-.home-next .is-featured .countdown.is-word .countdown-unit {
-  font-size: var(--text-count-lead);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.home-next .is-featured .countdown-unit:not(:only-child) {
-  font-size: var(--text-title);
-  font-weight: 500;
-}
-
 .countdown-unit {
   color: var(--text-2);
   font-size: var(--text-subhead);
   font-weight: 500;
-}
-
-.countdown.is-overdue .countdown-number,
-.countdown.is-overdue .countdown-unit {
-  color: var(--red);
-}
-
-.countdown.is-done .countdown-unit {
-  color: var(--green);
 }
 
 .countdown.is-soon .countdown-number,
@@ -2062,53 +2107,122 @@ select.input {
   font-weight: 500;
 }
 
-.day-strip {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 3px;
-}
+/* ---------- the time left, as a ring ---------- */
 
-.day-strip.is-cut::before {
-  content: '';
-  width: 12px;
-  height: 2px;
-  margin-right: 2px;
-  border-radius: var(--r-xs);
-  background: var(--grid);
-}
-
-.day-strip i {
+.ring {
+  position: relative;
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 1.5px;
-  box-shadow: inset 0 0 0 1px var(--grid);
+  display: grid;
+  place-items: center;
+  width: var(--ring);
+  height: var(--ring);
+  border-radius: 50%;
+  color: var(--ring-fine);
+  transition: transform var(--dur-press) var(--ease-out);
 }
 
-.day-strip i.is-gone {
-  box-shadow: none;
-  background:
-    linear-gradient(45deg, transparent 42%, var(--ink-x) 42%, var(--ink-x) 58%, transparent 58%),
-    linear-gradient(-45deg, transparent 42%, var(--ink-x) 42%, var(--ink-x) 58%, transparent 58%);
+.ring.is-due {
+  color: var(--ring-soon);
 }
 
-.day-strip i.is-late {
-  box-shadow: none;
-  background: var(--red);
+.ring.is-overdue {
+  color: var(--ring-late);
 }
 
-.day-strip i.is-today {
-  padding: 2px;
-  background-color: transparent;
-  background-clip: content-box;
-  box-shadow: inset 0 0 0 1.5px var(--text);
-  background-image: linear-gradient(90deg, var(--text) min(var(--day-fill, 0%), 75%), transparent min(var(--day-fill, 0%), 75%));
+/* Drawn from the top, clockwise. */
+.ring > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: currentColor;
 }
 
-.day-strip i.is-today.is-late {
-  box-shadow: inset 0 0 0 1.5px var(--text-2);
-  background-image: linear-gradient(90deg, var(--text-2) min(var(--day-fill, 0%), 75%), transparent min(var(--day-fill, 0%), 75%));
+.ring > svg .ring-gone {
+  stroke: var(--grid);
+}
+
+/* The check waits in the middle: a press or a pointer brings it up, finishing the job sets it. */
+.ring-check {
+  color: var(--text-2);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.ring.is-done .ring-check,
+.ring.is-closing .ring-check {
+  color: var(--ring-fine);
+  opacity: 1;
+  transform: none;
+}
+
+.ring-close {
+  stroke: var(--ring-fine);
+  animation: ring-close 240ms var(--ease-out);
+}
+
+@keyframes ring-close {
+  from {
+    stroke-dashoffset: var(--around);
+  }
+}
+
+.ring.is-large {
+  width: 10.5rem;
+  height: 10.5rem;
+}
+
+.ring.is-large > svg {
+  stroke-width: 5;
+}
+
+/* On a job's own page the time left stands inside its ring. */
+.ring-words {
+  display: grid;
+  justify-items: center;
+  max-width: 6.75rem;
+  color: var(--green);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.ring-words b {
+  font-size: var(--text-display);
+  font-weight: 600;
+  line-height: var(--lh-display);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring.is-due .ring-words {
+  color: var(--amber);
+}
+
+.ring.is-overdue .ring-words {
+  color: var(--red);
+}
+
+.time-left {
+  display: block;
+  color: var(--green);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-left.is-due {
+  color: var(--amber);
+}
+
+.time-left.is-overdue {
+  color: var(--red);
 }
 
 .swipe-shell {
@@ -2166,56 +2280,31 @@ select.input {
 .task-check {
   flex: none;
   display: flex;
-  align-items: flex-start;
-  width: calc(var(--gutter) + 40px);
-  padding: 20px 0 0 var(--gutter);
+  align-items: center;
+  padding: 0 14px 0 var(--gutter);
 }
 
 .task-check:focus-visible {
   outline: none;
 }
 
-.task-check:focus-visible .task-check-mark {
-  outline: 2px solid var(--accent);
+.task-check:focus-visible .ring {
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.task-check-mark {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--text-3);
-  border-radius: 50%;
-  color: transparent;
-  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+.task-check:active .ring {
+  transform: scale(0.94);
 }
 
-.task-check:active .task-check-mark {
-  background: var(--fill);
+.task-check:active .ring-check {
+  opacity: 1;
+  transform: none;
 }
 
-/* Ticking fills the circle from 85% and fades it in; nothing grows from nothing. */
-.task-check:not(.is-static) .task-check-mark.is-checked {
-  animation: check-in var(--dur-base) var(--ease-out);
-}
-
-@keyframes check-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-
-.task-check-mark.is-checked,
-.task-check:active .task-check-mark.is-checked {
-  border-color: var(--accent);
-  background: var(--button-bg);
-  color: var(--button-text);
-}
-
+/* The line between two jobs starts where their names do. */
 .swipe-shell + .swipe-shell.row-wrap::before {
-  left: calc(var(--gutter) + 40px);
+  left: calc(var(--gutter) + var(--ring) + 14px);
 }
 
 .task-row {
@@ -2231,73 +2320,23 @@ select.input {
   outline-offset: -2px;
 }
 
-.task-row .row-line {
-  min-height: 42px;
-}
-
-/* An overdue countdown ("2 months over") is the widest thing in a row. If the full title will not fit beside it, the
-   countdown drops to its own line so the title keeps the width. */
-.task-row .row-line:has(.countdown.is-overdue) {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-
-.task-row .row-line:has(.countdown.is-overdue) .row-main {
-  flex: 1 1 auto;
-}
-
-.task-row .row-line:has(.countdown.is-overdue) .countdown {
-  margin-left: auto;
-}
-
+/* A job's own name always shows in full, with "High" right behind it. */
 .task-row .row-title {
-  line-height: 1.2;
-}
-
-.task-row .day-strip {
-  margin-top: 8px;
-}
-
-/* Home's hero: the countdown at display size above the title, the check on the trailing edge. */
-.home-next .is-featured .task-row {
-  padding: var(--space-2) 0 var(--space-5) var(--gutter);
-}
-
-.home-next .is-featured .task-row .row-line {
-  min-height: 0;
-  flex-direction: column-reverse;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.home-next .is-featured .task-row .row-line:has(.countdown.is-overdue) .countdown {
-  margin-left: 0;
-}
-
-.home-next .is-featured .task-row .row-main {
-  align-self: stretch;
-}
-
-.home-next .is-featured .task-row .row-title {
-  font-size: var(--text-headline);
+  display: block;
+  overflow: visible;
   font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: pretty;
 }
 
-.home-next .is-featured .task-check {
-  order: 2;
-  width: calc(var(--gutter) + 44px);
-  margin-left: auto;
-  padding: 16px var(--gutter) 0 24px;
-}
-
-/* The priority dot hangs in the row margin, which on the hero is the page gutter. The aria-label still says it. */
-.home-next .is-featured .priority-mark {
-  display: none;
-}
-
-.home-next .is-featured + .swipe-shell.row-wrap::before {
-  left: var(--gutter);
+/* High priority is said in words beside the title, not with a mark. */
+.row-title.is-high::after {
+  content: 'High';
+  margin-left: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-footnote);
+  font-weight: 400;
 }
 
 .storage-line {
@@ -2893,10 +2932,9 @@ select.input {
 }
 
 /* =====================================================================
-   Home and shared components, round two.
-   One raised overview panel, then modules that each have their own shape:
-   a list, a timeline, a progress meter, a feed. Hairline borders on every
-   surface; the raised shadow only on the overview, menus and the launcher.
+   Shared components, round two.
+   Modules each have their own shape: a list, a timeline, a progress meter,
+   a feed. The raised shadow is only for menus and the launcher.
    ===================================================================== */
 
 .page.is-wide {
@@ -2974,8 +3012,9 @@ select.input {
     background: var(--surface-2);
   }
 
-  .task-check:hover .task-check-mark:not(.is-checked) {
-    border-color: var(--text-2);
+  .task-check:hover .ring-check {
+    opacity: 1;
+    transform: none;
   }
 
   .button.is-outline:hover,
@@ -2997,22 +3036,6 @@ select.input {
   .round-button:hover {
     background: var(--fill-strong);
   }
-}
-
-/* The dot sits in the margin beside the title, so a wrapped title's lines share one left edge. */
-.row-main:has(> .priority-mark) {
-  position: relative;
-}
-
-.priority-mark {
-  position: absolute;
-  top: 0.55em;
-  left: -12px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-2);
-  opacity: 0.8;
 }
 
 .field.is-switch {
@@ -3517,7 +3540,7 @@ a.feed-row:focus-visible {
 @media (min-width: 768px) {
   .launcher-dock {
     position: fixed;
-    right: 14px;
+    right: calc(14px + env(safe-area-inset-right));
     /* Netlify draws its own badge in the bottom-right corner of the hosted site; sit above it. */
     bottom: 72px;
     z-index: 45;
@@ -3590,7 +3613,7 @@ a.feed-row:focus-visible {
 
 .assistant-panel {
   position: fixed;
-  right: 14px;
+  right: calc(14px + env(safe-area-inset-right));
   bottom: 134px;
   z-index: 70;
   display: flex;
@@ -3606,7 +3629,24 @@ a.feed-row:focus-visible {
   animation: panel-in var(--dur-base) var(--ease-out);
 }
 
-/* The panel grows out of the launcher, so it's clear where it came from. */
+/* On a phone on its side the panel takes the full height, over its own button. */
+@media (max-height: 480px) {
+  .assistant-panel {
+    bottom: 8px;
+    height: calc(100dvh - 16px);
+    transform-origin: calc(100% - 25px) calc(100% - 89px);
+  }
+}
+
+/* The panel grows out of the launcher, so it's clear where it came from, and goes back into it. */
+.assistant-panel.is-leaving {
+  animation: none;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out);
+  pointer-events: none;
+}
+
 @keyframes panel-in {
   from {
     opacity: 0;
@@ -3709,7 +3749,7 @@ a.feed-row:focus-visible {
   padding: 0 4px 8px;
 }
 
-/* ---------- Home, focused ---------- */
+/* ---------- the opening screen ---------- */
 
 .home-status {
   font-weight: 500;
@@ -3719,94 +3759,27 @@ a.feed-row:focus-visible {
   color: var(--red);
 }
 
-/* The alert slot under the next jobs: up to two rows, one anatomy for every row. */
-.home-alerts {
-  margin-top: var(--space-12);
+/* Focus lands on the list once the starter jobs have become one. It isn't a control, so it draws no ring. */
+.task-list:focus {
+  outline: none;
 }
 
-.home-alerts > ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-alert-row {
-  position: relative;
+/* A row with its own button beside it, like the one that hides a reminder. */
+.notice-row {
   display: flex;
-  align-items: stretch;
-  margin-inline: calc(var(--gutter) * -1);
+  align-items: center;
 }
 
-.home-alert-row + .home-alert-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: var(--gutter);
-  left: calc(var(--gutter) + 28px + 14px);
-  height: 0.5px;
-  background: var(--line);
-  z-index: 2;
-}
-
-.home-alert-row > .row {
+.notice-row > .row {
   flex: 1;
   min-width: 0;
-  width: auto;
-  margin-inline: 0;
-  padding-right: var(--space-1);
+  margin-right: 0;
+  padding-right: var(--space-2);
 }
 
-.home-alert-row .row-title {
-  line-height: 1.3;
-}
-
-.home-alert-icon {
-  color: var(--amber);
-}
-
-.home-alert-dismiss {
+.notice-row > .icon-button {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  align-self: center;
-  margin-right: calc(var(--gutter) - 12px);
-  border-radius: var(--r-sm);
-  color: var(--text-3);
-  background: transparent;
-}
-
-.home-alert-dismiss:active {
-  background: var(--fill);
-}
-
-@media (hover: hover) {
-  .home-alert-dismiss:hover {
-    background: var(--fill);
-  }
-}
-
-.home-next {
-  margin-top: var(--space-8);
-}
-
-.home-next .section-foot {
-  padding-top: 0;
-}
-
-.home-next .section-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-}
-
-.home-next .section-hint {
-  display: block;
-  margin-top: calc(-1 * var(--space-2));
-  color: var(--text-3);
-  font-size: var(--text-footnote);
+  margin-right: -12px;
 }
 
 .page-note {
@@ -3855,15 +3828,8 @@ a.feed-row:focus-visible {
 
   .row + .row::before,
   .row-wrap + .row-wrap::before,
-  .starter-item + .starter-item::before,
-  .home-alert-row + .home-alert-row::before {
+  .starter-item + .starter-item::before {
     height: 1px;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }
 
@@ -4033,12 +3999,6 @@ a.feed-row:focus-visible {
 
 .callout.is-good {
   background: var(--good-soft);
-}
-
-/* Overdue countdowns use red. */
-.countdown.is-overdue,
-.countdown.is-overdue .countdown-unit {
-  color: var(--red);
 }
 
 /* Reduced motion is handled once, in the earlier block: it keeps the 150 ms fade when a job finishes. */
@@ -4387,7 +4347,7 @@ a.feed-row:focus-visible {
     animation-timing-function: linear;
   }
 
-  .task-check:not(.is-static) .task-check-mark.is-checked {
+  .ring-close {
     animation-name: fade-in;
     animation-duration: var(--dur-fast);
     animation-timing-function: linear;
@@ -4425,7 +4385,11 @@ a.feed-row:focus-visible {
   .round-button:active,
   .chip:active,
   .launcher:active,
-  .tab-item:active .tab-icon {
+  .tab-item:active .tab-icon,
+  .assistant-panel.is-leaving,
+  .task-check:active .ring,
+  .ring-check,
+  .shutter:active span {
     transform: none;
   }
 
@@ -4469,12 +4433,7 @@ a.feed-row:focus-visible {
   }
 }
 
-/* Focus moves here programmatically after starter jobs are added; the section itself needs no ring. */
-.home-next:focus-visible {
-  outline: none;
-}
-
-/* ---------- task detail: the countdown is open, Mark done is the one fill ---------- */
+/* ---------- task detail: the ring is the picture, Mark done is the one fill ---------- */
 
 .detail-hero {
   display: grid;
@@ -4524,32 +4483,6 @@ a.feed-row:focus-visible {
 .composer .input:focus-visible,
 .search-field input:focus-visible {
   outline: 0;
-}
-
-/* ---------- Home on a wide screen: the jobs on the left, the More list beside them ---------- */
-
-@media (min-width: 1100px) {
-  .page:has(.home-next) {
-    display: grid;
-    grid-template-columns: minmax(0, 680px) 320px;
-    column-gap: var(--space-12);
-    align-content: start;
-    max-width: calc(680px + 320px + var(--space-12) + var(--gutter) * 2);
-  }
-
-  .page:has(.home-next) > * {
-    grid-column: 1;
-  }
-
-  .page:has(.home-next) > .page-head {
-    grid-column: 1 / -1;
-  }
-
-  .page:has(.home-next) > .home-more {
-    grid-column: 2;
-    grid-row: 2 / span 4;
-    margin-top: var(--space-8);
-  }
 }
 
 /* ---------- calendar guide ---------- */
@@ -4944,21 +4877,7 @@ a.feed-row:focus-visible {
   font-weight: 500;
 }
 
-/* High priority is said in words beside the title, not with a dot hanging in the margin. */
-.priority-mark {
-  display: none;
-}
-
-.row-main:has(> .priority-mark) > .row-title::after {
-  content: 'High';
-  margin-left: var(--space-2);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-footnote);
-  font-weight: 400;
-}
-
-/* ---------- the house on Home ---------- */
+/* ---------- the house ---------- */
 
 /* A scene is a sky with the ground under it. Its palette follows the theme, and at night both themes share one. */
 .scene {
@@ -4985,7 +4904,7 @@ a.feed-row:focus-visible {
   --ground-winter: var(--bg);
   --leaf: var(--leaf-winter);
   --ground: var(--ground-winter);
-  --ground-height: 44px;
+  --ground-height: 28px;
   position: relative;
   color: var(--text);
   background: linear-gradient(var(--sky), var(--horizon));
@@ -5162,8 +5081,9 @@ a.feed-row:focus-visible {
   }
 }
 
-/* On Home the scene is the page's own head: title and status on the left, the house on the right. With very large
-   text there isn't room for both, so the house moves under the words. */
+/* On the opening screen the scene is the page's own head: title and status on the left, the house on the right, the
+   buttons in the sky over its low wing. With very large text there isn't room for both, so the house moves under the
+   words and the buttons get their own line. */
 .page-head.scene {
   display: flex;
   flex-wrap: wrap;
@@ -5175,8 +5095,20 @@ a.feed-row:focus-visible {
 }
 
 .page-head.scene > .page-actions {
-  flex: 1 0 100%;
-  justify-content: flex-end;
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(var(--gutter) - 12px);
+  z-index: 2;
+  margin: 0;
+}
+
+@media (max-width: 19.75rem) {
+  .page-head.scene > .page-actions {
+    position: static;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    margin-right: -12px;
+  }
 }
 
 .page-head-words {
@@ -5205,6 +5137,11 @@ a.feed-row:focus-visible {
     padding: var(--space-5) var(--space-6) var(--ground-height);
     border-radius: var(--r-xl);
     overflow: hidden;
+  }
+
+  .page-head.scene > .page-actions {
+    top: var(--space-3);
+    right: var(--space-3);
   }
 
   .page-head.scene > .house {
@@ -5290,42 +5227,6 @@ a.feed-row:focus-visible {
   height: 4px;
   border-radius: 50%;
   background: #ffffff;
-}
-
-/* ---------- Home: the most urgent job is a service tag ---------- */
-
-:root {
-  --text-count-lead: 3.5rem;
-}
-
-/* It sits at the end of the front path, over the edge of the grass, and its shadow falls on the row below. */
-.home-next .swipe-shell.is-featured {
-  z-index: 2;
-  margin: calc((var(--space-8) + 28px) * -1) 0 var(--space-2);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--line-strong), var(--shadow-float);
-}
-
-.home-next .is-featured .task-track {
-  background: var(--surface);
-}
-
-.home-next .is-featured .countdown {
-  gap: var(--space-2);
-}
-
-.home-next .is-featured .task-row {
-  padding: var(--space-5) 0 var(--space-5) var(--space-5);
-}
-
-.home-next .is-featured .task-check {
-  width: 64px;
-  padding: var(--space-5) var(--space-5) 0 var(--space-5);
-}
-
-.home-next .is-featured + .swipe-shell.row-wrap::before {
-  display: none;
 }
 
 /* ---------- legal pages ---------- */
@@ -5570,8 +5471,19 @@ a.feed-row:focus-visible {
 .sheet-action:active,
 .text-button:active,
 .back-link:active,
-.disclosure:active {
+.disclosure:active,
+.alert-actions button:active,
+.toast button:active,
+.swipe-action:active,
+.search-field button:active {
   opacity: 0.6;
+  transition-duration: 0s;
+}
+
+.status-part:active,
+.month-day:active,
+.side-link:active {
+  background: var(--fill-strong);
   transition-duration: 0s;
 }
 
@@ -5594,7 +5506,8 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .add-fab-button:active {
+  .add-fab-button:active,
+  .door:active .door-leaf {
     transform: none;
   }
 
@@ -5728,7 +5641,8 @@ html {
   margin-top: var(--space-4);
 }
 
-.section.task-tools + .section {
+.section.task-tools + .section,
+.section.task-tools + .task-list > .section:first-child {
   margin-top: var(--space-3);
 }
 
@@ -5741,11 +5655,12 @@ html {
   margin-bottom: var(--space-3);
 }
 
-/* Tasks: how the open jobs stand. Green stays for done, so "on track" is neutral. */
+/* How the open jobs stand, in the rings' own three colors. */
 .status-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0 var(--space-2);
+  align-items: start;
+  gap: 4px var(--space-2);
 }
 
 .status-track {
@@ -5768,18 +5683,23 @@ html {
 }
 
 .status-track .is-overdue {
-  background: var(--red);
+  background: var(--ring-late);
 }
 
 .status-track .is-due {
-  background: var(--amber);
+  background: var(--ring-soon);
 }
 
 .status-track .is-healthy {
-  background: var(--ink-x);
+  background: var(--ring-fine);
 }
 
 .status-part {
+  display: inline-flex;
+  flex-wrap: wrap;
+  place-content: center;
+  align-items: center;
+  gap: 0 4px;
   min-height: 44px;
   border-radius: var(--r-sm);
   color: var(--text-2);
@@ -5800,8 +5720,18 @@ html {
   color: var(--amber);
 }
 
+.status-part.is-healthy:not(:disabled) b {
+  color: var(--green);
+}
+
+/* "0 Overdue" is worth reading: it goes quiet, not faint. */
 .status-part:disabled {
   color: var(--text-3);
+  opacity: 1;
+}
+
+.status-part:disabled b {
+  color: inherit;
 }
 
 .status-part[aria-pressed='true'] {

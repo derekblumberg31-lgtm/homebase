@@ -20,7 +20,7 @@ import { SaveFailed, useSave } from '../../ui/save';
 
 const ONBOARDING_FAILED = 'That wasn’t saved. Your answers are still here, so you can try again. If it keeps failing, the device may be out of space.';
 
-/** First run: a welcome, then one short form, then Home. Address, year built and the rest wait in Home details. */
+/** First run: a welcome, then one short form, then the task list. Address, year built and the rest wait in Home details. */
 export function Onboarding() {
   const store = useStore();
   const { settings } = useData();
@@ -57,7 +57,7 @@ export function Onboarding() {
       await store.saveProperty({ nickname: nickname.trim() || 'My home', type, ownership });
       // Gas decides whether the Health Check's gas-shutoff step applies; "Not sure" saves nothing.
       await store.updateSettings({ hasGas: gas === 'yes' ? true : gas === 'no' ? false : undefined });
-      // Last, because this is what opens Home: a save that stops halfway leaves the form here to try again.
+      // Last, because this is what opens the app: a save that stops halfway leaves the form here to try again.
       const now = new Date().toISOString();
       await store.saveHousehold({
         id: 'household',
@@ -67,7 +67,7 @@ export function Onboarding() {
         onboardedAt: now,
       });
     });
-    if (ok) navigate('/home', { replace: true });
+    if (ok) navigate('/tasks', { replace: true });
   }
 
   return (
@@ -171,7 +171,7 @@ export function Onboarding() {
             </div>
             <div className="button-stack">
               <button type="submit" className="button is-primary is-block" aria-disabled={saver.saving || undefined} aria-busy={saver.saving || undefined}>
-                Go to Home
+                Open Homebase
               </button>
             </div>
           </form>

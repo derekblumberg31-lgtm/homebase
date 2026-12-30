@@ -20,7 +20,7 @@ describe('tab tap', () => {
   it('scrolls to the top on the tab you are on, and goes to the root from deeper in it', () => {
     expect(tabTapAction('/tasks', '/tasks')).toBe('scroll-top');
     expect(tabTapAction('/property/rooms/r1', '/property')).toBe('go-root');
-    expect(tabTapAction('/home', '/property')).toBe('go-root');
+    expect(tabTapAction('/tasks', '/property')).toBe('go-root');
   });
 });
 

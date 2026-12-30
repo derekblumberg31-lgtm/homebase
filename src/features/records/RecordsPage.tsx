@@ -109,7 +109,7 @@ export function RecordsPage() {
     <Page
       title="Records"
       subtitle={data.records.length ? `${data.records.length} ${data.records.length === 1 ? 'record' : 'records'}${ending ? ` · ${ending} ending soon` : ''}` : 'Warranties, receipts, manuals, contractors and notes'}
-      profile
+      search
       actions={
         <button type="button" className="round-button is-add" aria-label="Add a record" onClick={() => setAdding('warranty')}>
           <Plus size={20} />

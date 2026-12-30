@@ -35,7 +35,7 @@ const rooms = [
   { id: 'k', name: 'Kitchen' },
   { id: 'b', name: 'Bathroom' },
 ];
-const shape = (sort: Parameters<typeof groupTasks>[1]) => groupTasks(items, sort, now, rooms).map((g) => [g.title, ...g.items.map((i) => i.task.id)]);
+const shape = (sort: Parameters<typeof groupTasks>[1]) => groupTasks(items, sort, rooms).map((g) => [g.title, ...g.items.map((i) => i.task.id)]);
 
 describe('groupTasks', () => {
   it('sorts by urgency, with high priority first inside each state', () => {
@@ -43,17 +43,17 @@ describe('groupTasks', () => {
   });
 
   it('keeps low priority in date order, because the row doesn’t show it', () => {
-    const [group] = groupTasks(withInfo([job('normal', 60), job('low', 20, { priority: 'low' })], now), 'urgency', now, rooms);
+    const [group] = groupTasks(withInfo([job('normal', 60), job('low', 20, { priority: 'low' })], now), 'urgency', rooms);
     expect(group.items.map((i) => i.task.id)).toEqual(['low', 'normal']);
   });
 
   it('sorts by priority, most urgent first inside each, and leaves out empty groups', () => {
     expect(shape('priority')).toEqual([['High priority', 'late-high'], ['Normal priority', 'late', 'fine', 'later'], ['Low priority', 'soon']]);
-    expect(groupTasks([], 'priority', now, rooms)).toEqual([]);
+    expect(groupTasks([], 'priority', rooms)).toEqual([]);
   });
 
-  it('sorts by deadline date alone', () => {
-    expect(shape('deadline')).toEqual([['This month', 'late', 'late-high', 'soon', 'fine'], ['Later', 'later']]);
+  it('lists everything by date alone, soonest first', () => {
+    expect(shape('deadline')).toEqual([['All tasks', 'late', 'late-high', 'soon', 'fine', 'later']]);
   });
 
   it('sorts by cost, room and newest without losing a job', () => {
@@ -64,8 +64,9 @@ describe('groupTasks', () => {
     for (const { value } of TASK_SORTS) expect(shape(value).flatMap((g) => g.slice(1))).toHaveLength(items.length);
   });
 
-  it('falls back to urgency for an unknown saved choice', () => {
-    expect(asTaskSort('nonsense')).toBe('urgency');
-    expect(asTaskSort(null)).toBe('urgency');
+  it('opens soonest first, and keeps what someone picked', () => {
+    expect(asTaskSort('nonsense')).toBe('deadline');
+    expect(asTaskSort(null)).toBe('deadline');
+    expect(asTaskSort('urgency')).toBe('urgency');
   });
 });

@@ -84,10 +84,11 @@ export function formatCurrency(value: number, precise = false): string {
   }).format(value);
 }
 
-/** "Every year", "Every 3 months": a single unit drops its "1". */
+const ONE_WORD: Record<number, string> = { 1: 'Daily', 7: 'Weekly', 30: 'Monthly', 365: 'Yearly' };
+
+/** "Weekly", "Every 3 months", "Yearly". */
 export function formatEvery(days: number): string {
-  const interval = formatInterval(days);
-  return interval.startsWith('1 ') ? `Every ${interval.slice(2)}` : `Every ${interval}`;
+  return ONE_WORD[days] ?? `Every ${formatInterval(days)}`;
 }
 
 export function formatInterval(days: number): string {

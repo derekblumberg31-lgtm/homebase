@@ -4,20 +4,19 @@ Your intelligent homeowner assistant. One local-first app for what needs doing, 
 
 Homebase replaces two earlier apps and keeps everything they did:
 
-- **Replacely** became the **Maintenance Planner**, which lives in Tasks: countdowns, the day strip, presets, Calendar, Costs and completion history.
+- **Replacely** became the **Maintenance Planner**, which lives in Tasks: a countdown ring for every job, presets, Calendar, Costs and completion history.
 - **KeyFinder** became **Keys and locks** inside Property: scan a key to find out which one it is, add photos so it's recognised more easily, and see which blank to ask for and where to get a copy cut.
 
 ## Areas
 
 | Area | What's there |
 |---|---|
-| Home | The next three jobs, what needs a look (ending warranties, aging systems, a backup that's due), and pages for Coming up, This season, the Home Health Check and Activity |
-| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Cars (mileage, upkeep and what people forget), Keys and locks with Scan a key, a replacement planner, a house-sitter sheet and a belongings list for insurance |
-| Tasks | Maintenance Planner, Calendar and Costs; maintenance, repairs and projects |
+| Tasks (the opening screen) | Every maintenance job, repair and project with a ring for the time it has left, soonest first or in the order you choose; how many are overdue, due soon and on track; Calendar and Costs |
+| Property | Home details, rooms, systems (with typical lifespans), Home Inventory, Cars (mileage, upkeep and what people forget), Keys and locks with Scan a key, a replacement planner, a house-sitter sheet, a belongings list for insurance, and pages for Coming up, This season, the Home Health Check and Activity |
 | Homie (the assistant) | Offline guided help for the home and the car, plus optional AI answers for signed-in people who turn them on ([docs/AI-SERVER.md](docs/AI-SERVER.md)): emergency limits, safe homeowner steps vs professional-only work, follow-up questions, facts from your home, and actions (repair task, note, warranty, contractor, shopping list, damage report, follow-up, resolve to Service History) |
 | Records | Warranties by what ends next, with a claim message written from what's saved; receipts, manuals and other documents with attached files; Service History |
 | Search | One box that finds any job, record, item, car, system, key or room |
-| Settings | Household members, appearance and front door color, reminders and calendars, optional sign-in and sync, backup and restore, privacy policy, terms of use and licenses |
+| Settings | What needs a look (adding the app to your Home Screen, a backup that's due), household members, appearance and front door color, reminders and calendars, optional sign-in and sync, backup and restore, privacy policy, terms of use and licenses |
 
 ## Data
 

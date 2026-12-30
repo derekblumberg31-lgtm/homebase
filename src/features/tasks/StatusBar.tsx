@@ -1,3 +1,4 @@
+import { X } from '../../ui/Icons';
 import type { TaskItem } from './taskMath';
 import { OPEN_STATUSES, STATUS_LABEL, type OpenStatus } from './sort';
 
@@ -12,6 +13,7 @@ export function StatusBar({ items, value, onChange }: { items: TaskItem[]; value
       {states.map(({ status, count }) => (
         <button key={status} type="button" className={`status-part is-${status}`} aria-pressed={value === status} disabled={count === 0} onClick={() => onChange(value === status ? null : status)}>
           <b>{count}</b> {STATUS_LABEL[status]}
+          {value === status && <X size={13} />}
         </button>
       ))}
     </div>

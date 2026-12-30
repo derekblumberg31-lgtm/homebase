@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { formatRelativeTime } from '../lib/dates';
+import { AlertTriangle } from '../ui/Icons';
 import { Group, Row, Section } from '../ui/layout';
 import { Confirm, useToast } from '../ui/overlays';
 import { cloudConfig } from './config';
 import { useCloud } from './cloudContext';
-import { statusDetail, statusLabel } from './copy';
+import { statusDetail, statusLabel, syncStuck } from './copy';
 import { SignInSheet } from './SignInSheet';
 
 export const SIGN_OUT_MESSAGE = 'Your home stays on this device. Changes made here won’t reach your account until you sign in again.';
@@ -41,7 +42,7 @@ export function AccountSection() {
     <Section title="Account and sync" id="account">
       <Group>
         <Row title="Signed in" value={cloud.user.email} />
-        <Row title="Sync" sub={detail} value={statusLabel(cloud)} onClick={needsChoice ? cloud.openConflict : undefined} chevron={needsChoice} wrap />
+        <Row title="Sync" lead={syncStuck(cloud.status) && <AlertTriangle size={18} className="is-amber" />} sub={detail} value={statusLabel(cloud)} onClick={needsChoice ? cloud.openConflict : undefined} chevron={needsChoice} wrap />
         <Row title="Sync now" tone="action" onClick={cloud.syncNow} />
         <Row title="Calendar link" value={cloud.feed.phase === 'ready' ? 'Set up' : 'Not set up'} to="/settings/calendar#link" />
         <Row title="Sign out" onClick={() => setConfirm('out')} />

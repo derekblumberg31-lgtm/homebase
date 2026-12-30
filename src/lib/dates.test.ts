@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { formatEvery, parseCurrency } from './dates';
 
 describe('formatEvery', () => {
-  it('drops the 1 for a single unit', () => {
-    expect(formatEvery(365)).toBe('Every year');
-    expect(formatEvery(30)).toBe('Every month');
-    expect(formatEvery(7)).toBe('Every week');
+  it('is one word for a single unit', () => {
+    expect([1, 7, 30, 365].map(formatEvery)).toEqual(['Daily', 'Weekly', 'Monthly', 'Yearly']);
   });
 
   it('keeps the count otherwise', () => {

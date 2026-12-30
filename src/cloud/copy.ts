@@ -88,11 +88,15 @@ export function statusDetail(state: Pick<SyncState, 'status' | 'sizeMB' | 'messa
   }
 }
 
-/** A recent successful sync counts as a backup, so Home stops asking for a file. */
+const STUCK: SyncState['status'][] = ['conflict', 'needs-confirm', 'cloud-reset', 'too-big', 'newer-version', 'damaged', 'over-limit'];
+/** Sync has stopped, and waiting won't start it again: it needs a choice, an update or a smaller home. */
+export const syncStuck = (status: SyncState['status']) => STUCK.includes(status);
+
+/** A recent successful sync counts as a backup, so Settings stops asking for a file. */
 export function syncCoversBackup(state: Pick<SyncState, 'status' | 'lastSyncedAt'>, now = Date.now()): boolean {
   if (state.status === 'in-sync') return true;
   // When sync is stuck, the account's copy isn't being kept up, so the nudge for a file stays.
-  if (state.status === 'conflict' || state.status === 'needs-confirm' || state.status === 'cloud-reset' || state.status === 'too-big' || state.status === 'newer-version' || state.status === 'damaged' || state.status === 'over-limit') return false;
+  if (syncStuck(state.status)) return false;
   if (!state.lastSyncedAt) return false;
   // A short outage is ordinary; a long one isn't a backup.
   const window = state.status === 'offline' ? 2 * DAY_MS : 14 * DAY_MS;

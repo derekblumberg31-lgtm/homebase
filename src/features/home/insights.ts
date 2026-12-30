@@ -1,15 +1,12 @@
 import type { HomeData } from '../../data/store';
 import type { TaskCategory, TipState } from '../../data/types';
-import { addDays, DAY_MS, formatCurrency, formatDateShort, toDateInput } from '../../lib/dates';
-import { backupNudge, changesSince, changesText } from '../../lib/dataSafety';
-import { SYSTEM_LIFESPAN } from '../property/labels';
+import { addDays, formatCurrency, toDateInput } from '../../lib/dates';
 import { endingWithin } from '../records/coverage';
 import { withInfo, type TaskItem } from '../tasks/taskMath';
 
 /**
- * The rules behind Home: what needs attention now, what to do this season, and how complete the
- * home's record is. Plain rules today; the same shapes can be filled by smarter suggestions later
- * (home age, system install years and usage are already in the data).
+ * The rules behind the opening screen and Coming up: how the jobs stand, what the sky looks like, what to do this
+ * season and what is due over the next months.
  */
 
 export interface Recommendation {
@@ -29,103 +26,9 @@ export interface SeasonalTip extends Recommendation {
   status?: TipState;
 }
 
-export type AttentionKind = 'warranty' | 'system' | 'backup' | 'install' | 'sync';
-
-/** A fact about the home or this device that deserves a look, before it becomes a problem. */
-export interface AttentionItem {
-  /** 'record-<id>' | 'system-warranty-<id>' | 'system-<id>' | 'backup' | 'install' | 'sync-paused' */
-  id: string;
-  kind: AttentionKind;
-  title: string;
-  detail: string;
-  /** The backup and install items point to '/settings'; on Home their rows are buttons instead. */
-  href: string;
-  /** Key kept in homebase:alert-rows-dismissed. Absent for the rows about this device, which have their own dismissal. */
-  dismissKey?: string;
-}
-
-/** The most alert rows Home opens with. "Show N more" opens the rest in the same list. */
-export const ALERT_ROW_CAP = 2;
-
-function endsText(expiresAt: string, now: number): string {
-  const today = toDateInput(new Date(now));
-  if (expiresAt === today) return 'Ends today';
-  if (expiresAt === toDateInput(addDays(new Date(now), 1))) return 'Ends tomorrow';
-  return `Ends ${formatDateShort(expiresAt, now)}`;
-}
-
-function staleDetail(data: HomeData, lastBackupAt: string, now: number): string {
-  const days = Math.floor((now - new Date(lastBackupAt).getTime()) / DAY_MS);
-  const ago = `Last backed up ${days} ${plural(days, 'day', 'days')} ago`;
-  const changes = changesSince(data, lastBackupAt);
-  return changes > 0 ? `${ago} · ${changesText(changes)}` : ago;
-}
-
-/** This device holds the only copy, so ask for a backup once there's something worth keeping. */
-export function backupAttention(data: HomeData, now: number, backupDismissedAt?: string): AttentionItem | null {
-  const nudge = backupNudge(data, now, backupDismissedAt);
-  if (!nudge) return null;
-  return {
-    id: 'backup',
-    kind: 'backup',
-    title: 'Save a backup',
-    detail: nudge.kind === 'stale' ? staleDetail(data, nudge.lastBackupAt, now) : 'Your data is only on this device',
-    href: '/settings',
-  };
-}
-
-/** Everything that needs a look, uncapped: warranties ending (records and systems, soonest first), systems past their life, then backup. */
-export function attentionFor(data: HomeData, now: number, backupDismissedAt?: string): AttentionItem[] {
-  const items: AttentionItem[] = endingWithin(data, now).map((c) => {
-    const id = c.record ? `record-${c.id}` : `system-warranty-${c.system!.id}`;
-    return { id, kind: 'warranty', title: c.title, detail: endsText(c.ends, now), href: c.to, dismissKey: `${id}:${c.ends}` };
-  });
-
-  const year = new Date(now).getFullYear();
-  const systems: { item: AttentionItem; over: number }[] = [];
-  for (const system of data.systems) {
-    const life = SYSTEM_LIFESPAN[system.kind];
-    if (!life || !system.installYear) continue;
-    const age = year - system.installYear;
-    if (age < life) continue;
-    systems.push({
-      over: age - life,
-      item: {
-        id: `system-${system.id}`,
-        kind: 'system',
-        title: system.name,
-        detail: systemAgeDetail(age, life),
-        href: `/property/systems/${system.id}`,
-        dismissKey: `system-${system.id}:${system.installYear}`,
-      },
-    });
-  }
-  systems.sort((a, b) => b.over - a.over || a.item.title.localeCompare(b.item.title));
-  items.push(...systems.map((s) => s.item));
-
-  const backup = backupAttention(data, now, backupDismissedAt);
-  if (backup) items.push(backup);
-  return items;
-}
-
-/** Home names the place, not the time of day: the property's name, or "Home" when it has none. */
+/** The opening screen names the place, not the time of day: the home's own name, or "My home" when it has none. */
 export function homeTitle(nickname?: string): string {
-  return nickname?.trim() || 'Home';
-}
-
-/** "18 years old, at its usual life of 18" at equality; "past its usual" only when it is older. */
-export function systemAgeDetail(age: number, life: number): string {
-  return age > life ? `${age} years old, past its usual ${life}` : `${age} years old, at its usual life of ${life}`;
-}
-
-/** Hides what was dismissed, then fills the alert slot. */
-export function arrangeAttention(items: AttentionItem[], dismissed: ReadonlySet<string>, cap = ALERT_ROW_CAP): { rows: AttentionItem[]; more: AttentionItem[] } {
-  const visible = items.filter((item) => !(item.dismissKey && dismissed.has(item.dismissKey)));
-  // The backup, install and sync-paused rows are about this device, not the home, so they always take a slot.
-  const pinned = visible.filter((item) => !item.dismissKey).sort((a, b) => Number(b.kind === 'sync') - Number(a.kind === 'sync'));
-  const others = visible.filter((item) => !pinned.includes(item));
-  const shown = Math.max(0, cap - pinned.length);
-  return { rows: [...others.slice(0, shown), ...pinned], more: others.slice(shown) };
+  return nickname?.trim() || 'My home';
 }
 
 // ---------- The status sentence ----------
@@ -145,7 +48,7 @@ function statusOf(tone: HomeStatus['tone'], waiting: number, clauses: HomeStatus
   return { tone, clauses, text: clauses.join(', and '), waiting };
 }
 
-/** The one sentence under the title. It is only about jobs, because what needs a look has its own list below. With no jobs yet there is nothing to say. */
+/** The one sentence under the title, about jobs only. With no jobs yet there is nothing to say. */
 export function homeStatusFor(data: HomeData, now: number): HomeStatus | null {
   if (data.tasks.length === 0) return null;
   const open = withInfo(data.tasks.filter((t) => t.status === 'open'), now);
@@ -176,7 +79,7 @@ export type Sky = 'dawn' | 'day' | 'dusk' | 'night';
 /** Sunrise and sunset, in hours. shortcut: one middle-latitude clock for every home; use the home's own place if Homebase ever knows it. */
 const SUN: Record<Season, [rise: number, set: number]> = { spring: [6.5, 19.5], summer: [5.5, 20.5], fall: [7, 18.5], winter: [7, 17] };
 
-/** What the sky over the house on Home looks like at this time of day. */
+/** What the sky over the house looks like at this time of day. */
 export function skyAt(now: number): Sky {
   const date = new Date(now);
   const hour = date.getHours() + date.getMinutes() / 60;

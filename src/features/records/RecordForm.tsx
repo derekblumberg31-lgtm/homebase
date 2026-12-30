@@ -249,7 +249,7 @@ export function RecordForm({ record, draft, onClose, onSaved }: { record?: HomeR
               </div>
             )}
             {(EXPIRING_KINDS.includes(kind) || expiresAt) && (
-              <TextField label="Ends" optional type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={errors.expiresAt} hint="Home reminds you 60 days before." />
+              <TextField label="Ends" optional type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={errors.expiresAt} hint="Homebase reminds you 60 days before." />
             )}
             <TextField
               label={kind === 'contractor' ? 'Trade' : 'From'}

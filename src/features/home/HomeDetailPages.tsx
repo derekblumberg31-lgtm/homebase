@@ -7,7 +7,7 @@ import { StarterChecklist } from './HealthCheck';
 import { healthPageSummary, starterCheckFor } from './starter';
 import { currentSeason, seasonalTipsFor, timelineFor } from './insights';
 
-const back = { to: '/home', label: 'Home' };
+const back = { to: '/property', label: 'Property' };
 
 /** Home Health Check: the starter safety checklist, then the record steps. */
 export function HomeHealthPage() {

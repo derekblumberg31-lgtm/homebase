@@ -5,7 +5,7 @@ import { AssistantChat } from '../features/assistant/AssistantChat';
 import { X } from '../ui/Icons';
 import { useDialogFocus } from '../ui/overlays';
 
-export function AssistantPanel({ nudge, onClose }: { nudge?: { text: string; href: string; label: string }; onClose: () => void }) {
+export function AssistantPanel({ nudge, leaving, onClose }: { nudge?: { text: string; href: string; label: string }; leaving: boolean; onClose: () => void }) {
   const ref = useDialogFocus(onClose, false);
   const titleId = useId();
   const closeRef = useRef(onClose);
@@ -19,7 +19,7 @@ export function AssistantPanel({ nudge, onClose }: { nudge?: { text: string; hre
   }, [pathname]);
 
   return createPortal(
-    <div ref={ref} className="assistant-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={ref} className={`assistant-panel ${leaving ? 'is-leaving' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="assistant-panel-head">
         <h2 id={titleId}>Ask Homie</h2>
         <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>

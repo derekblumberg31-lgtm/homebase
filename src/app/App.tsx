@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import { recallScroll, rememberScroll } from './scrollMemory';
 import { CloudProvider } from '../cloud/CloudProvider';
 import { cloudConfig } from '../cloud/config';
@@ -14,11 +14,11 @@ import { AppShell } from './AppShell';
 import { AppErrorBoundary } from './CrashScreen';
 import { useReminders } from './reminders';
 import { useApplyTheme } from './theme';
-import { HomePage } from '../features/home/HomePage';
+import { TasksPage } from '../features/tasks/TasksPage';
 import { lazyPage, preloadPages } from './lazyPage';
 import { PageLoading } from './PageLoading';
 
-// Home is in the first download. Every other screen is its own file, fetched just after Home has opened.
+// Tasks, the opening screen, is in the first download. Every other screen is its own file, fetched just after it has opened.
 const homeDetails = () => import('../features/home/HomeDetailPages');
 const HomeActivityPage = lazyPage(homeDetails, 'HomeActivityPage');
 const HomeComingUpPage = lazyPage(homeDetails, 'HomeComingUpPage');
@@ -45,7 +45,6 @@ const KeysPage = lazyPage(() => import('../features/property/keys/KeysPage'), 'K
 const KeyPage = lazyPage(() => import('../features/property/keys/KeyPage'), 'KeyPage');
 // This is only the screen; its 20 MB of vision libraries load when someone identifies a key.
 const IdentifyKeyPage = lazyPage(() => import('../features/property/keys/IdentifyKeyPage'), 'default');
-const TasksPage = lazyPage(() => import('../features/tasks/TasksPage'), 'TasksPage');
 const TaskDetailPage = lazyPage(() => import('../features/tasks/TaskDetailPage'), 'TaskDetailPage');
 const AssistantPage = lazyPage(() => import('../features/assistant/AssistantPage'), 'AssistantPage');
 const RecordsPage = lazyPage(() => import('../features/records/RecordsPage'), 'RecordsPage');
@@ -83,8 +82,14 @@ function Gate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   // The terms and privacy policy can be read before a home exists.
   if (!session.ready && pathname !== '/welcome' && !pathname.startsWith('/legal/')) return <Navigate to="/welcome" replace />;
-  if (session.ready && pathname === '/welcome') return <Navigate to="/home" replace />;
+  if (session.ready && pathname === '/welcome') return <Navigate to="/tasks" replace />;
   return <>{children}</>;
+}
+
+/** Home was its own area once. Its addresses still open what they named, for bookmarks, saved activity and apps already installed. */
+function OldHome() {
+  const page = useParams()['*'];
+  return <Navigate to={page ? `/property/${page}` : '/tasks'} replace />;
 }
 
 /** A new screen opens at the top; Back (or Forward) returns to where that screen was scrolled to. */
@@ -161,13 +166,14 @@ export function App() {
                       <Route path="/legal/terms" element={<LegalPage doc="terms" />} />
                       <Route path="/legal/licences" element={<LicencesPage />} />
                       <Route element={<AppShell />}>
-                        <Route path="/" element={<Navigate to="/home" replace />} />
-                        <Route path="/home" element={<HomePage />} />
-                        <Route path="/home/health" element={<HomeHealthPage />} />
-                        <Route path="/home/season" element={<HomeSeasonPage />} />
-                        <Route path="/home/coming-up" element={<HomeComingUpPage />} />
-                        <Route path="/home/activity" element={<HomeActivityPage />} />
+                        <Route path="/tasks" element={<TasksPage />} />
+                        <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
+                        <Route path="/home/*" element={<OldHome />} />
                         <Route path="/property" element={<PropertyPage />} />
+                        <Route path="/property/health" element={<HomeHealthPage />} />
+                        <Route path="/property/season" element={<HomeSeasonPage />} />
+                        <Route path="/property/coming-up" element={<HomeComingUpPage />} />
+                        <Route path="/property/activity" element={<HomeActivityPage />} />
                         <Route path="/property/details" element={<PropertyDetailsPage />} />
                         <Route path="/property/safety" element={<SafetyPage />} />
                         <Route path="/property/buy" element={<BuyPage />} />
@@ -189,15 +195,13 @@ export function App() {
                           path="/property/identify-key"
                           element={<IdentifyKeyPage />}
                         />
-                        <Route path="/tasks" element={<TasksPage />} />
-                        <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
                         <Route path="/assistant" element={<AssistantPage />} />
                         <Route path="/records" element={<RecordsPage />} />
                         <Route path="/records/service-history" element={<ServiceHistoryPage />} />
                         <Route path="/records/:recordId" element={<RecordPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/settings/calendar" element={<CalendarGuidePage />} />
-                        <Route path="*" element={<Navigate to="/home" replace />} />
+                        <Route path="*" element={<Navigate to="/tasks" replace />} />
                       </Route>
                     </Routes>
                   </Suspense>

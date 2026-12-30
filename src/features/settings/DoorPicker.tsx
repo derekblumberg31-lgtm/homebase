@@ -2,7 +2,7 @@ import { DOORS, type Door } from '../../data/types';
 
 const LABELS: Record<Door, string> = { blue: 'Blue', green: 'Green', plum: 'Plum', yellow: 'Yellow', black: 'Black' };
 
-/** Five doors to choose from. The app and the house on Home take the color at once. */
+/** Five doors to choose from. The app and the house above the tasks take the color at once. */
 export function DoorPicker({ value = 'blue', onChange }: { value?: Door; onChange: (door: Door) => void }) {
   return (
     <fieldset className="doors">
